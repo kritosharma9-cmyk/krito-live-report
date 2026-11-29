@@ -18912,5 +18912,907 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🎯 SURGICAL UPDATE ONLY: BA SALE MESSAGE (NAME + EMP CODE + YTD + AUTO-MINUS SOH) (v16.42)
+     - live.html ONLY — NO need to delete old code (paste right after v16.41C & before </body>)
+     - Runs STRICTLY on BA Staff Portal (?ba=1) — 0% impact on Main Live Dashboard
+     - 1. Adds auto-read NAME & EMP CODE lines + YTD TILL DATE section in WhatsApp Message
+     - 2. Auto-fills MTD Sale/Qty, YTD Sale/Qty & SOH live as Day Sale & Day Qty are entered
+     - 3. Smart Auto-Minus SOH: Manual Opening SOH / "+ Add New Stock Qty" / Direct SOH edit
+          resets the SOH anchor cleanly and auto-deducts every day's Day Qty going forward
+     ============================================================================ -->
+<script>
+(function upgradeBaSaleMessageYtdAndAutoSohV1642() {
+
+  if (window._kritoBaPortalV1642Installed) return;
+  window._kritoBaPortalV1642Installed = true;
+
+  var urlParams = new URLSearchParams(window.location.search || '');
+  var isBaPortalMode = (urlParams.get('ba') === '1' || urlParams.has('ba_unit'));
+  if (!isBaPortalMode) return;
+
+  var FS_PROJECT = 'krito-8feb5';
+  var FS_COLLECTION = 'krito_ba_sales';
+  var FS_BASE_URL = 'https://firestore.googleapis.com/v1/projects/' + FS_PROJECT + '/databases/(default)/documents/' + FS_COLLECTION;
+  var LS_BA_CACHE_KEY = 'krito_ba_sales_cache_v1641';
+  var LS_BA_PROFILE_PREFIX = 'krito_ba_profile_v1642__';
+  var LS_BA_OLD_PROFILE_PREFIX = 'krito_ba_profile_v1641__';
+
+  var MON_SHORT = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  function esc42(s) {
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+
+  function normKey42(s) {
+    return String(s || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+
+  function slugId42(s) {
+    return String(s || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'UNIT';
+  }
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+
+  function getTodayIso42() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function isoToInfo42(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return { monthKey: '', fyKey: '', dmy: iso || '' };
+    var y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+    var monKey = (MON_SHORT[mo] || 'JAN') + '-' + y;
+    var sy = (mo <= 3) ? (y - 1) : y;
+    var fyKey = sy + '-' + String((sy + 1) % 100).padStart(2, '0');
+    return { monthKey: monKey, fyKey: fyKey, dmy: pad2(d) + '/' + pad2(mo) + '/' + y };
+  }
+
+  function parseNum42(v) {
+    var n = parseFloat(String(v == null ? '0' : v).replace(/[₹,\sA-Za-z]/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+
+  function toFsFields42(obj) {
+    var fields = {};
+    Object.keys(obj).forEach(function(k) {
+      var v = obj[k];
+      if (v === null || v === undefined) fields[k] = { stringValue: '' };
+      else if (typeof v === 'number' && isFinite(v)) {
+        if (Number.isInteger(v)) fields[k] = { integerValue: String(v) };
+        else fields[k] = { doubleValue: v };
+      } else if (typeof v === 'boolean') fields[k] = { booleanValue: v };
+      else fields[k] = { stringValue: String(v) };
+    });
+    return fields;
+  }
+
+  function fromFsDoc42(doc) {
+    if (!doc || !doc.fields) return null;
+    var out = {};
+    var parts = String(doc.name || '').split('/');
+    out._docId = parts[parts.length - 1] || '';
+    Object.keys(doc.fields).forEach(function(k) {
+      var fv = doc.fields[k];
+      if (!fv) { out[k] = ''; return; }
+      if ('stringValue' in fv) out[k] = fv.stringValue;
+      else if ('integerValue' in fv) out[k] = Number(fv.integerValue);
+      else if ('doubleValue' in fv) out[k] = Number(fv.doubleValue);
+      else if ('booleanValue' in fv) out[k] = !!fv.booleanValue;
+      else out[k] = '';
+    });
+    return out;
+  }
+
+  function loadCache42() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(LS_BA_CACHE_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveCache42(arr) {
+    try { localStorage.setItem(LS_BA_CACHE_KEY, JSON.stringify(arr || [])); } catch (e) {}
+  }
+
+  var STORE42 = {
+    entries: loadCache42(),
+    loadedFromCloud: false,
+    permissionDenied: false,
+    lastError: '',
+
+    copyRule: function() {
+      var txt = 'match /krito_ba_sales/{docId} {\n  allow read, create, update: if true;\n  allow delete: if request.auth != null;\n}';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt);
+        alert('✅ Firestore Rule Copied!');
+      } else {
+        prompt('Copy Firestore Rule:', txt);
+      }
+    },
+
+    fetchAll: async function() {
+      STORE42.lastError = '';
+      STORE42.permissionDenied = false;
+      try {
+        var allDocs = [];
+        var pageToken = '';
+        for (var p = 0; p < 6; p++) {
+          var url = FS_BASE_URL + '?pageSize=300' + (pageToken ? ('&pageToken=' + encodeURIComponent(pageToken)) : '');
+          var res = await fetch(url, { cache: 'no-store' });
+          if (res.status === 403 || res.status === 401) {
+            STORE42.permissionDenied = true;
+            STORE42.lastError = 'Firestore permission required for krito_ba_sales';
+            return STORE42.entries;
+          }
+          if (!res.ok) { STORE42.lastError = 'Sync HTTP ' + res.status; return STORE42.entries; }
+          var data = await res.json();
+          if (Array.isArray(data.documents)) {
+            for (var i = 0; i < data.documents.length; i++) {
+              var parsed = fromFsDoc42(data.documents[i]);
+              if (parsed) allDocs.push(parsed);
+            }
+          }
+          if (!data.nextPageToken) break;
+          pageToken = data.nextPageToken;
+        }
+        var cloudById = {};
+        allDocs.forEach(function(d) { if (d._docId) cloudById[d._docId] = d; });
+        loadCache42().forEach(function(loc) {
+          if (loc && loc._docId && !cloudById[loc._docId] && loc._localOnly) allDocs.push(loc);
+        });
+        STORE42.entries = allDocs;
+        STORE42.loadedFromCloud = true;
+        saveCache42(allDocs);
+        return STORE42.entries;
+      } catch (err) {
+        STORE42.lastError = err && err.message ? err.message : 'Network error';
+        return STORE42.entries;
+      }
+    },
+
+    saveEntry: async function(entryObj) {
+      var brandUp = normKey42(entryObj.brand || 'ARROW');
+      var partyUp = normKey42(entryObj.party || entryObj.unit || '');
+      var unitUp = normKey42(entryObj.unit || entryObj.party || '');
+      var dateIso = String(entryObj.dateIso || getTodayIso42()).trim();
+      var dInfo = isoToInfo42(dateIso);
+      var docId = slugId42(brandUp) + '__' + slugId42(unitUp) + '__' + dateIso;
+
+      var cleanRec = {
+        brand: brandUp,
+        party: partyUp,
+        unit: unitUp,
+        unitDisplay: String(entryObj.unitDisplay || entryObj.unit || '').trim(),
+        dateIso: dateIso,
+        monthKey: dInfo.monthKey,
+        fyKey: dInfo.fyKey,
+        dayQty: Math.round(parseNum42(entryObj.dayQty)),
+        daySale: Math.round(parseNum42(entryObj.daySale)),
+        monthTarget: String(entryObj.monthTarget || '').trim(),
+        lySale: String(entryObj.lySale || '').trim(),
+        soh: String(entryObj.soh || '').trim(),
+        sohBaseVal: entryObj.sohBaseVal !== '' && entryObj.sohBaseVal !== null && entryObj.sohBaseVal !== undefined ? Math.round(parseNum42(entryObj.sohBaseVal)) : -1,
+        sohBaseDate: String(entryObj.sohBaseDate || '').trim(),
+        compJson: String(entryObj.compJson || '[]'),
+        staffName: String(entryObj.staffName || '').trim(),
+        empCode: String(entryObj.empCode || '').trim(),
+        updatedAtMs: Date.now()
+      };
+
+      var localCopy = Object.assign({ _docId: docId }, cleanRec);
+      var syncedCloud = false;
+      STORE42.lastError = '';
+      STORE42.permissionDenied = false;
+
+      try {
+        var patchUrl = FS_BASE_URL + '/' + encodeURIComponent(docId);
+        var res = await fetch(patchUrl, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fields: toFsFields42(cleanRec) })
+        });
+        if (res.status === 403 || res.status === 401) {
+          STORE42.permissionDenied = true;
+          STORE42.lastError = 'Firestore Rule required for krito_ba_sales';
+          localCopy._localOnly = true;
+        } else if (res.ok) {
+          syncedCloud = true;
+        } else {
+          STORE42.lastError = 'Save HTTP ' + res.status;
+          localCopy._localOnly = true;
+        }
+      } catch (err) {
+        STORE42.lastError = err && err.message ? err.message : 'Offline save';
+        localCopy._localOnly = true;
+      }
+
+      var list = STORE42.entries.filter(function(x) { return x && x._docId !== docId; });
+      list.push(localCopy);
+      STORE42.entries = list;
+      saveCache42(list);
+      if (window._kritoBaStoreV1641) window._kritoBaStoreV1641.entries = list;
+      return { ok: syncedCloud, record: localCopy, error: STORE42.lastError };
+    }
+  };
+
+  var css = [
+    'html,body{margin:0;padding:0;background:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;}',
+    'body > *:not(#kritoBaPortalRootV1642){display:none !important;}',
+    '#kritoBaPortalRootV1642{display:block !important;min-height:100vh;background:linear-gradient(160deg,#0f172a 0%,#1e293b 45%,#f1f5f9 45%,#f1f5f9 100%);padding:14px 12px 40px 12px;box-sizing:border-box;}',
+    '.ba42-shell{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}',
+    '.ba42-topbar{background:#0f172a;border:1.5px solid #334155;border-radius:14px;padding:14px 18px;color:#ffffff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,0.28);}',
+    '.ba42-title{font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}',
+    '.ba42-badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:800;}',
+    '.ba42-badge-brand{background:#4f46e5;color:#ffffff;}',
+    '.ba42-badge-tert{background:#10b981;color:#ffffff;}',
+    '.ba42-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;}',
+    '.ba42-stat{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:11px 14px;color:#ffffff;}',
+    '.ba42-stat-lbl{font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.4px;}',
+    '.ba42-stat-val{font-size:19px;font-weight:900;margin-top:3px;color:#38bdf8;}',
+    '.ba42-stat-sub{font-size:11px;color:#cbd5e1;font-weight:700;margin-top:2px;}',
+    '.ba42-grid{display:grid;grid-template-columns:1.25fr 0.95fr;gap:14px;align-items:start;}',
+    '@media (max-width:900px){.ba42-grid{grid-template-columns:1fr;}}',
+    '.ba42-card{background:#ffffff;border:1.5px solid #cbd5e1;border-radius:14px;padding:16px;box-shadow:0 4px 16px rgba(15,23,42,0.08);}',
+    '.ba42-sec{font-size:13px;font-weight:900;color:#1e293b;margin:0 0 10px 0;padding-bottom:6px;border-bottom:1.5px dashed #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:8px;}',
+    '.ba42-fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}',
+    '@media (max-width:540px){.ba42-fgrid{grid-template-columns:1fr;}}',
+    '.ba42-field{display:flex;flex-direction:column;gap:4px;}',
+    '.ba42-field label{font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;gap:6px;}',
+    '.ba42-field input{padding:9px 11px;border-radius:8px;border:1.5px solid #cbd5e1;font-size:13.5px;font-weight:700;color:#0f172a;background:#f8fafc;outline:none;box-sizing:border-box;width:100%;}',
+    '.ba42-field input:focus{border-color:#4f46e5;background:#ffffff;box-shadow:0 0 0 3px rgba(79,70,229,0.14);}',
+    '.ba42-field input.is-hl{border-color:#10b981;background:#ecfdf5;}',
+    '.ba42-field input.is-soh{border-color:#0284c7;background:#f0f9ff;color:#0369a1;}',
+    '.ba42-soh-box{background:#f0f9ff;border:1.5px solid #7dd3fc;border-radius:11px;padding:10px 12px;margin-bottom:12px;}',
+    '.ba42-comp-row{display:grid;grid-template-columns:1.1fr 1fr 32px;gap:6px;margin-bottom:6px;align-items:center;}',
+    '.ba42-comp-row input{padding:7px 9px;border-radius:7px;border:1.5px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#f8fafc;width:100%;box-sizing:border-box;}',
+    '.ba42-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:9px;border:none;font-size:13px;font-weight:800;cursor:pointer;transition:0.15s;}',
+    '.ba42-btn-save{background:linear-gradient(135deg,#4f46e5,#4338ca);color:#ffffff;width:100%;box-shadow:0 4px 12px rgba(79,70,229,0.3);}',
+    '.ba42-btn-wa{background:linear-gradient(135deg,#16a34a,#15803d);color:#ffffff;flex:1;box-shadow:0 4px 12px rgba(22,163,74,0.28);}',
+    '.ba42-btn-copy{background:#0284c7;color:#ffffff;flex:1;}',
+    '.ba42-btn-sm{padding:3px 8px;font-size:10.5px;border-radius:6px;background:#0284c7;color:#ffffff;border:none;font-weight:800;cursor:pointer;text-transform:none;}',
+    '.ba42-btn-sm:hover{background:#0369a1;}',
+    '.ba42-wa-box{background:#e5ddd5;border-radius:12px;padding:12px;border:1.5px solid #cbd5e1;}',
+    '.ba42-wa-bubble{background:#dcf8c6;border-radius:10px;padding:12px 14px;font-family:"Segoe UI",Roboto,sans-serif;font-size:13px;line-height:1.48;color:#111827;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,0.12);border:1px solid #bbf7d0;}',
+    '.ba42-status{padding:9px 12px;border-radius:8px;font-size:12px;font-weight:800;margin-top:8px;display:none;}',
+    '.ba42-status.ok{display:block;background:#dcfce7;color:#166534;border:1px solid #86efac;}',
+    '.ba42-status.warn{display:block;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;}',
+    '.ba42-hist-tbl{width:100%;border-collapse:collapse;font-size:12px;}',
+    '.ba42-hist-tbl th{background:#f1f5f9;color:#334155;padding:7px 9px;text-align:left;font-weight:800;border-bottom:2px solid #cbd5e1;white-space:nowrap;}',
+    '.ba42-hist-tbl td{padding:6px 9px;border-bottom:1px solid #e2e8f0;white-space:nowrap;}',
+    '.ba42-hist-tbl tr:hover td{background:#f8fafc;cursor:pointer;}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoBaPortalCssV1642';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var root = document.getElementById('kritoBaPortalRootV1642');
+  if (!root) {
+    root = document.createElement('div');
+    root.id = 'kritoBaPortalRootV1642';
+    document.body.appendChild(root);
+  }
+
+  var initBrand = String(urlParams.get('brand') || 'ARROW').trim().toUpperCase();
+  var initUnit  = String(urlParams.get('unit') || urlParams.get('ba_unit') || urlParams.get('unit_name') || '').trim();
+  var initParty = String(urlParams.get('party') || initUnit).trim();
+
+  var DEFAULT_COMPS = [
+    { name: 'Blackberrys', val: '' },
+    { name: 'Louis Philippe', val: '' },
+    { name: 'Van Heusen', val: '' },
+    { name: 'Park Avenue', val: '' }
+  ];
+
+  var profileKey = LS_BA_PROFILE_PREFIX + slugId42(initBrand) + '__' + slugId42(initUnit);
+  var oldProfileKey = LS_BA_OLD_PROFILE_PREFIX + slugId42(initBrand) + '__' + slugId42(initUnit);
+  var savedProfile = {};
+  try {
+    savedProfile = JSON.parse(localStorage.getItem(profileKey) || localStorage.getItem(oldProfileKey) || '{}') || {};
+  } catch (e) { savedProfile = {}; }
+
+  var FORM = {
+    brand: initBrand,
+    party: initParty,
+    unitDisplay: savedProfile.unitDisplay || initUnit || initParty,
+    staffName: savedProfile.staffName || '',
+    empCode: savedProfile.empCode || '',
+    dateIso: getTodayIso42(),
+    monthTarget: savedProfile.monthTarget || '',
+    lySale: savedProfile.lySale || '',
+    daySale: '',
+    dayQty: '',
+    mtdSaleOverride: '',
+    mtdQtyOverride: '',
+    ytdSaleOverride: '',
+    ytdQtyOverride: '',
+    sohBaseVal: (savedProfile.sohBaseVal !== undefined && savedProfile.sohBaseVal !== '') ? savedProfile.sohBaseVal : (savedProfile.soh || ''),
+    sohBaseDate: savedProfile.sohBaseDate || getTodayIso42(),
+    comps: (Array.isArray(savedProfile.comps) && savedProfile.comps.length > 0)
+      ? savedProfile.comps.map(function(c) { return { name: c.name || '', val: c.val || '' }; })
+      : DEFAULT_COMPS.map(function(c) { return { name: c.name, val: c.val }; })
+  };
+
+  var LIVE_JSON_CACHE = null;
+
+  function saveProfileLocal42() {
+    try {
+      localStorage.setItem(profileKey, JSON.stringify({
+        unitDisplay: FORM.unitDisplay,
+        staffName: FORM.staffName,
+        empCode: FORM.empCode,
+        monthTarget: FORM.monthTarget,
+        lySale: FORM.lySale,
+        sohBaseVal: FORM.sohBaseVal,
+        sohBaseDate: FORM.sohBaseDate,
+        comps: FORM.comps
+      }));
+    } catch (e) {}
+  }
+
+  function getUnitEntries42() {
+    var bUp = normKey42(FORM.brand);
+    var uUp = normKey42(initUnit || FORM.unitDisplay);
+    return (STORE42.entries || []).filter(function(e) {
+      return e && normKey42(e.brand) === bUp && normKey42(e.unit) === uUp;
+    }).sort(function(a, b) { return String(b.dateIso || '').localeCompare(String(a.dateIso || '')); });
+  }
+
+  function computeAllAutoMetrics42() {
+    var dInfo = isoToInfo42(FORM.dateIso);
+    var list = getUnitEntries42();
+
+    var otherMtdSale = 0, otherMtdQty = 0;
+    var otherYtdSale = 0, otherYtdQty = 0;
+
+    var anchorVal = (FORM.sohBaseVal !== '' && FORM.sohBaseVal !== null && FORM.sohBaseVal !== undefined)
+      ? parseNum42(FORM.sohBaseVal) : null;
+    var anchorDate = FORM.sohBaseDate || FORM.dateIso;
+
+    var priorSohSoldQty = 0;
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (!r || r.dateIso === FORM.dateIso) continue;
+      var rInfo = isoToInfo42(r.dateIso);
+      var rq = parseNum42(r.dayQty);
+      var rs = parseNum42(r.daySale);
+
+      if (rInfo.monthKey === dInfo.monthKey && r.dateIso <= FORM.dateIso) {
+        otherMtdSale += rs;
+        otherMtdQty += rq;
+      }
+      if (rInfo.fyKey === dInfo.fyKey && r.dateIso <= FORM.dateIso) {
+        otherYtdSale += rs;
+        otherYtdQty += rq;
+      }
+      if (anchorVal !== null && r.dateIso >= anchorDate && r.dateIso < FORM.dateIso) {
+        priorSohSoldQty += rq;
+      }
+    }
+
+    var curDaySale = parseNum42(FORM.daySale);
+    var curDayQty = parseNum42(FORM.dayQty);
+
+    var openingSohToday = (anchorVal !== null) ? Math.round(anchorVal - priorSohSoldQty) : '';
+    var liveClosingSoh = (anchorVal !== null) ? Math.round(openingSohToday - curDayQty) : '';
+
+    return {
+      monthKey: dInfo.monthKey,
+      fyKey: dInfo.fyKey,
+      dmy: dInfo.dmy,
+      autoMtdSale: Math.round(otherMtdSale + curDaySale),
+      autoMtdQty: Math.round(otherMtdQty + curDayQty),
+      autoYtdSale: Math.round(otherYtdSale + curDaySale),
+      autoYtdQty: Math.round(otherYtdQty + curDayQty),
+      openingSohToday: openingSohToday,
+      liveClosingSoh: liveClosingSoh
+    };
+  }
+
+  function autoFillFromLiveData42(payload) {
+    if (!payload || !payload.datasets) return;
+    var dInfo = isoToInfo42(FORM.dateIso);
+    var bUp = normKey42(FORM.brand);
+    var uUp = normKey42(initUnit || FORM.unitDisplay);
+    var pUp = normKey42(FORM.party);
+
+    function findUnit(typeKey, periodKey) {
+      var pObj = payload.datasets[typeKey] && payload.datasets[typeKey][bUp] && payload.datasets[typeKey][bUp][periodKey];
+      if (!pObj || !Array.isArray(pObj.stores)) return null;
+      for (var i = 0; i < pObj.stores.length; i++) {
+        var st = pObj.stores[i];
+        if (!st) continue;
+        if (Array.isArray(st.subStores)) {
+          for (var j = 0; j < st.subStores.length; j++) {
+            var su = st.subStores[j];
+            if (su && normKey42(su.store) === uUp) return su;
+          }
+        }
+        if (normKey42(st.party) === uUp || normKey42(st.party) === pUp) return st;
+      }
+      return null;
+    }
+
+    if (FORM.sohBaseVal === '' || FORM.sohBaseVal === null || FORM.sohBaseVal === undefined) {
+      var stk = findUnit('STOCK', dInfo.monthKey);
+      if (!stk && payload.datasets.STOCK && payload.datasets.STOCK[bUp]) {
+        var sMonths = Object.keys(payload.datasets.STOCK[bUp]).filter(function(k) { return /^[A-Z]{3}-\d{4}$/.test(k); }).sort().reverse();
+        for (var si = 0; si < sMonths.length; si++) {
+          stk = findUnit('STOCK', sMonths[si]);
+          if (stk) break;
+        }
+      }
+      if (stk && stk.qty) {
+        FORM.sohBaseVal = String(Math.round(stk.qty));
+        FORM.sohBaseDate = FORM.dateIso;
+      }
+    }
+
+    if (!FORM.monthTarget) {
+      var tgt = findUnit('TARGET_SHEET', dInfo.monthKey);
+      if (tgt && (tgt.net || tgt.mrp)) FORM.monthTarget = String(Math.round(tgt.net || tgt.mrp));
+    }
+
+    if (!FORM.lySale && dInfo.monthKey) {
+      var mm = dInfo.monthKey.match(/^([A-Z]{3})-(\d{4})$/);
+      if (mm) {
+        var lyObj = findUnit('TERTIARY', mm[1] + '-' + (parseInt(mm[2], 10) - 1));
+        if (lyObj && lyObj.net) FORM.lySale = String(Math.round(lyObj.net));
+      }
+    }
+  }
+
+  function loadDateIntoForm42(iso) {
+    FORM.dateIso = iso;
+    FORM.mtdSaleOverride = '';
+    FORM.mtdQtyOverride = '';
+    FORM.ytdSaleOverride = '';
+    FORM.ytdQtyOverride = '';
+
+    var list = getUnitEntries42();
+    var match = list.find(function(e) { return e.dateIso === iso; });
+
+    var anchorEntry = list.find(function(e) {
+      return e.dateIso <= iso && ((e.sohBaseVal !== undefined && Number(e.sohBaseVal) >= 0 && e.sohBaseDate) || (e.soh !== undefined && String(e.soh).trim() !== ''));
+    });
+    if (anchorEntry) {
+      if (anchorEntry.sohBaseVal !== undefined && Number(anchorEntry.sohBaseVal) >= 0 && anchorEntry.sohBaseDate) {
+        FORM.sohBaseVal = String(Math.round(Number(anchorEntry.sohBaseVal)));
+        FORM.sohBaseDate = String(anchorEntry.sohBaseDate);
+      } else if (String(anchorEntry.soh || '').trim() !== '') {
+        FORM.sohBaseVal = String(Math.round(parseNum42(anchorEntry.soh) + parseNum42(anchorEntry.dayQty)));
+        FORM.sohBaseDate = anchorEntry.dateIso;
+      }
+    }
+
+    if (match) {
+      FORM.daySale = String(match.daySale || '');
+      FORM.dayQty = String(match.dayQty || '');
+      if (match.monthTarget !== undefined && match.monthTarget !== '') FORM.monthTarget = String(match.monthTarget);
+      if (match.lySale !== undefined && match.lySale !== '') FORM.lySale = String(match.lySale);
+      if (match.staffName) FORM.staffName = match.staffName;
+      if (match.empCode) FORM.empCode = match.empCode;
+      if (match.compJson) {
+        try {
+          var parsedC = JSON.parse(match.compJson);
+          if (Array.isArray(parsedC) && parsedC.length > 0) FORM.comps = parsedC;
+        } catch (e) {}
+      }
+    } else {
+      FORM.daySale = '';
+      FORM.dayQty = '';
+      var latest = list[0];
+      if (latest) {
+        if (!FORM.staffName && latest.staffName) FORM.staffName = latest.staffName;
+        if (!FORM.empCode && latest.empCode) FORM.empCode = latest.empCode;
+        if (!FORM.monthTarget && latest.monthTarget) FORM.monthTarget = String(latest.monthTarget);
+        if (!FORM.lySale && latest.lySale) FORM.lySale = String(latest.lySale);
+      }
+    }
+
+    if (LIVE_JSON_CACHE) autoFillFromLiveData42(LIVE_JSON_CACHE);
+  }
+
+  function buildExactWhatsAppMessage42() {
+    var c = computeAllAutoMetrics42();
+    var mtdSaleDisp = FORM.mtdSaleOverride !== '' ? FORM.mtdSaleOverride : String(c.autoMtdSale);
+    var mtdQtyDisp  = FORM.mtdQtyOverride !== '' ? FORM.mtdQtyOverride : String(c.autoMtdQty);
+    var ytdSaleDisp = FORM.ytdSaleOverride !== '' ? FORM.ytdSaleOverride : String(c.autoYtdSale);
+    var ytdQtyDisp  = FORM.ytdQtyOverride !== '' ? FORM.ytdQtyOverride : String(c.autoYtdQty);
+
+    var dayQtyRaw = String(FORM.dayQty || '').trim();
+    var dayQtyNum = parseInt(dayQtyRaw, 10);
+    var dayQtyStr = (dayQtyRaw !== '' && !isNaN(dayQtyNum) && dayQtyNum >= 0 && dayQtyNum < 10)
+      ? ('0' + dayQtyNum + 'Pcs')
+      : ((dayQtyRaw || '0') + 'Pcs');
+
+    var sohValStr = (c.liveClosingSoh !== '' && c.liveClosingSoh !== null && c.liveClosingSoh !== undefined)
+      ? (String(c.liveClosingSoh) + 'Pcs')
+      : '';
+
+    var staffNm = String(FORM.staffName || '').trim();
+    var empCd   = String(FORM.empCode || '').trim();
+
+    var compLines = (FORM.comps || []).filter(function(x) { return x && String(x.name || '').trim() !== ''; }).map(function(x) {
+      return '▪️ ' + String(x.name).trim() + ' - ' + String(x.val || '').trim();
+    });
+
+    var lines = [
+      '*BRAND: ' + String(FORM.brand || 'ARROW').trim().toUpperCase() + '*',
+      '🏬 *STORE: ' + String(FORM.unitDisplay || initUnit || '').trim() + '*',
+      '🏬 *NAME: ' + staffNm + '*',
+      '🏬 *EMP CODE: ' + empCd + '*',
+      '🗓️ *DATE: ' + c.dmy + '*',
+      '',
+      '👉 Month Target: ' + String(FORM.monthTarget || '').trim(),
+      '👉 LY Sale: ' + String(FORM.lySale || '').trim(),
+      '',
+      '',
+      "*📈 TODAY'S PERFORMANCE*",
+      '▪️ Day Sale: ₹ ' + String(FORM.daySale || '0').trim(),
+      '▪️ Day Qty:' + dayQtyStr,
+      '',
+      '*📈 MONTH TILL DATE (MTD)*',
+      '▪️ MTD Sale: ₹ ' + mtdSaleDisp,
+      '▪️ MTD Qty: ' + mtdQtyDisp,
+      '▪️ SOH: ' + sohValStr,
+      '',
+      '*📈 YTD TILL DATE (MTD)*',
+      '▪️ YTD Sale: ₹ ' + ytdSaleDisp,
+      '▪️ YTD Qty: ' + ytdQtyDisp,
+      '▪️ SOH: ' + sohValStr,
+      '',
+      '*⚔️ COMPETITION MTD:*'
+    ].concat(compLines).concat([
+      '',
+      'Regards,',
+      staffNm
+    ]);
+
+    return lines.join('\n');
+  }
+
+  function updateLiveFieldsAndPreview42(skipInputId) {
+    var c = computeAllAutoMetrics42();
+    var pre = document.getElementById('ba42WaPreview');
+    if (pre) pre.textContent = buildExactWhatsAppMessage42();
+
+    var mtdSEl = document.getElementById('ba42InpMtdSale');
+    if (mtdSEl && skipInputId !== 'ba42InpMtdSale' && FORM.mtdSaleOverride === '') mtdSEl.value = String(c.autoMtdSale);
+    var mtdQEl = document.getElementById('ba42InpMtdQty');
+    if (mtdQEl && skipInputId !== 'ba42InpMtdQty' && FORM.mtdQtyOverride === '') mtdQEl.value = String(c.autoMtdQty);
+
+    var ytdSEl = document.getElementById('ba42InpYtdSale');
+    if (ytdSEl && skipInputId !== 'ba42InpYtdSale' && FORM.ytdSaleOverride === '') ytdSEl.value = String(c.autoYtdSale);
+    var ytdQEl = document.getElementById('ba42InpYtdQty');
+    if (ytdQEl && skipInputId !== 'ba42InpYtdQty' && FORM.ytdQtyOverride === '') ytdQEl.value = String(c.autoYtdQty);
+
+    var sohOpenEl = document.getElementById('ba42InpSohOpen');
+    if (sohOpenEl && skipInputId !== 'ba42InpSohOpen') sohOpenEl.value = c.openingSohToday !== '' ? String(c.openingSohToday) : '';
+    var sohLiveEl = document.getElementById('ba42InpSohLive');
+    if (sohLiveEl && skipInputId !== 'ba42InpSohLive') sohLiveEl.value = c.liveClosingSoh !== '' ? String(c.liveClosingSoh) : '';
+
+    var sDay = document.getElementById('ba42StatDay');
+    if (sDay) sDay.innerHTML = '₹' + Math.round(parseNum42(FORM.daySale)).toLocaleString('en-IN') + '<div class="ba42-stat-sub">' + Math.round(parseNum42(FORM.dayQty)) + ' Pcs (' + c.dmy + ')</div>';
+
+    var showMtdS = FORM.mtdSaleOverride !== '' ? parseNum42(FORM.mtdSaleOverride) : c.autoMtdSale;
+    var showMtdQ = FORM.mtdQtyOverride !== '' ? parseNum42(FORM.mtdQtyOverride) : c.autoMtdQty;
+    var sMtd = document.getElementById('ba42StatMtd');
+    if (sMtd) sMtd.innerHTML = '₹' + Math.round(showMtdS).toLocaleString('en-IN') + '<div class="ba42-stat-sub">' + Math.round(showMtdQ) + ' Pcs (' + c.monthKey + ')</div>';
+
+    var showYtdS = FORM.ytdSaleOverride !== '' ? parseNum42(FORM.ytdSaleOverride) : c.autoYtdSale;
+    var showYtdQ = FORM.ytdQtyOverride !== '' ? parseNum42(FORM.ytdQtyOverride) : c.autoYtdQty;
+    var sYtd = document.getElementById('ba42StatYtd');
+    if (sYtd) sYtd.innerHTML = '₹' + Math.round(showYtdS).toLocaleString('en-IN') + '<div class="ba42-stat-sub">' + Math.round(showYtdQ) + ' Pcs (FY ' + c.fyKey + ')</div>';
+
+    var sSoh = document.getElementById('ba42StatSoh');
+    if (sSoh) sSoh.innerHTML = (c.liveClosingSoh !== '' ? (Math.round(c.liveClosingSoh).toLocaleString('en-IN') + ' Pcs') : '-') + '<div class="ba42-stat-sub">Opening: ' + (c.openingSohToday !== '' ? (c.openingSohToday + ' − ' + Math.round(parseNum42(FORM.dayQty))) : 'Set SOH') + '</div>';
+  }
+
+  function renderPortal42() {
+    document.title = (FORM.unitDisplay || 'BA Sale') + ' — ' + FORM.brand + ' Daily Sale';
+    var c = computeAllAutoMetrics42();
+    var mtdSVal = FORM.mtdSaleOverride !== '' ? FORM.mtdSaleOverride : String(c.autoMtdSale);
+    var mtdQVal = FORM.mtdQtyOverride !== '' ? FORM.mtdQtyOverride : String(c.autoMtdQty);
+    var ytdSVal = FORM.ytdSaleOverride !== '' ? FORM.ytdSaleOverride : String(c.autoYtdSale);
+    var ytdQVal = FORM.ytdQtyOverride !== '' ? FORM.ytdQtyOverride : String(c.autoYtdQty);
+    var unitEntries = getUnitEntries42();
+
+    var compRowsHtml = FORM.comps.map(function(x, idx) {
+      return '<div class="ba42-comp-row">' +
+        '<input type="text" data-ba42-cname="' + idx + '" value="' + esc42(x.name) + '" placeholder="Brand Name">' +
+        '<input type="text" data-ba42-cval="' + idx + '" value="' + esc42(x.val) + '" placeholder="e.g. 24k or ₹ 11k">' +
+        '<button type="button" data-ba42-cdel="' + idx + '" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;height:32px;cursor:pointer;font-weight:900;">✖</button>' +
+      '</div>';
+    }).join('');
+
+    var histRowsHtml = unitEntries.slice(0, 31).map(function(e) {
+      var activeRow = (e.dateIso === FORM.dateIso) ? ' style="background:#eef2ff;font-weight:800;"' : '';
+      return '<tr data-ba42-pick="' + esc42(e.dateIso) + '"' + activeRow + '>' +
+        '<td><b>' + esc42(isoToInfo42(e.dateIso).dmy) + '</b></td>' +
+        '<td>' + Math.round(parseNum42(e.dayQty)) + ' Pcs</td>' +
+        '<td style="color:#0284c7;font-weight:800;">₹' + Math.round(parseNum42(e.daySale)).toLocaleString('en-IN') + '</td>' +
+        '<td style="color:#0369a1;font-weight:800;">' + (e.soh ? (esc42(e.soh) + ' Pcs') : '-') + '</td>' +
+        '<td>' + esc42(e.staffName || '-') + '</td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="5" style="text-align:center;padding:16px;color:#64748b;font-weight:700;">Abhi koi daily entry save nahi hui hai.</td></tr>';
+
+    var permBanner = STORE42.permissionDenied
+      ? '<div style="background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<span>⚠️ Admin Note: Live sync ke liye Firebase Console mein <b>krito_ba_sales</b> rule publish karein.</span>' +
+          '<button type="button" id="ba42CopyRuleBtn" class="ba42-btn-sm" style="background:#d97706;">📋 Copy Rule</button>' +
+        '</div>'
+      : '';
+
+    root.innerHTML =
+      '<div class="ba42-shell">' +
+        '<div class="ba42-topbar">' +
+          '<div>' +
+            '<div class="ba42-title">' +
+              '<span>🏬 ' + esc42(FORM.unitDisplay || initUnit) + '</span>' +
+              '<span class="ba42-badge ba42-badge-brand">' + esc42(FORM.brand) + '</span>' +
+              '<span class="ba42-badge ba42-badge-tert">🔥 TERTIARY BA PORTAL</span>' +
+            '</div>' +
+            '<div style="font-size:12px;color:#94a3b8;margin-top:3px;">Party: <b style="color:#e2e8f0;">' + esc42(FORM.party) + '</b> • Daily Sale + Auto MTD/YTD + Auto-Minus SOH</div>' +
+          '</div>' +
+          '<div style="font-size:11.5px;color:#cbd5e1;font-weight:700;">' + (STORE42.loadedFromCloud ? '🟢 Cloud Connected' : '🟡 Ready') + '</div>' +
+        '</div>' +
+        permBanner +
+        '<div class="ba42-stats">' +
+          '<div class="ba42-stat"><div class="ba42-stat-lbl">📈 Day Sale</div><div class="ba42-stat-val" id="ba42StatDay">₹' + Math.round(parseNum42(FORM.daySale)).toLocaleString('en-IN') + '<div class="ba42-stat-sub">' + Math.round(parseNum42(FORM.dayQty)) + ' Pcs (' + c.dmy + ')</div></div></div>' +
+          '<div class="ba42-stat"><div class="ba42-stat-lbl">📈 MTD Sale</div><div class="ba42-stat-val" style="color:#34d399;" id="ba42StatMtd">₹' + Math.round(parseNum42(mtdSVal)).toLocaleString('en-IN') + '<div class="ba42-stat-sub">' + Math.round(parseNum42(mtdQVal)) + ' Pcs (' + c.monthKey + ')</div></div></div>' +
+          '<div class="ba42-stat"><div class="ba42-stat-lbl">🗓️ YTD Sale (FY ' + esc42(c.fyKey) + ')</div><div class="ba42-stat-val" style="color:#fbbf24;" id="ba42StatYtd">₹' + Math.round(parseNum42(ytdSVal)).toLocaleString('en-IN') + '<div class="ba42-stat-sub">' + Math.round(parseNum42(ytdQVal)) + ' Pcs</div></div></div>' +
+          '<div class="ba42-stat"><div class="ba42-stat-lbl">📦 Live SOH (Auto Minus)</div><div class="ba42-stat-val" style="color:#a78bfa;" id="ba42StatSoh">' + (c.liveClosingSoh !== '' ? (Math.round(c.liveClosingSoh).toLocaleString('en-IN') + ' Pcs') : '-') + '<div class="ba42-stat-sub">Opening: ' + (c.openingSohToday !== '' ? (c.openingSohToday + ' − ' + Math.round(parseNum42(FORM.dayQty))) : 'Set SOH') + '</div></div></div>' +
+        '</div>' +
+        '<div class="ba42-grid">' +
+          '<div class="ba42-card">' +
+            '<h3 class="ba42-sec"><span>👤 Staff Profile &amp; Store Details</span></h3>' +
+            '<div class="ba42-fgrid">' +
+              '<div class="ba42-field"><label>Staff Name (Auto in NAME &amp; Regards)</label><input type="text" id="ba42InpName" value="' + esc42(FORM.staffName) + '" placeholder="Apna Naam Likhein"></div>' +
+              '<div class="ba42-field"><label>Emp Code (Auto in EMP CODE)</label><input type="text" id="ba42InpEmp" value="' + esc42(FORM.empCode) + '" placeholder="e.g. EMP102"></div>' +
+              '<div class="ba42-field"><label>Store / Unit Name</label><input type="text" id="ba42InpUnit" value="' + esc42(FORM.unitDisplay) + '"></div>' +
+              '<div class="ba42-field"><label>Sale Date</label><input type="date" id="ba42InpDate" value="' + esc42(FORM.dateIso) + '"></div>' +
+            '</div>' +
+
+            '<h3 class="ba42-sec"><span>📈 Today\'s Performance (Fill Day Sale &amp; Qty — Rest Auto-Fills)</span></h3>' +
+            '<div class="ba42-fgrid">' +
+              '<div class="ba42-field"><label>Day Sale (₹)</label><input type="number" id="ba42InpDaySale" class="is-hl" value="' + esc42(FORM.daySale) + '" placeholder="e.g. 30177"></div>' +
+              '<div class="ba42-field"><label>Day Qty (Pcs — Auto Minus from SOH)</label><input type="number" id="ba42InpDayQty" class="is-hl" value="' + esc42(FORM.dayQty) + '" placeholder="e.g. 9"></div>' +
+            '</div>' +
+
+            '<div class="ba42-soh-box">' +
+              '<div style="font-size:11.5px;font-weight:900;color:#0369a1;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
+                '<span>📦 SOH Auto-Minus &amp; Stock Update</span>' +
+                '<button type="button" id="ba42AddStockBtn" class="ba42-btn-sm">➕ Add New Stock Qty</button>' +
+              '</div>' +
+              '<div class="ba42-fgrid" style="margin-bottom:0;">' +
+                '<div class="ba42-field"><label>Opening / Manual SOH (Editable)</label><input type="number" id="ba42InpSohOpen" class="is-soh" value="' + esc42(c.openingSohToday !== '' ? String(c.openingSohToday) : '') + '" placeholder="Enter SOH (e.g. 1238)"></div>' +
+                '<div class="ba42-field"><label>Closing SOH (Auto Minus / Editable)</label><input type="number" id="ba42InpSohLive" class="is-soh" value="' + esc42(c.liveClosingSoh !== '' ? String(c.liveClosingSoh) : '') + '" placeholder="Auto = Opening - Day Qty"></div>' +
+              '</div>' +
+            '</div>' +
+
+            '<h3 class="ba42-sec"><span>📊 MTD, YTD &amp; Targets (Auto-Fill + Editable)</span></h3>' +
+            '<div class="ba42-fgrid">' +
+              '<div class="ba42-field"><label>MTD Sale (₹ — Auto)</label><input type="number" id="ba42InpMtdSale" value="' + esc42(mtdSVal) + '"></div>' +
+              '<div class="ba42-field"><label>MTD Qty (Auto)</label><input type="number" id="ba42InpMtdQty" value="' + esc42(mtdQVal) + '"></div>' +
+              '<div class="ba42-field"><label>YTD Sale (₹ — Auto)</label><input type="number" id="ba42InpYtdSale" value="' + esc42(ytdSVal) + '"></div>' +
+              '<div class="ba42-field"><label>YTD Qty (Auto)</label><input type="number" id="ba42InpYtdQty" value="' + esc42(ytdQVal) + '"></div>' +
+              '<div class="ba42-field"><label>Month Target (₹)</label><input type="text" id="ba42InpTarget" value="' + esc42(FORM.monthTarget) + '" placeholder="e.g. 1259608"></div>' +
+              '<div class="ba42-field"><label>LY Sale (₹)</label><input type="text" id="ba42InpLy" value="' + esc42(FORM.lySale) + '" placeholder="Optional"></div>' +
+            '</div>' +
+
+            '<h3 class="ba42-sec"><span>⚔️ Competition MTD (Editable)</span><button type="button" id="ba42AddCompBtn" class="ba42-btn-sm">➕ Add Brand</button></h3>' +
+            '<div>' + compRowsHtml + '</div>' +
+
+            '<div style="margin-top:12px;">' +
+              '<button type="button" id="ba42SaveBtn" class="ba42-btn ba42-btn-save">💾 Save Today\'s Sale &amp; Sync Live</button>' +
+              '<div id="ba42StatusBox" class="ba42-status"></div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div style="display:flex;flex-direction:column;gap:14px;">' +
+            '<div class="ba42-card">' +
+              '<h3 class="ba42-sec"><span>💬 Live WhatsApp Message Preview</span></h3>' +
+              '<div class="ba42-wa-box"><div class="ba42-wa-bubble" id="ba42WaPreview">' + esc42(buildExactWhatsAppMessage42()) + '</div></div>' +
+              '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">' +
+                '<button type="button" id="ba42CopyBtn" class="ba42-btn ba42-btn-copy">📋 Copy Message</button>' +
+                '<button type="button" id="ba42WaBtn" class="ba42-btn ba42-btn-wa">💬 Share on WhatsApp</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ba42-card">' +
+              '<h3 class="ba42-sec"><span>📅 Saved Daily Entries (' + unitEntries.length + ' Days — Click to Edit)</span></h3>' +
+              '<div style="max-height:260px;overflow:auto;">' +
+                '<table class="ba42-hist-tbl"><thead><tr><th>Date</th><th>Qty</th><th>Day Sale</th><th>SOH</th><th>Staff</th></tr></thead><tbody>' + histRowsHtml + '</tbody></table>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    var bind = function(id, field, resetAutos) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.oninput = function() {
+        FORM[field] = this.value;
+        if (resetAutos) {
+          FORM.mtdSaleOverride = ''; FORM.mtdQtyOverride = '';
+          FORM.ytdSaleOverride = ''; FORM.ytdQtyOverride = '';
+        }
+        saveProfileLocal42();
+        updateLiveFieldsAndPreview42(id);
+      };
+    };
+    bind('ba42InpName', 'staffName', false);
+    bind('ba42InpEmp', 'empCode', false);
+    bind('ba42InpUnit', 'unitDisplay', false);
+    bind('ba42InpDaySale', 'daySale', true);
+    bind('ba42InpDayQty', 'dayQty', true);
+    bind('ba42InpTarget', 'monthTarget', false);
+    bind('ba42InpLy', 'lySale', false);
+
+    var sohOpenEl = document.getElementById('ba42InpSohOpen');
+    if (sohOpenEl) sohOpenEl.oninput = function() {
+      var v = String(this.value || '').trim();
+      FORM.sohBaseVal = (v !== '') ? String(Math.round(parseNum42(v))) : '';
+      FORM.sohBaseDate = FORM.dateIso;
+      saveProfileLocal42();
+      updateLiveFieldsAndPreview42('ba42InpSohOpen');
+    };
+
+    var sohLiveEl = document.getElementById('ba42InpSohLive');
+    if (sohLiveEl) sohLiveEl.oninput = function() {
+      var v = String(this.value || '').trim();
+      if (v !== '') {
+        var desiredClosing = Math.round(parseNum42(v));
+        var curQ = Math.round(parseNum42(FORM.dayQty));
+        FORM.sohBaseVal = String(desiredClosing + curQ);
+        FORM.sohBaseDate = FORM.dateIso;
+      } else {
+        FORM.sohBaseVal = '';
+      }
+      saveProfileLocal42();
+      updateLiveFieldsAndPreview42('ba42InpSohLive');
+    };
+
+    var addStkBtn = document.getElementById('ba42AddStockBtn');
+    if (addStkBtn) addStkBtn.onclick = function() {
+      var curCalc = computeAllAutoMetrics42();
+      var baseOpen = curCalc.openingSohToday !== '' ? Number(curCalc.openingSohToday) : 0;
+      var rawAdd = prompt('Naya kitna Stock (Pcs) aaya hai? (Current Opening SOH: ' + baseOpen + ' Pcs)\nAdd karne ke liye number daalein (e.g. 100):', '');
+      if (rawAdd === null || String(rawAdd).trim() === '') return;
+      var addNum = Math.round(parseNum42(rawAdd));
+      if (!isFinite(addNum) || addNum === 0) return;
+      FORM.sohBaseVal = String(baseOpen + addNum);
+      FORM.sohBaseDate = FORM.dateIso;
+      saveProfileLocal42();
+      updateLiveFieldsAndPreview42('');
+    };
+
+    var bindOv = function(id, field) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.oninput = function() { FORM[field] = this.value; updateLiveFieldsAndPreview42(id); };
+    };
+    bindOv('ba42InpMtdSale', 'mtdSaleOverride');
+    bindOv('ba42InpMtdQty', 'mtdQtyOverride');
+    bindOv('ba42InpYtdSale', 'ytdSaleOverride');
+    bindOv('ba42InpYtdQty', 'ytdQtyOverride');
+
+    var dtEl = document.getElementById('ba42InpDate');
+    if (dtEl) dtEl.onchange = function() { loadDateIntoForm42(this.value || getTodayIso42()); renderPortal42(); };
+
+    var addComp = document.getElementById('ba42AddCompBtn');
+    if (addComp) addComp.onclick = function() { FORM.comps.push({ name: '', val: '' }); saveProfileLocal42(); renderPortal42(); };
+
+    var cRule = document.getElementById('ba42CopyRuleBtn');
+    if (cRule) cRule.onclick = function() { STORE42.copyRule(); };
+
+    async function doSaveCurrent42() {
+      var calcNow = computeAllAutoMetrics42();
+      saveProfileLocal42();
+      return await STORE42.saveEntry({
+        brand: FORM.brand,
+        party: FORM.party,
+        unit: initUnit || FORM.unitDisplay,
+        unitDisplay: FORM.unitDisplay,
+        dateIso: FORM.dateIso,
+        dayQty: FORM.dayQty,
+        daySale: FORM.daySale,
+        monthTarget: FORM.monthTarget,
+        lySale: FORM.lySale,
+        soh: calcNow.liveClosingSoh !== '' ? String(calcNow.liveClosingSoh) : '',
+        sohBaseVal: FORM.sohBaseVal,
+        sohBaseDate: FORM.sohBaseDate,
+        compJson: JSON.stringify(FORM.comps),
+        staffName: FORM.staffName,
+        empCode: FORM.empCode
+      });
+    }
+
+    var saveBtn = document.getElementById('ba42SaveBtn');
+    if (saveBtn) saveBtn.onclick = async function() {
+      if (!String(FORM.staffName || '').trim()) {
+        alert('⚠️ Pehle Staff Name bhar dein!');
+        document.getElementById('ba42InpName').focus();
+        return;
+      }
+      saveBtn.disabled = true;
+      saveBtn.textContent = '⏳ Saving & Syncing...';
+      var res = await doSaveCurrent42();
+      renderPortal42();
+      var stBox = document.getElementById('ba42StatusBox');
+      if (stBox) {
+        if (res.ok) {
+          stBox.className = 'ba42-status ok';
+          stBox.textContent = '✅ Saved & Synced Live! Ab aap WhatsApp par share kar sakte hain.';
+        } else {
+          stBox.className = 'ba42-status warn';
+          stBox.textContent = '⚠️ Local saved (' + (res.error || 'Sync issue') + '). WhatsApp message ready hai.';
+        }
+      }
+    };
+
+    var copyBtn = document.getElementById('ba42CopyBtn');
+    if (copyBtn) copyBtn.onclick = function() {
+      var msg = buildExactWhatsAppMessage42();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg);
+        copyBtn.textContent = '✅ Copied!';
+        setTimeout(function() { copyBtn.textContent = '📋 Copy Message'; }, 1800);
+      } else {
+        prompt('Copy Message:', msg);
+      }
+    };
+
+    var waBtn = document.getElementById('ba42WaBtn');
+    if (waBtn) waBtn.onclick = async function() {
+      if (String(FORM.daySale || '').trim() !== '' || String(FORM.dayQty || '').trim() !== '') {
+        await doSaveCurrent42();
+      }
+      var msg = buildExactWhatsAppMessage42();
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    };
+  }
+
+  root.addEventListener('input', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    var cn = el.getAttribute('data-ba42-cname');
+    if (cn !== null) { FORM.comps[Number(cn)].name = el.value; saveProfileLocal42(); updateLiveFieldsAndPreview42(''); return; }
+    var cv = el.getAttribute('data-ba42-cval');
+    if (cv !== null) { FORM.comps[Number(cv)].val = el.value; saveProfileLocal42(); updateLiveFieldsAndPreview42(''); }
+  });
+
+  root.addEventListener('click', function(ev) {
+    var delBtn = ev.target && ev.target.closest ? ev.target.closest('[data-ba42-cdel]') : null;
+    if (delBtn) {
+      FORM.comps.splice(Number(delBtn.getAttribute('data-ba42-cdel')), 1);
+      saveProfileLocal42();
+      renderPortal42();
+      return;
+    }
+    var pickTr = ev.target && ev.target.closest ? ev.target.closest('[data-ba42-pick]') : null;
+    if (pickTr) {
+      loadDateIntoForm42(pickTr.getAttribute('data-ba42-pick'));
+      renderPortal42();
+    }
+  });
+
+  (async function bootPortal42() {
+    renderPortal42();
+    try {
+      var lr = await fetch('live_data.json?_cb=' + Date.now(), { cache: 'no-store' });
+      if (lr.ok) LIVE_JSON_CACHE = await lr.json();
+    } catch (e) {}
+    await STORE42.fetchAll();
+    loadDateIntoForm42(FORM.dateIso);
+    renderPortal42();
+  })();
+
+})();
+</script>
 </body>
 </html>
