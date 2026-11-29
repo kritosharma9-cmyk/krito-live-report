@@ -19814,5 +19814,22 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🔧 BA PORTAL BLANK SCREEN FIX ONLY (v16.42-FIX — live.html ONLY)
+     - Paste right after v16.42 & before </body> (NO need to delete old code)
+     ============================================================================ -->
+<script>
+(function fixBaPortalDarkBlueBlankScreenV1642Fix() {
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') !== '1' && !sp.has('ba_unit')) return;
+  var oldCss = document.getElementById('kritoBaPortalCssV1641B');
+  if (oldCss) oldCss.remove();
+  var oldRoot = document.getElementById('kritoBaPortalRootV1641');
+  if (oldRoot) oldRoot.remove();
+  var st = document.createElement('style');
+  st.textContent = 'html body > #kritoBaPortalRootV1642{display:block !important;visibility:visible !important;opacity:1 !important;}';
+  document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>
