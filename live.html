@@ -15851,5 +15851,3066 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🎯 SURGICAL LIVE LINK ADDON — PART 1 OF 3 (v16.41A — live.html ONLY)
+     - NO need to delete old code — paste right after v16.40B & before </body>
+     - POINT 1A: True Link Default <-> Show All sync across Tertiary/Stock/Sell Out/etc.
+     - POINT 1B: "🧩 All Headers ▼" picker to add & view headers from ANY data type
+     - POINT 2A: Removes duplicate Link Default & Full Screen buttons in Sell Thru / KPI's
+     - POINT 2B: Separate Per-Type Month Dropdowns (Tertiary > Month, Sell Out > Month)
+     - POINT 2C: Smart 5-10+ char fuzzy Sell Out match STRICTLY for Zero-SellOut parties
+     ============================================================================ -->
+<script>
+(function installLinkDefaultAllHeadersAndSellThruDropdownFuzzyV1641A() {
+
+  if (window._kritoV1641AInstalled) return;
+  window._kritoV1641AInstalled = true;
+
+  var css = [
+    /* Kill duplicate buttons injected by v16.38 observer inside Sell Thru & KPI's */
+    '#kritoReportsPanelV1631 #kritoRepHdrModeBtnV1638, #kritoReportsPanelV1631 #kritoRepFsBtnV1637{display:none !important;}',
+
+    /* All-Types Header Picker Button & Dropdown (Point 1) */
+    '.krito-allhdr-wrap-v1641{position:relative;display:inline-flex;align-items:center;margin-left:8px;vertical-align:middle;}',
+    '.krito-allhdr-btn-v1641{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:8px;border:1.5px solid #7c3aed;background:#f5f3ff;color:#5b21b6;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}',
+    '.krito-allhdr-btn-v1641:hover{background:#ede9fe;}',
+    '.krito-allhdr-btn-v1641.has-extra{background:#7c3aed;color:#ffffff;border-color:#6d28d9;}',
+    '.krito-allhdr-menu-v1641{position:absolute;top:calc(100% + 6px);left:0;min-width:265px;max-width:340px;max-height:340px;overflow-y:auto;background:#ffffff;border:1.5px solid #a78bfa;border-radius:11px;box-shadow:0 14px 32px rgba(15,23,42,0.22);padding:9px;z-index:100040;display:none;}',
+    '.krito-allhdr-menu-v1641.is-open{display:block;}',
+    '.krito-allhdr-item-v1641{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 6px;border-radius:6px;font-size:11.5px;font-weight:700;color:#1e293b;cursor:pointer;user-select:none;}',
+    '.krito-allhdr-item-v1641:hover{background:#f5f3ff;}',
+    '.krito-allhdr-src-v1641{font-size:9px;font-weight:800;padding:1px 6px;border-radius:99px;background:#eef2ff;color:#4338ca;white-space:nowrap;}',
+
+    /* Per-Type Month Dropdowns in Sell Thru & KPI's (Point 2) */
+    '.krito-rep41-dd-wrap{position:relative;display:inline-flex;align-items:center;}',
+    '.krito-rep41-dd-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:8px;border:1.5px solid #059669;background:#ecfdf5;color:#065f46;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}',
+    '.krito-rep41-dd-btn:hover{filter:brightness(0.96);}',
+    '.krito-rep41-dd-btn.is-sellout{border-color:#9333ea;background:#f3e8ff;color:#6b21a8;}',
+    '.krito-rep41-dd-btn.is-active-custom{box-shadow:0 2px 6px rgba(15,23,42,0.14);}',
+    '.krito-rep41-dd-menu{position:absolute;top:calc(100% + 5px);left:0;min-width:225px;max-height:280px;overflow-y:auto;background:#ffffff;border:1.5px solid #94a3b8;border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,0.22);padding:8px;z-index:100042;display:none;}',
+    '.krito-rep41-dd-menu.is-open{display:block;}',
+    '.krito-fuzzy-tag-v1641{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:9px;font-weight:800;vertical-align:middle;}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1641ACss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var ALL_TYPE_KEYS = ['TERTIARY', 'STOCK', 'SELL_OUT', 'BRAND_ORDER', 'PAYMENT_COLL', 'TARGET_SHEET'];
+  var TYPE_NICE = { TERTIARY:'Tertiary', STOCK:'Stock', SELL_OUT:'Sell Out', BRAND_ORDER:'Brand Order', PAYMENT_COLL:'Payment', TARGET_SHEET:'Target' };
+
+  window._kritoHeaderModeV1641 = window._kritoHeaderModeV1641 || 'DEFAULT';
+  var ORIG_LINK_HDR_VALS = {};
+  var EXTRA_PINNED_HEADERS = [];
+  var ALL_HDR_MENU_OPEN = false;
+
+  var REP41 = {
+    SELL_THRU: {
+      view: 'CLUSTER', stMode: 'BOTH', fy: 'ALL',
+      tPeriodMode: 'ACTIVE', tMonths: [],
+      soPeriodMode: 'SYNC',  soMonths: [],
+      dateFrom: '', dateTo: '', compareLY: true, search: '', fullscreen: false, openDd: ''
+    },
+    KPIS: {
+      view: 'CLUSTER', fy: 'ALL',
+      tPeriodMode: 'ACTIVE', tMonths: [],
+      dateFrom: '', dateTo: '', compareLY: true, search: '', fullscreen: false, openDd: ''
+    }
+  };
+  window._kritoRep41State = REP41;
+
+  function esc41(s) {
+    if (typeof escHtml === 'function') return escHtml(s);
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+
+  function fmtQ41(v) {
+    if (typeof fmtNum === 'function') return fmtNum(Math.round(Number(v) || 0));
+    return Math.round(Number(v) || 0).toLocaleString('en-IN');
+  }
+
+  function fmtI41(v) {
+    if (typeof fmtINR === 'function') return fmtINR(Math.round(Number(v) || 0));
+    return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN');
+  }
+
+  function fmtDec41(v) {
+    var n = Number(v);
+    return isFinite(n) ? n.toFixed(2) : '0.00';
+  }
+
+  function growthHtml41(cur, ly) {
+    if (typeof calcGrowthBadgeHtml === 'function') return calcGrowthBadgeHtml(cur, ly);
+    if (!ly || ly === 0) return cur > 0 ? '<span style="background:#e0f2fe;color:#0284c7;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">★ NEW</span>' : '0.0%';
+    var p = (((cur - ly) / Math.abs(ly)) * 100).toFixed(1);
+    return '<span style="color:' + (Number(p) >= 0 ? '#16a34a' : '#dc2626') + ';font-weight:800;">' + (Number(p) >= 0 ? '+' : '') + p + '%</span>';
+  }
+
+  function stPctBadge41(tert, base) {
+    if (!base || base <= 0) return '<span style="color:#94a3b8;font-weight:700;">-</span>';
+    var pct = (tert / base) * 100;
+    var cls = pct >= 60 ? 'krito-st-hi' : (pct >= 30 ? 'krito-st-mid' : 'krito-st-lo');
+    return '<span class="krito-st-pct-v1631 ' + cls + '">' + pct.toFixed(1) + '%</span>';
+  }
+
+  function stDiffBadge41(curPct, lyPct) {
+    if (curPct === null || lyPct === null) return '<span style="color:#94a3b8;">-</span>';
+    var d = curPct - lyPct;
+    return '<span style="color:' + (d >= 0 ? '#16a34a' : '#dc2626') + ';font-weight:800;">' + (d >= 0 ? '+' : '') + d.toFixed(1) + '%</span>';
+  }
+
+  function getCaseEntry41(mapObj, key) {
+    if (!mapObj || !key) return null;
+    if (mapObj[key]) return mapObj[key];
+    var up = String(key).trim().toUpperCase();
+    var ks = Object.keys(mapObj);
+    for (var i = 0; i < ks.length; i++) {
+      if (String(ks[i]).trim().toUpperCase() === up) return mapObj[ks[i]];
+    }
+    return null;
+  }
+
+  function getRawPeriod41(typeKey, periodKeyOpt) {
+    try {
+      if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return null;
+      var br = (typeof ACTIVE_BRAND !== 'undefined') ? ACTIVE_BRAND : '';
+      var pk = periodKeyOpt || (typeof ACTIVE_MONTH !== 'undefined' ? ACTIVE_MONTH : '');
+      var ds = LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[typeKey];
+      if (ds && ds[br] && ds[br][pk]) return ds[br][pk];
+      if (typeKey === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br] && LIVE_PAYLOAD.brands[br][pk]) {
+        return LIVE_PAYLOAD.brands[br][pk];
+      }
+      return null;
+    } catch (e) { return null; }
+  }
+
+  function getEffectiveTypeData41(typeKey) {
+    if ((typeKey === 'STOCK' || typeKey === 'SELL_OUT' || typeKey === 'TARGET_SHEET') && typeof window.getAggregatedDataForTypeV1640 === 'function') {
+      return window.getAggregatedDataForTypeV1640(typeKey);
+    }
+    return getRawPeriod41(typeKey);
+  }
+
+  // =========================================================================
+  // POINT 1A: TRUE LINK DEFAULT <-> SHOW ALL HEADER FILTER ENGINE
+  // =========================================================================
+  function captureOriginalLinkAllowedVals41() {
+    try {
+      if (typeof ACTIVE_LINK === 'undefined' || !ACTIVE_LINK || !ACTIVE_LINK.id) return;
+      var lid = ACTIVE_LINK.id;
+      if (!(lid in ORIG_LINK_HDR_VALS)) {
+        ORIG_LINK_HDR_VALS[lid] = (ACTIVE_LINK.allowedHeaderValues && typeof ACTIVE_LINK.allowedHeaderValues === 'object')
+          ? JSON.parse(JSON.stringify(ACTIVE_LINK.allowedHeaderValues))
+          : {};
+      }
+    } catch (e) {}
+  }
+
+  function readTickedChipNamesFromDom41(headerName) {
+    var set = null;
+    try {
+      var bar = document.querySelector('.attr-bar');
+      if (!bar) return null;
+      var hUp = String(headerName || '').trim().toUpperCase();
+      var cards = bar.querySelectorAll('div');
+      for (var i = 0; i < cards.length; i++) {
+        var c = cards[i];
+        var chks = c.querySelectorAll('input[type="checkbox"]');
+        if (chks.length === 0) continue;
+        var headTxt = (c.firstElementChild ? c.firstElementChild.textContent : '').toUpperCase();
+        if (headTxt.indexOf(hUp) !== -1 && headTxt.indexOf('TICKED') !== -1) {
+          set = new Set();
+          for (var j = 0; j < chks.length; j++) {
+            if (!chks[j].checked) continue;
+            var lbl = chks[j].closest('label') || chks[j].parentElement;
+            if (!lbl) continue;
+            var rawT = '';
+            var kids = lbl.childNodes;
+            for (var k = 0; k < kids.length; k++) {
+              var nd = kids[k];
+              if (nd.nodeType === 3) rawT += ' ' + nd.textContent;
+              else if (nd.nodeType === 1 && nd.tagName === 'SPAN' && !nd.querySelector('button') && !/^\+?\s*[\d,]+$/.test((nd.textContent || '').trim())) {
+                rawT += ' ' + nd.textContent;
+              }
+            }
+            var valName = rawT.replace(/⚠️|📌/g, '').replace(/\s+/g, ' ').trim();
+            if (valName) set.add(valName.toUpperCase());
+          }
+          break;
+        }
+      }
+    } catch (e) {}
+    return set;
+  }
+
+  function getStrictAllowedHeaderSet41(headerName) {
+    captureOriginalLinkAllowedVals41();
+    if (window._kritoHeaderModeV1641 === 'ALL') return null;
+
+    var linkAllowedArr = null;
+    try {
+      var lid = (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.id) ? ACTIVE_LINK.id : '';
+      var origMap = lid ? ORIG_LINK_HDR_VALS[lid] : null;
+      if (origMap) linkAllowedArr = getCaseEntry41(origMap, headerName);
+    } catch (e) {}
+
+    var domTickedUp = readTickedChipNamesFromDom41(headerName);
+
+    if (Array.isArray(linkAllowedArr) && linkAllowedArr.length > 0) {
+      var linkSetUp = new Set(linkAllowedArr.map(function(v) { return String(v || '').trim().toUpperCase(); }));
+      if (domTickedUp && domTickedUp.size > 0 && domTickedUp.size < linkSetUp.size) {
+        return domTickedUp;
+      }
+      return linkSetUp;
+    }
+
+    if (domTickedUp && domTickedUp.size > 0) return domTickedUp;
+    return null;
+  }
+  window.getStrictAllowedHeaderSetV1641 = getStrictAllowedHeaderSet41;
+
+  function sumAttrMapStrict41(valMap, headerName) {
+    if (!valMap || typeof valMap !== 'object') return { qty: 0, count: 0, entries: [] };
+    var allowSetUp = getStrictAllowedHeaderSet41(headerName);
+    var sum = 0, entries = [];
+    var ks = Object.keys(valMap);
+    for (var i = 0; i < ks.length; i++) {
+      var v = ks[i];
+      if (allowSetUp && !allowSetUp.has(String(v || '').trim().toUpperCase())) continue;
+      var q = Number(valMap[v]) || 0;
+      if (q === 0) continue;
+      sum += q;
+      entries.push({ val: v, qty: q });
+    }
+    entries.sort(function(a, b) { return b.qty - a.qty; });
+    return { qty: sum, count: entries.length, entries: entries };
+  }
+  window.sumAttrMapStrictV1641 = sumAttrMapStrict41;
+
+  function toggleGlobalHeaderMode41() {
+    captureOriginalLinkAllowedVals41();
+    window._kritoHeaderModeV1641 = (window._kritoHeaderModeV1641 === 'ALL') ? 'DEFAULT' : 'ALL';
+
+    try {
+      var lid = (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.id) ? ACTIVE_LINK.id : '';
+      var origMap = lid ? (ORIG_LINK_HDR_VALS[lid] || {}) : {};
+      var mData = getRawPeriod41(typeof ACTIVE_DATA_TYPE !== 'undefined' ? ACTIVE_DATA_TYPE : 'TERTIARY');
+
+      if (window._kritoHeaderModeV1641 === 'ALL') {
+        if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK) ACTIVE_LINK.allowedHeaderValues = {};
+        if (typeof SELECTED_ATTR_SUBVALS !== 'undefined' && SELECTED_ATTR_SUBVALS && mData && mData.attributes) {
+          Object.keys(mData.attributes).forEach(function(h) {
+            var vals = Array.isArray(mData.attributes[h].values) ? mData.attributes[h].values : Object.keys(mData.attributes[h].totals || {});
+            SELECTED_ATTR_SUBVALS[h] = new Set(vals);
+          });
+        }
+      } else {
+        if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK) {
+          ACTIVE_LINK.allowedHeaderValues = JSON.parse(JSON.stringify(origMap));
+        }
+        if (typeof SELECTED_ATTR_SUBVALS !== 'undefined' && SELECTED_ATTR_SUBVALS && mData && mData.attributes) {
+          Object.keys(mData.attributes).forEach(function(h) {
+            var defArr = getCaseEntry41(origMap, h);
+            if (Array.isArray(defArr) && defArr.length > 0) {
+              SELECTED_ATTR_SUBVALS[h] = new Set(defArr);
+            } else {
+              var vals = Array.isArray(mData.attributes[h].values) ? mData.attributes[h].values : Object.keys(mData.attributes[h].totals || {});
+              SELECTED_ATTR_SUBVALS[h] = new Set(vals);
+            }
+          });
+        }
+      }
+    } catch (e) {}
+
+    if (typeof window.renderApp === 'function') window.renderApp();
+    else runAllV1641A();
+  }
+
+  function enforceHeaderModeOnAllMainTables41() {
+    function syncTable(table, isStoreTable) {
+      if (!table) return;
+      var theadRow = table.querySelector('thead tr');
+      var tbody = table.querySelector('tbody');
+      if (!theadRow || !tbody) return;
+
+      var ths = Array.from(theadRow.children);
+      var partyIdx = -1;
+      var hdrCols = [];
+      for (var c = 0; c < ths.length; c++) {
+        var raw = (ths[c].getAttribute('data-orig-title-v1626') || ths[c].getAttribute('data-orig-title-v1624') || ths[c].textContent || '').replace(/❄️|Frozen|Freeze/g, '').replace(/\+\s*$/, '').trim();
+        if (raw.toUpperCase().indexOf('PARTY / STORE') !== -1) partyIdx = c;
+        if ((ths[c].textContent || '').indexOf('📌') !== -1 || raw.replace(/📌/g, '').trim().indexOf('Master_') === 0) {
+          hdrCols.push({ idx: c, hName: raw.replace(/📌/g, '').trim() });
+        }
+      }
+      if (hdrCols.length === 0) return;
+
+      var rows = Array.from(tbody.children);
+      var lastEntity = '';
+      for (var i = 0; i < rows.length; i++) {
+        var tr = rows[i];
+        if (!tr || tr.tagName !== 'TR') continue;
+        var isSub = tr.classList.contains('krito-type-subrow-v1631');
+        var isTot = tr.classList.contains('total-row') || tr.classList.contains('is-total-sub');
+        if (!isSub && !isTot) {
+          if (isStoreTable && partyIdx >= 0 && tr.children[partyIdx]) {
+            var b = tr.children[partyIdx].querySelector('b');
+            lastEntity = (b ? b.textContent : tr.children[partyIdx].textContent || '').trim();
+          } else if (!isStoreTable && tr.children[0]) {
+            lastEntity = String(tr.children[0].textContent || '').trim();
+          }
+          continue;
+        }
+        if (!isSub) continue;
+
+        var pill = tr.querySelector('.krito-type-pill-v1631');
+        if (!pill) continue;
+        var tpCls = String(pill.className || '').split(/\s+/).find(function(x) { return x.indexOf('krito-tp-') === 0; });
+        var typeKey = tpCls ? tpCls.slice('krito-tp-'.length) : '';
+        if (!typeKey || typeKey === 'TERTIARY') continue;
+
+        var pData = getEffectiveTypeData41(typeKey);
+        for (var h = 0; h < hdrCols.length; h++) {
+          var hc = hdrCols[h];
+          var td = tr.children[hc.idx];
+          if (!td) continue;
+          var attrObj = (pData && pData.attributes) ? getCaseEntry41(pData.attributes, hc.hName) : null;
+          if (!attrObj) {
+            td.innerHTML = '<span style="color:#94a3b8;">-</span>';
+          } else if (isTot) {
+            var ts = sumAttrMapStrict41(attrObj.totals, hc.hName);
+            td.innerHTML = ts.count > 0 ? ('<b>' + fmtQ41(ts.qty) + ' Qty</b>') : '<span style="color:#94a3b8;">-</span>';
+          } else {
+            var sMap = isStoreTable ? getCaseEntry41(attrObj.byStore, lastEntity) : getCaseEntry41(attrObj.byManager, lastEntity);
+            var sm = sumAttrMapStrict41(sMap, hc.hName);
+            td.innerHTML = sm.count > 0
+              ? ('<button type="button" class="krito-sub-attr-btn-v1633" data-open-sub-attr-v1633="1" data-type="' + typeKey + '" data-scope="' + (isStoreTable ? 'STORE' : 'MANAGER') + '" data-entity="' + esc41(lastEntity) + '" data-hdr="' + esc41(hc.hName) + '"><span class="krito-sub-attr-ico-v1633">+</span><span>' + fmtQ41(sm.qty) + ' Qty</span><span class="krito-sub-attr-cnt-v1633">(' + sm.count + ')</span></button>')
+              : '<span style="color:#94a3b8;">-</span>';
+          }
+        }
+      }
+    }
+
+    var bar = document.getElementById('kritoMultiTypeBtnBarV1631');
+    if (bar) {
+      var mCard = bar.parentElement;
+      while (mCard && mCard.parentElement && !mCard.querySelector('table')) mCard = mCard.parentElement;
+      if (mCard) syncTable(mCard.querySelector('table'), false);
+    }
+    var sTb = document.getElementById('liveStoreTbody');
+    if (sTb) syncTable(sTb.closest('table'), true);
+
+    var topModeBtn = document.getElementById('kritoHeaderDataModeBtnV1638');
+    if (topModeBtn) {
+      var isAll = (window._kritoHeaderModeV1641 === 'ALL');
+      topModeBtn.classList.toggle('is-all', isAll);
+      topModeBtn.innerHTML = isAll
+        ? '<span>🌐 All Header Data</span><span class="krito-hdrmode-tag-v1638">⇄ Link Default</span>'
+        : '<span>🔒 Link Default Data</span><span class="krito-hdrmode-tag-v1638">⇄ Show All</span>';
+    }
+  }
+
+  // =========================================================================
+  // POINT 1B: "🧩 All Headers (Any Type)" PICKER
+  // =========================================================================
+  function discoverAllHeadersAcrossAllTypes41() {
+    var map = {};
+    var br = (typeof ACTIVE_BRAND !== 'undefined') ? ACTIVE_BRAND : '';
+    var lnk = (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK) ? ACTIVE_LINK : null;
+    var allowSet = (window._kritoHeaderModeV1641 !== 'ALL' && lnk && Array.isArray(lnk.allowedHeaders) && lnk.allowedHeaders.length > 0)
+      ? new Set(lnk.allowedHeaders) : null;
+
+    ALL_TYPE_KEYS.forEach(function(tk) {
+      var pObj = getEffectiveTypeData41(tk);
+      if (!pObj || !pObj.attributes) {
+        var ds = LIVE_PAYLOAD && LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[tk] && LIVE_PAYLOAD.datasets[tk][br];
+        if (ds) {
+          var ks = Object.keys(ds);
+          for (var i = 0; i < ks.length; i++) {
+            if (ds[ks[i]] && ds[ks[i]].attributes && Object.keys(ds[ks[i]].attributes).length > 0) { pObj = ds[ks[i]]; break; }
+          }
+        }
+      }
+      if (!pObj || !pObj.attributes) return;
+      Object.keys(pObj.attributes).forEach(function(h) {
+        if (allowSet && !allowSet.has(h)) return;
+        if (!map[h]) map[h] = new Set();
+        map[h].add(TYPE_NICE[tk] || tk);
+      });
+    });
+
+    return Object.keys(map).sort().map(function(h) { return { name: h, types: Array.from(map[h]) }; });
+  }
+
+  function getAllActivePinnedHeaders41() {
+    var out = [], seen = new Set();
+    var tb = document.getElementById('liveStoreTbody');
+    var tbl = tb ? tb.closest('table') : null;
+    var tr = tbl ? tbl.querySelector('thead tr') : null;
+    if (tr) {
+      for (var i = 0; i < tr.children.length; i++) {
+        var th = tr.children[i];
+        var txt = th.textContent || '';
+        var raw = (th.getAttribute('data-orig-title-v1624') || txt).replace(/📌|❄️|Frozen|Freeze/g, '').replace(/\+\s*$/, '').replace(/\s+/g, ' ').trim();
+        if (txt.indexOf('📌') !== -1 || raw.indexOf('Master_') === 0) {
+          if (!seen.has(raw)) { seen.add(raw); out.push(raw); }
+        }
+      }
+    }
+    EXTRA_PINNED_HEADERS.forEach(function(h) { if (!seen.has(h)) { seen.add(h); out.push(h); } });
+    return out;
+  }
+
+  function mountAllTypesHeaderPicker41() {
+    var attrBar = document.querySelector('.attr-bar');
+    if (!attrBar) return;
+    var anchor = document.getElementById('kritoHeaderDataModeBtnV1638') || document.getElementById('kritoHeaderLayoutToggleBtnV1624') || attrBar.querySelector('select');
+    if (!anchor) return;
+
+    var allHdrs = discoverAllHeadersAcrossAllTypes41();
+    if (allHdrs.length === 0) return;
+
+    var wrap = document.getElementById('kritoAllTypesHdrWrapV1641');
+    if (!wrap) {
+      wrap = document.createElement('span');
+      wrap.id = 'kritoAllTypesHdrWrapV1641';
+      wrap.className = 'krito-allhdr-wrap-v1641';
+    }
+
+    var extraSet = new Set(EXTRA_PINNED_HEADERS);
+    var nativePinned = new Set(getAllActivePinnedHeaders41().filter(function(h) { return !extraSet.has(h); }));
+
+    var itemsHtml = allHdrs.map(function(item) {
+      var isNative = nativePinned.has(item.name);
+      var isChk = isNative || extraSet.has(item.name);
+      return '<label class="krito-allhdr-item-v1641">' +
+        '<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;">' +
+          '<input type="checkbox" data-allhdr-chk-v1641="' + esc41(item.name) + '"' + (isChk ? ' checked' : '') + (isNative ? ' disabled' : '') + ' style="margin:0;width:14px;height:14px;">' +
+          '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc41(item.name) + '">📌 ' + esc41(item.name) + '</span>' +
+        '</span>' +
+        '<span class="krito-allhdr-src-v1641">' + esc41(item.types.slice(0, 2).join(', ') + (item.types.length > 2 ? '+' + (item.types.length - 2) : '')) + '</span>' +
+      '</label>';
+    }).join('');
+
+    wrap.innerHTML =
+      '<button type="button" class="krito-allhdr-btn-v1641' + (EXTRA_PINNED_HEADERS.length > 0 ? ' has-extra' : '') + '" data-allhdr-toggle-v1641="1" title="Add/View Headers from ANY Data Type (Tertiary / Stock / Sell Out / Order / Target)">' +
+        '🧩 All Headers' + (EXTRA_PINNED_HEADERS.length > 0 ? (' (+' + EXTRA_PINNED_HEADERS.length + ')') : '') + ' ▼' +
+      '</button>' +
+      '<div class="krito-allhdr-menu-v1641' + (ALL_HDR_MENU_OPEN ? ' is-open' : '') + '">' +
+        '<div class="krito-stkmon-head-v1638"><span>Headers (All Data Types)</span>' +
+          (EXTRA_PINNED_HEADERS.length > 0 ? '<button type="button" data-allhdr-clear-v1641="1">Clear Extra</button>' : '') +
+        '</div>' +
+        itemsHtml +
+      '</div>';
+
+    if (wrap.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', wrap);
+  }
+
+  function injectExtraPinnedHeaderColsIntoMainTables41() {
+    if (EXTRA_PINNED_HEADERS.length === 0) return;
+
+    function injectIntoTable(table, isStoreTable) {
+      if (!table) return;
+      var theadRow = table.querySelector('thead tr');
+      var tbody = table.querySelector('tbody');
+      if (!theadRow || !tbody) return;
+
+      var oldThs = theadRow.querySelectorAll('th.krito-extrahdr-th-v1641');
+      for (var o = 0; o < oldThs.length; o++) oldThs[o].remove();
+      var oldTds = tbody.querySelectorAll('td.krito-extrahdr-td-v1641');
+      for (var o2 = 0; o2 < oldTds.length; o2++) oldTds[o2].remove();
+
+      var ths = Array.from(theadRow.children);
+      var existingHdrs = new Set();
+      var qtyIdx = -1, partyIdx = -1;
+      for (var c = 0; c < ths.length; c++) {
+        var raw = (ths[c].getAttribute('data-orig-title-v1626') || ths[c].getAttribute('data-orig-title-v1624') || ths[c].textContent || '').replace(/❄️|Frozen|Freeze/g, '').replace(/\+\s*$/, '').trim();
+        var clean = raw.replace(/📌/g, '').trim();
+        if ((ths[c].textContent || '').indexOf('📌') !== -1 || clean.indexOf('Master_') === 0) existingHdrs.add(clean.toUpperCase());
+        if (clean.toUpperCase() === 'QTY') qtyIdx = c;
+        if (clean.toUpperCase().indexOf('PARTY / STORE') !== -1) partyIdx = c;
+      }
+      if (qtyIdx < 0) return;
+
+      var toAdd = EXTRA_PINNED_HEADERS.filter(function(h) { return !existingHdrs.has(h.toUpperCase()); });
+      if (toAdd.length === 0) return;
+
+      var qtyTh = ths[qtyIdx];
+      toAdd.forEach(function(hName) {
+        var th = document.createElement('th');
+        th.className = 'krito-extrahdr-th-v1641';
+        th.setAttribute('data-orig-title-v1624', '📌 ' + hName);
+        th.style.background = '#f3e8ff';
+        th.style.color = '#6d28d9';
+        th.style.textAlign = 'center';
+        th.textContent = '📌 ' + hName;
+        qtyTh.insertAdjacentElement('beforebegin', th);
+      });
+
+      var primaryType = (typeof ACTIVE_DATA_TYPE !== 'undefined') ? ACTIVE_DATA_TYPE : 'TERTIARY';
+      var rows = Array.from(tbody.children);
+      var lastEntity = '';
+
+      for (var r = 0; r < rows.length; r++) {
+        var tr = rows[r];
+        if (!tr || tr.tagName !== 'TR') continue;
+        if (tr.classList.contains('expand-drawer-row') || tr.classList.contains('krito-inline-attr-drawer-v1634') || tr.classList.contains('krito-gfilt-unit-row-v1637')) continue;
+        if (tr.children.length <= qtyIdx) continue;
+
+        var isSub = tr.classList.contains('krito-type-subrow-v1631');
+        var isTot = tr.classList.contains('total-row') || tr.classList.contains('is-total-sub');
+        if (!isSub && !isTot) {
+          if (isStoreTable && partyIdx >= 0 && tr.children[partyIdx]) {
+            var b = tr.children[partyIdx].querySelector('b');
+            lastEntity = (b ? b.textContent : tr.children[partyIdx].textContent || '').trim();
+          } else if (!isStoreTable && tr.children[0]) {
+            lastEntity = String(tr.children[0].textContent || '').trim();
+          }
+        }
+
+        var rowType = primaryType;
+        if (isSub) {
+          var pill = tr.querySelector('.krito-type-pill-v1631');
+          var tpCls = pill ? String(pill.className || '').split(/\s+/).find(function(x) { return x.indexOf('krito-tp-') === 0; }) : '';
+          if (tpCls) rowType = tpCls.slice('krito-tp-'.length);
+        }
+
+        var pData = getEffectiveTypeData41(rowType);
+        var anchorTd = tr.children[qtyIdx];
+
+        toAdd.forEach(function(hName) {
+          var td = document.createElement('td');
+          td.className = 'krito-extrahdr-td-v1641';
+          td.style.textAlign = 'center';
+          var attrObj = (pData && pData.attributes) ? getCaseEntry41(pData.attributes, hName) : null;
+          if (!attrObj) {
+            td.innerHTML = '<span style="color:#94a3b8;">-</span>';
+          } else if (isTot) {
+            var ts = sumAttrMapStrict41(attrObj.totals, hName);
+            td.innerHTML = ts.count > 0 ? ('<b>' + fmtQ41(ts.qty) + ' Qty</b>') : '<span style="color:#94a3b8;">-</span>';
+          } else {
+            var sMap = isStoreTable ? getCaseEntry41(attrObj.byStore, lastEntity) : getCaseEntry41(attrObj.byManager, lastEntity);
+            var sm = sumAttrMapStrict41(sMap, hName);
+            td.innerHTML = sm.count > 0
+              ? ('<button type="button" class="krito-sub-attr-btn-v1633" data-open-sub-attr-v1633="1" data-type="' + rowType + '" data-scope="' + (isStoreTable ? 'STORE' : 'MANAGER') + '" data-entity="' + esc41(lastEntity) + '" data-hdr="' + esc41(hName) + '"><span class="krito-sub-attr-ico-v1633">+</span><span>' + fmtQ41(sm.qty) + ' Qty</span><span class="krito-sub-attr-cnt-v1633">(' + sm.count + ')</span></button>')
+              : '<span style="color:#94a3b8;">-</span>';
+          }
+          anchorTd.insertAdjacentElement('beforebegin', td);
+        });
+      }
+    }
+
+    var bar = document.getElementById('kritoMultiTypeBtnBarV1631');
+    if (bar) {
+      var mCard = bar.parentElement;
+      while (mCard && mCard.parentElement && !mCard.querySelector('table')) mCard = mCard.parentElement;
+      if (mCard) injectIntoTable(mCard.querySelector('table'), false);
+    }
+    var sTb = document.getElementById('liveStoreTbody');
+    if (sTb) injectIntoTable(sTb.closest('table'), true);
+  }
+
+  // =========================================================================
+  // POINT 2C: SMART FUZZY MATCHER (STRICTLY ONLY WHEN SELL OUT == 0 + 5-10+ CHARS)
+  // =========================================================================
+  var GENERIC_STOP_WORDS = new Set([
+    'ARROW', 'FLYING', 'MACHINE', 'FM', 'BENSHERMAN', 'USPA', 'PVT', 'LTD', 'PRIVATE', 'LIMITED',
+    'LLP', 'ENTERPRISES', 'ENTERPRISE', 'TRADING', 'TRADERS', 'COMPANY', 'CO', 'MS', 'INDIA',
+    'FASHION', 'FASHIONS', 'GARMENT', 'GARMENTS', 'COLLECTION', 'COLLECTIONS', 'STORE', 'STORES',
+    'SHOP', 'SHOPS', 'APPAREL', 'APPARELS', 'TEXTILE', 'TEXTILES', 'RETAIL', 'RETAILS', 'WAREHOUSE',
+    'UNIT', 'HOUSE', 'CENTRE', 'CENTER', 'MALL', 'PLAZA', 'NX', 'FORMAT', 'THE', 'AND', 'OF', 'A'
+  ]);
+  var KNOWN_CITIES = new Set([
+    'JAMMU', 'MOHALI', 'CHANDIGARH', 'CHD', 'LUDHIANA', 'AMRITSAR', 'JALANDHAR', 'PATIALA', 'BATHINDA',
+    'PATHANKOT', 'UDHAMPUR', 'BATALA', 'KHANNA', 'NAWANSHAR', 'NAWANSHAHR', 'MALOUT', 'MANSA', 'SRINAGAR',
+    'GANGYAL', 'JANIPUR', 'PANCHKULA', 'ZIRAKPUR', 'KHARAR', 'MOGA', 'FIROZPUR', 'HOSHIARPUR', 'PHAGWARA',
+    'SANGRUR', 'BARNALA', 'KAPURTHALA', 'SHIMLA', 'SOLAN', 'MANDI', 'KANGRA', 'HAMIRPUR', 'UNA', 'BADDI'
+  ]);
+
+  function extractCoreInfoForFuzzy41(rawName) {
+    var up = String(rawName || '').toUpperCase();
+    var noBrand = up.replace(/\(\s*(ARROW|FM|FLYING\s*MACHINE|BENSHERMAN)\s*\)/g, ' ');
+    var tokens = noBrand.replace(/[^A-Z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+    var cities = new Set(), bizTokens = [];
+    for (var i = 0; i < tokens.length; i++) {
+      var tk = tokens[i];
+      if (KNOWN_CITIES.has(tk)) { cities.add(tk); continue; }
+      if (GENERIC_STOP_WORDS.has(tk) || /^\d+$/.test(tk)) continue;
+      bizTokens.push(tk);
+    }
+    return { bizCompact: bizTokens.join(''), bizTokens: bizTokens, cities: cities };
+  }
+
+  function commonPrefixLen41(a, b) {
+    var n = Math.min(a.length, b.length), i = 0;
+    while (i < n && a.charCodeAt(i) === b.charCodeAt(i)) i++;
+    return i;
+  }
+
+  function computeSafeFuzzyScore41(tertInfo, tertUnitCitiesSet, soInfo) {
+    var tCore = tertInfo.bizCompact, sCore = soInfo.bizCompact;
+    if (!tCore || !sCore || tCore.length < 5 || sCore.length < 5) return 0;
+
+    var pref = commonPrefixLen41(tCore, sCore);
+    var minLen = Math.min(tCore.length, sCore.length);
+    var reqPref = Math.min(10, Math.max(5, Math.min(minLen, Math.ceil(tCore.length * 0.75))));
+    if (pref < reqPref) return 0;
+
+    if (tertInfo.cities.size > 0 && soInfo.cities.size > 0) {
+      var cityOk = false;
+      soInfo.cities.forEach(function(sc) {
+        if (tertInfo.cities.has(sc) || (tertUnitCitiesSet && tertUnitCitiesSet.has(sc))) cityOk = true;
+      });
+      if (!cityOk) return 0;
+    }
+
+    return pref * 100 + (pref === tCore.length ? 50 : 0);
+  }
+
+  // =========================================================================
+  // POINT 2: REBUILT SELL THRU & KPI'S WITH PER-TYPE MONTH DROPDOWNS + FUZZY
+  // =========================================================================
+  function getBrandTypeMonths41(typeKey) {
+    var br = (typeof ACTIVE_BRAND !== 'undefined') ? ACTIVE_BRAND : '';
+    var ds = LIVE_PAYLOAD && LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[typeKey] && LIVE_PAYLOAD.datasets[typeKey][br];
+    if (!ds) return [];
+    return Object.keys(ds).filter(function(pk) { return /^[A-Z]{3}-\d{4}$/.test(pk); }).sort(function(a, b) {
+      var ma = a.match(/^([A-Z]{3})-(\d{4})$/), mb = b.match(/^([A-Z]{3})-(\d{4})$/);
+      var ka = ma ? (parseInt(ma[2], 10) * 100 + (MON_NUM[ma[1]] || 0)) : 0;
+      var kb = mb ? (parseInt(mb[2], 10) * 100 + (MON_NUM[mb[1]] || 0)) : 0;
+      return kb - ka;
+    });
+  }
+
+  function monthToFy41(mKey) {
+    var m = String(mKey || '').match(/^([A-Z]{3})-(\d{4})$/);
+    if (!m) return '';
+    var yr = parseInt(m[2], 10);
+    var sy = (m[1] === 'JAN' || m[1] === 'FEB' || m[1] === 'MAR') ? (yr - 1) : yr;
+    return sy + '-' + String((sy + 1) % 100).padStart(2, '0');
+  }
+
+  function getLyKey41(pk) {
+    if (typeof getLastYearPeriodKey === 'function') return getLastYearPeriodKey(pk);
+    var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
+    return m ? (m[1] + '-' + (parseInt(m[2], 10) - 1)) : '';
+  }
+
+  function shiftIsoYear41(iso, dy) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? ((parseInt(m[1], 10) + dy) + '-' + m[2] + '-' + m[3]) : '';
+  }
+
+  function getAllFys41() {
+    var set = new Set();
+    getBrandTypeMonths41('TERTIARY').concat(getBrandTypeMonths41('SELL_OUT')).forEach(function(m) {
+      var fy = monthToFy41(m);
+      if (fy) set.add(fy);
+    });
+    return Array.from(set).sort().reverse();
+  }
+
+  function resolveRep41Spec(kind) {
+    var rs = REP41[kind];
+    var activeM = (typeof ACTIVE_MONTH !== 'undefined') ? ACTIVE_MONTH : '';
+    var tAvail = getBrandTypeMonths41('TERTIARY');
+    var soAvail = getBrandTypeMonths41('SELL_OUT');
+    var filterFy = function(arr) { return (rs.fy && rs.fy !== 'ALL') ? arr.filter(function(m) { return monthToFy41(m) === rs.fy; }) : arr; };
+    var tFyMonths = filterFy(tAvail), soFyMonths = filterFy(soAvail);
+
+    if (rs.dateFrom || rs.dateTo) {
+      var fIso = rs.dateFrom || rs.dateTo, tIso = rs.dateTo || rs.dateFrom;
+      if (fIso > tIso) { var tmp = fIso; fIso = tIso; tIso = tmp; }
+      var lyF = shiftIsoYear41(fIso, -1), lyT = shiftIsoYear41(tIso, -1);
+      var overlap = function(arr, a, b) {
+        return arr.filter(function(m) {
+          var mm = m.match(/^([A-Z]{3})-(\d{4})$/);
+          if (!mm) return false;
+          var ym = mm[2] + '-' + String(MON_NUM[mm[1]]).padStart(2, '0');
+          return ym >= a.slice(0, 7) && ym <= b.slice(0, 7);
+        });
+      };
+      return {
+        isDateRange: true, dateFrom: fIso, dateTo: tIso, lyFrom: lyF, lyTo: lyT,
+        tPeriods: overlap(tAvail, fIso, tIso), soPeriods: overlap(soAvail, fIso, tIso),
+        lyTPeriods: overlap(tAvail, lyF, lyT), lySoPeriods: overlap(soAvail, lyF, lyT),
+        label: '📆 ' + fIso + ' to ' + tIso, lyLabel: lyF + ' to ' + lyT
+      };
+    }
+
+    var tPeriods = [];
+    if (rs.tPeriodMode === 'CUSTOM' && rs.tMonths.length > 0) {
+      tPeriods = rs.tMonths.filter(function(m) { return tAvail.indexOf(m) !== -1; });
+    } else if (rs.tPeriodMode === 'FY_ALL') {
+      tPeriods = tFyMonths.slice();
+    }
+    if (tPeriods.length === 0) {
+      tPeriods = (rs.fy && rs.fy !== 'ALL' && tFyMonths.length > 0) ? tFyMonths.slice() : (activeM ? [activeM] : tAvail.slice(0, 1));
+    }
+
+    var soPeriods = [];
+    if (kind === 'SELL_THRU') {
+      if (rs.soPeriodMode === 'CUSTOM' && rs.soMonths.length > 0) {
+        soPeriods = rs.soMonths.filter(function(m) { return soAvail.indexOf(m) !== -1; });
+      } else if (rs.soPeriodMode === 'FY_ALL') {
+        soPeriods = soFyMonths.slice();
+      } else {
+        soPeriods = tPeriods.slice();
+      }
+      if (soPeriods.length === 0) soPeriods = tPeriods.slice();
+    }
+
+    var tLbl = tPeriods.length === 1 ? tPeriods[0] : (tPeriods.length + 'M');
+    var soLbl = soPeriods.length === 1 ? soPeriods[0] : (soPeriods.length + 'M');
+    var lbl = (kind === 'SELL_THRU' && tLbl !== soLbl) ? ('Tert: ' + tLbl + ' | SO: ' + soLbl) : (tPeriods.length === 1 ? tPeriods[0] : ('FY ' + (rs.fy !== 'ALL' ? rs.fy : 'All') + ' (' + tPeriods.length + 'M)'));
+
+    return {
+      isDateRange: false,
+      tPeriods: tPeriods, soPeriods: soPeriods,
+      lyTPeriods: tPeriods.map(getLyKey41).filter(Boolean),
+      lySoPeriods: soPeriods.map(getLyKey41).filter(Boolean),
+      label: lbl,
+      lyLabel: tPeriods.length === 1 ? (getLyKey41(tPeriods[0]) || 'LY') : 'LY'
+    };
+  }
+
+  function collectRep41Data(kind, spec, isLy) {
+    var tPeriods = isLy ? spec.lyTPeriods : spec.tPeriods;
+    var soPeriods = isLy ? spec.lySoPeriods : spec.soPeriods;
+    var fIso = isLy ? spec.lyFrom : spec.dateFrom;
+    var tIso = isLy ? spec.lyTo : spec.dateTo;
+
+    var br = (typeof ACTIVE_BRAND !== 'undefined') ? ACTIVE_BRAND : '';
+    var tertBr = (LIVE_PAYLOAD && LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets.TERTIARY && LIVE_PAYLOAD.datasets.TERTIARY[br]) || {};
+    var unitToParent = {}, partyUnitCities = {};
+    Object.keys(tertBr).forEach(function(pk) {
+      var pObj = tertBr[pk];
+      if (!pObj || !Array.isArray(pObj.stores)) return;
+      pObj.stores.forEach(function(st) {
+        if (!st || !st.party) return;
+        var pUp = st.party.trim().toUpperCase();
+        if (!unitToParent[pUp]) unitToParent[pUp] = { parentParty: st.party, manager: st.manager || 'Unassigned' };
+        if (!partyUnitCities[pUp]) partyUnitCities[pUp] = new Set();
+        if (Array.isArray(st.subStores)) {
+          st.subStores.forEach(function(u) {
+            if (!u || !u.store) return;
+            var uUp = u.store.trim().toUpperCase();
+            if (!unitToParent[uUp]) unitToParent[uUp] = { parentParty: st.party, manager: u.manager || st.manager || 'Unassigned' };
+            extractCoreInfoForFuzzy41(u.store).cities.forEach(function(ct) { partyUnitCities[pUp].add(ct); });
+          });
+        }
+      });
+    });
+
+    var byParty = {}, tertAttrs = {}, soAttrs = {};
+
+    function ensureP(pName, mgrName) {
+      var p = String(pName || '').trim(), k = p.toUpperCase();
+      if (!byParty[k]) {
+        byParty[k] = {
+          key: k, name: p, mgr: mgrName || 'Unassigned',
+          tQ:0, tV:0, tM:0, tD:0, bills:0,
+          bQ:0, bV:0, rQ:0, rV:0, nQ:0, nV:0,
+          units: new Set(), dates: new Set(),
+          hasTert: false, hasSo: false, fuzzyMatchedFrom: []
+        };
+      } else if (mgrName && byParty[k].mgr === 'Unassigned') {
+        byParty[k].mgr = mgrName;
+      }
+      return byParty[k];
+    }
+
+    function mergeAttrs(dstAttrs, srcAttrs) {
+      if (!srcAttrs) return;
+      Object.keys(srcAttrs).forEach(function(h) {
+        var s = srcAttrs[h];
+        if (!s) return;
+        if (!dstAttrs[h]) dstAttrs[h] = { totals: {}, byMgr: {}, byStore: {} };
+        var d = dstAttrs[h];
+        Object.keys(s.totals || {}).forEach(function(v) { d.totals[v] = (d.totals[v] || 0) + (Number(s.totals[v]) || 0); });
+        Object.keys(s.byManager || {}).forEach(function(mk) {
+          var mu = mk.trim().toUpperCase();
+          if (!d.byMgr[mu]) d.byMgr[mu] = {};
+          Object.keys(s.byManager[mk] || {}).forEach(function(v) { d.byMgr[mu][v] = (d.byMgr[mu][v] || 0) + (Number(s.byManager[mk][v]) || 0); });
+        });
+        Object.keys(s.byStore || {}).forEach(function(sk) {
+          var su = sk.trim().toUpperCase();
+          if (!d.byStore[su]) d.byStore[su] = {};
+          Object.keys(s.byStore[sk] || {}).forEach(function(v) { d.byStore[su][v] = (d.byStore[su][v] || 0) + (Number(s.byStore[sk][v]) || 0); });
+        });
+      });
+    }
+
+    for (var ti = 0; ti < tPeriods.length; ti++) {
+      var tObj = getRawPeriod41('TERTIARY', tPeriods[ti]);
+      if (!tObj) continue;
+      mergeAttrs(tertAttrs, tObj.attributes);
+
+      if (spec.isDateRange) {
+        if (tObj.unitDaily && Array.isArray(tObj.unitDaily.r)) {
+          var uL = tObj.unitDaily.u || [];
+          tObj.unitDaily.r.forEach(function(dr) {
+            if (dr[0] < fIso || dr[0] > tIso) return;
+            (dr[2] || []).forEach(function(e) {
+              var pts = String(uL[e[0]] || '').split('||');
+              var pNm = pts[0] || '', uNm = pts[1] || pNm;
+              if (!pNm) return;
+              var pi = unitToParent[pNm.toUpperCase()];
+              var rec = ensureP(pNm, (pi && pi.manager) || 'Unassigned');
+              rec.tQ += Number(e[1]) || 0; rec.tV += Number(e[2]) || 0;
+              rec.tM += Number(e[3]) || 0; rec.tD += Number(e[4]) || 0;
+              rec.bills += Number(e[5]) || 0;
+              rec.units.add(uNm.toUpperCase()); rec.dates.add(dr[0]); rec.hasTert = true;
+            });
+          });
+        } else if (tObj.daily && Array.isArray(tObj.daily.r)) {
+          var pL = tObj.daily.p || [], cL = tObj.daily.c || [];
+          tObj.daily.r.forEach(function(dr) {
+            if (dr[0] < fIso || dr[0] > tIso) return;
+            (dr[6] || []).forEach(function(pe) {
+              var pNm = pL[pe[0]] || '', cNm = cL[pe[1]] || 'Unassigned';
+              if (!pNm) return;
+              var rec = ensureP(pNm, cNm);
+              rec.tQ += Number(pe[2]) || 0; rec.tV += Number(pe[3]) || 0;
+              rec.tM += Number(pe[4]) || 0; rec.tD += Number(pe[5]) || 0;
+              if (tObj.dailyBills && tObj.dailyBills[dr[0]] && tObj.dailyBills[dr[0]].byStore) {
+                rec.bills += Number(getCaseEntry41(tObj.dailyBills[dr[0]].byStore, pNm)) || 0;
+              }
+              rec.dates.add(dr[0]); rec.hasTert = true;
+            });
+          });
+        }
+      } else {
+        var bStore = (tObj.bills && tObj.bills.byStore) || {};
+        (tObj.stores || []).forEach(function(st) {
+          if (!st || !st.party) return;
+          var rec = ensureP(st.party, st.manager);
+          rec.tQ += Number(st.qty) || 0; rec.tV += Number(st.net) || 0;
+          rec.tM += Number(st.mrp) || 0; rec.tD += Number(st.disc) || 0;
+          rec.bills += Number(getCaseEntry41(bStore, st.party)) || 0;
+          rec.hasTert = true;
+          if (Array.isArray(st.subStores) && st.subStores.length > 0) {
+            st.subStores.forEach(function(u) { if (u && u.store) rec.units.add(u.store.toUpperCase()); });
+          } else {
+            rec.units.add(st.party.toUpperCase());
+          }
+        });
+        if (tObj.daily && Array.isArray(tObj.daily.r)) {
+          var dpL = tObj.daily.p || [];
+          tObj.daily.r.forEach(function(dr) {
+            (dr[6] || []).forEach(function(pe) {
+              var pUp = String(dpL[pe[0]] || '').trim().toUpperCase();
+              if (byParty[pUp]) byParty[pUp].dates.add(dr[0]);
+            });
+          });
+        }
+      }
+    }
+
+    if (kind === 'SELL_THRU') {
+      for (var si = 0; si < soPeriods.length; si++) {
+        var soObj = getRawPeriod41('SELL_OUT', soPeriods[si]);
+        if (!soObj) continue;
+        mergeAttrs(soAttrs, soObj.attributes);
+
+        if (spec.isDateRange && soObj.daily && Array.isArray(soObj.daily.r)) {
+          var spL = soObj.daily.p || [], scL = soObj.daily.c || [];
+          soObj.daily.r.forEach(function(dr) {
+            if (dr[0] < fIso || dr[0] > tIso) return;
+            (dr[6] || []).forEach(function(pe) {
+              var rawNm = String(spL[pe[0]] || '').trim();
+              if (!rawNm) return;
+              var pi = unitToParent[rawNm.toUpperCase()];
+              var parP = pi ? pi.parentParty : rawNm;
+              var mgr = (pi && pi.manager) || scL[pe[1]] || 'Unassigned';
+              var sq = Number(pe[2]) || 0, sv = Number(pe[3]) || 0;
+              var isR = (sq < 0 || (sq === 0 && sv < 0));
+              var rec = ensureP(parP, mgr);
+              if (isR) { rec.rQ += sq; rec.rV += sv; } else { rec.bQ += sq; rec.bV += sv; }
+              rec.nQ += sq; rec.nV += sv; rec.dates.add(dr[0]); rec.hasSo = true;
+            });
+          });
+        } else if (!spec.isDateRange && Array.isArray(soObj.stores)) {
+          var spMap = (soObj.sellOutSplit && soObj.sellOutSplit.byStore) || null;
+          soObj.stores.forEach(function(sst) {
+            if (!sst || !sst.party) return;
+            var rawNm = String(sst.party).trim();
+            var pi = unitToParent[rawNm.toUpperCase()];
+            var parP = pi ? pi.parentParty : rawNm;
+            var mgr = (pi && pi.manager) || sst.manager || 'Unassigned';
+            var tup = spMap ? getCaseEntry41(spMap, rawNm) : null;
+            var bq, bv, rq, rv;
+            if (tup) {
+              bq = Number(tup[0]) || 0; bv = Number(tup[1]) || 0;
+              rq = Number(tup[2]) || 0; rv = Number(tup[3]) || 0;
+            } else {
+              var q0 = Number(sst.qty) || 0, v0 = Number(sst.net) || 0;
+              var isR0 = (q0 < 0 || (q0 === 0 && v0 < 0));
+              bq = isR0 ? 0 : q0; bv = isR0 ? 0 : v0;
+              rq = isR0 ? q0 : 0; rv = isR0 ? v0 : 0;
+            }
+            var rec = ensureP(parP, mgr);
+            rec.bQ += bq; rec.bV += bv; rec.rQ += rq; rec.rV += rv;
+            rec.nQ += (bq + rq); rec.nV += (bv + rv); rec.hasSo = true;
+          });
+        }
+      }
+
+      // STRICT ZERO-SELLOUT FUZZY MATCH (5-10+ CHARS, ZERO FALSE POSITIVES, ZERO DOUBLE COUNT!)
+      var zeroSoTertParties = [], orphanSoParties = [];
+      Object.keys(byParty).forEach(function(k) {
+        var p = byParty[k];
+        if (p.hasTert && p.bQ === 0 && p.rQ === 0 && p.nQ === 0) {
+          zeroSoTertParties.push({ rec: p, info: extractCoreInfoForFuzzy41(p.name), unitCities: partyUnitCities[k] || new Set() });
+        } else if (!p.hasTert && (p.bQ !== 0 || p.rQ !== 0 || p.nQ !== 0)) {
+          orphanSoParties.push({ rec: p, info: extractCoreInfoForFuzzy41(p.name) });
+        }
+      });
+
+      orphanSoParties.forEach(function(soItem) {
+        var bestTarget = null, bestScore = 0;
+        for (var zi = 0; zi < zeroSoTertParties.length; zi++) {
+          var tItem = zeroSoTertParties[zi];
+          var sc = computeSafeFuzzyScore41(tItem.info, tItem.unitCities, soItem.info);
+          if (sc > bestScore) { bestScore = sc; bestTarget = tItem.rec; }
+        }
+        if (bestTarget && bestScore > 0) {
+          var s = soItem.rec;
+          bestTarget.bQ += s.bQ; bestTarget.bV += s.bV;
+          bestTarget.rQ += s.rQ; bestTarget.rV += s.rV;
+          bestTarget.nQ += s.nQ; bestTarget.nV += s.nV;
+          bestTarget.hasSo = true;
+          bestTarget.fuzzyMatchedFrom.push(s.name);
+          s.dates.forEach(function(d) { bestTarget.dates.add(d); });
+          delete byParty[s.key];
+        }
+      });
+    }
+
+    var byMgr = {};
+    Object.keys(byParty).forEach(function(k) {
+      var p = byParty[k], mName = p.mgr || 'Unassigned', mk = mName.trim().toUpperCase();
+      if (!byMgr[mk]) byMgr[mk] = { key: mk, name: mName, tQ:0, tV:0, tM:0, tD:0, bills:0, bQ:0, bV:0, rQ:0, rV:0, nQ:0, nV:0, dates: new Set() };
+      var m = byMgr[mk];
+      m.tQ += p.tQ; m.tV += p.tV; m.tM += p.tM; m.tD += p.tD; m.bills += p.bills;
+      m.bQ += p.bQ; m.bV += p.bV; m.rQ += p.rQ; m.rV += p.rV; m.nQ += p.nQ; m.nV += p.nV;
+      p.dates.forEach(function(d) { m.dates.add(d); });
+    });
+
+    return { byParty: byParty, byMgr: byMgr, tertAttrs: tertAttrs, soAttrs: soAttrs };
+  }
+
+  function buildMonthDropdownHtml41(kind, ddKey, icon, title, availMonths, activeMonths, isSellOut, isSynced) {
+    var rs = REP41[kind];
+    var isOpen = (rs.openDd === ddKey);
+    var actSet = new Set(activeMonths);
+    var summaryTxt = isSynced ? ('Same as Tertiary (' + activeMonths.length + 'M)') : (activeMonths.length === 1 ? activeMonths[0] : (activeMonths.length + ' Months'));
+
+    var items = availMonths.map(function(m) {
+      var chk = actSet.has(m);
+      return '<label class="krito-stkmon-item-v1638">' +
+        '<span style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" data-rep41-mchk="' + kind + '|' + ddKey + '|' + esc41(m) + '"' + (chk ? ' checked' : '') + '><span>' + esc41(m) + '</span></span>' +
+      '</label>';
+    }).join('') || '<div style="padding:6px;font-size:11px;color:#64748b;">No months found.</div>';
+
+    return '<span class="krito-rep41-dd-wrap">' +
+      '<button type="button" class="krito-rep41-dd-btn' + (isSellOut ? ' is-sellout' : '') + '" data-rep41-ddtog="' + kind + '|' + ddKey + '">' +
+        '<span>' + icon + ' ' + esc41(title) + ' ▸ ' + esc41(summaryTxt) + ' ▼</span>' +
+      '</button>' +
+      '<div class="krito-rep41-dd-menu' + (isOpen ? ' is-open' : '') + '">' +
+        '<div class="krito-stkmon-head-v1638">' +
+          '<span>' + esc41(title) + ' Month(s)</span>' +
+          '<span style="display:flex;gap:4px;">' +
+            '<button type="button" data-rep41-ddact="' + kind + '|' + ddKey + '|ALL">All</button>' +
+            '<button type="button" data-rep41-ddact="' + kind + '|' + ddKey + '|RESET">' + (isSellOut ? 'Sync' : 'Current') + '</button>' +
+          '</span>' +
+        '</div>' +
+        items +
+      '</div>' +
+    '</span>';
+  }
+
+  function buildRep41PeriodBarHtml(kind, rs, spec) {
+    var fys = getAllFys41();
+    var tAllM = getBrandTypeMonths41('TERTIARY'), soAllM = getBrandTypeMonths41('SELL_OUT');
+    var fyT = (rs.fy && rs.fy !== 'ALL') ? tAllM.filter(function(m) { return monthToFy41(m) === rs.fy; }) : tAllM;
+    var fySo = (rs.fy && rs.fy !== 'ALL') ? soAllM.filter(function(m) { return monthToFy41(m) === rs.fy; }) : soAllM;
+
+    var fyOpts = '<option value="ALL"' + (rs.fy === 'ALL' ? ' selected' : '') + '>All FY (' + fys.length + ')</option>' +
+      fys.map(function(f) { return '<option value="' + esc41(f) + '"' + (rs.fy === f ? ' selected' : '') + '>FY ' + esc41(f) + '</option>'; }).join('');
+
+    var hasDates = !!(rs.dateFrom || rs.dateTo);
+
+    return '<div class="krito-rep40-bar">' +
+      '<div class="krito-rep40-row">' +
+        '<div class="krito-rep40-grp">' +
+          '<span style="font-size:11px;font-weight:900;color:#334155;">1. FY:</span>' +
+          '<select class="krito-rep40-sel" data-rep41-fy="' + kind + '">' + fyOpts + '</select>' +
+          buildMonthDropdownHtml41(kind, 'TERT', '🔥', 'Tertiary', fyT, spec.tPeriods, false, false) +
+          (kind === 'SELL_THRU' ? buildMonthDropdownHtml41(kind, 'SO', '🛍️', 'Sell Out', fySo, spec.soPeriods, true, rs.soPeriodMode === 'SYNC') : '') +
+        '</div>' +
+        '<div class="krito-rep40-grp">' +
+          '<span style="font-size:11px;font-weight:900;color:#334155;">📆 Date:</span>' +
+          '<input type="date" class="krito-rep40-date" data-rep41-dfrom="' + kind + '" value="' + esc41(rs.dateFrom) + '">' +
+          '<span style="font-size:11px;font-weight:800;color:#64748b;">to</span>' +
+          '<input type="date" class="krito-rep40-date" data-rep41-dto="' + kind + '" value="' + esc41(rs.dateTo) + '">' +
+          (hasDates ? '<button type="button" class="krito-rep-pill-v1631" data-rep41-act="' + kind + '|CLEAR_DATES" style="padding:3px 8px;font-size:10.5px;background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">✖</button>' : '') +
+          '<button type="button" class="krito-rep40-cmp-btn' + (rs.compareLY ? ' is-on' : '') + '" data-rep41-act="' + kind + '|TOGGLE_LY">' + (rs.compareLY ? '☑️' : '⬜') + ' 📊 Compare LY (' + esc41(spec.lyLabel) + ')</button>' +
+          '<button type="button" class="krito-rep-pill-v1631" data-rep41-act="' + kind + '|PRESET_ACTIVE" style="padding:4px 9px;font-size:10.5px;">Current</button>' +
+          '<button type="button" class="krito-rep-pill-v1631" data-rep41-act="' + kind + '|PRESET_ALL" style="padding:4px 9px;font-size:10.5px;">All Months</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderReportsPanelV1641A() {
+    if (typeof window.normalizeSellOutDatasetInPlaceV1640 === 'function') window.normalizeSellOutDatasetInPlaceV1640();
+
+    var st = window._kritoMultiTypeStateV1631 || { activeReport: '' };
+    var oldCard = document.getElementById('kritoReportsPanelV1631');
+    var isTert = (typeof ACTIVE_DATA_TYPE === 'undefined' || ACTIVE_DATA_TYPE === 'TERTIARY');
+
+    if (!isTert || !st.activeReport) {
+      if (oldCard) oldCard.remove();
+      document.body.style.overflow = '';
+      return;
+    }
+
+    var btnBar = document.getElementById('kritoMultiTypeBtnBarV1631');
+    var anchor = btnBar ? btnBar.parentElement : null;
+    while (anchor && anchor.parentElement && !anchor.querySelector('table')) anchor = anchor.parentElement;
+    if (!anchor || !anchor.parentElement) return;
+
+    if (!oldCard) {
+      oldCard = document.createElement('div');
+      oldCard.id = 'kritoReportsPanelV1631';
+      oldCard.className = 'krito-rep-card-v1631';
+      anchor.insertAdjacentElement('afterend', oldCard);
+    }
+
+    var kind = st.activeReport;
+    var rs = REP41[kind] || REP41.SELL_THRU;
+    var spec = resolveRep41Spec(kind);
+    var cur = collectRep41Data(kind, spec, false);
+    var ly = rs.compareLY ? collectRep41Data(kind, spec, true) : null;
+    var isCluster = (rs.view === 'CLUSTER');
+    var isST = (kind === 'SELL_THRU');
+    var showBilled = isST && (rs.stMode === 'BILLED' || rs.stMode === 'BOTH');
+    var showNet = isST && (rs.stMode === 'NET' || rs.stMode === 'BOTH');
+    var pinnedHeaders = getAllActivePinnedHeaders41();
+    var isAllHdr = (window._kritoHeaderModeV1641 === 'ALL');
+
+    var srcMap = isCluster ? cur.byMgr : cur.byParty;
+    var lyMap = ly ? (isCluster ? ly.byMgr : ly.byParty) : {};
+    var allKeys = Array.from(new Set(Object.keys(srcMap).concat(rs.compareLY ? Object.keys(lyMap) : [])));
+
+    var gf = window._kritoGlobalFilterV1637 || {};
+    var gfClUp = (gf.cluster || '').trim().toUpperCase();
+    var gfPLow = (gf.party || '').trim().toLowerCase();
+    var q = (rs.search || '').trim().toLowerCase();
+
+    var rowsData = [];
+    allKeys.forEach(function(k) {
+      var c = srcMap[k] || { key: k, name: (lyMap[k] ? lyMap[k].name : k), mgr: (lyMap[k] ? lyMap[k].mgr : '-'), tQ:0, tV:0, bills:0, bQ:0, bV:0, rQ:0, rV:0, nQ:0, nV:0, units: new Set(), dates: new Set(), fuzzyMatchedFrom: [] };
+      var l = lyMap[k] || { tQ:0, tV:0, bills:0, bQ:0, bV:0, rQ:0, rV:0, nQ:0, nV:0 };
+      if (isCluster) {
+        if (gfClUp && k !== gfClUp) return;
+      } else {
+        if (gfClUp && String(c.mgr || '').trim().toUpperCase() !== gfClUp) return;
+        if (gfPLow && c.name.toLowerCase().indexOf(gfPLow) === -1) return;
+      }
+      if (q && c.name.toLowerCase().indexOf(q) === -1 && String(c.mgr || '').toLowerCase().indexOf(q) === -1) return;
+      rowsData.push({ key: k, c: c, l: l });
+    });
+
+    rowsData.sort(function(a, b) { return (b.c.tV - a.c.tV) || (b.c.nV - a.c.nV) || a.c.name.localeCompare(b.c.name); });
+
+    var tot = { bQ:0, bV:0, rQ:0, rV:0, nQ:0, nV:0, tQ:0, tV:0, bills:0, lyNQ:0, lyNV:0, lyTQ:0, lyTV:0, lyBills:0 };
+    rowsData.forEach(function(x) {
+      tot.bQ += x.c.bQ; tot.bV += x.c.bV; tot.rQ += x.c.rQ; tot.rV += x.c.rV;
+      tot.nQ += x.c.nQ; tot.nV += x.c.nV; tot.tQ += x.c.tQ; tot.tV += x.c.tV; tot.bills += x.c.bills;
+      tot.lyNQ += x.l.nQ; tot.lyNV += x.l.nV; tot.lyTQ += x.l.tQ; tot.lyTV += x.l.tV; tot.lyBills += x.l.bills;
+    });
+
+    var activeFocus = (document.activeElement && document.activeElement.id === 'kritoRep41Search') ? (document.activeElement.selectionStart || 0) : -1;
+    oldCard.classList.toggle('krito-rep-fullscreen-v1637', !!rs.fullscreen);
+    document.body.style.overflow = rs.fullscreen ? 'hidden' : '';
+
+    var pinnedThs = pinnedHeaders.map(function(h) { return '<th style="background:#f3e8ff;color:#6d28d9;text-align:center;">📌 ' + esc41(h) + '</th>'; }).join('');
+
+    var rowsHtml = rowsData.map(function(x, idx) {
+      var c = x.c, l = x.l;
+      var uCnt = Math.max(1, c.units ? c.units.size : 1);
+      var dCnt = c.dates ? c.dates.size : 0;
+
+      var pTds = pinnedHeaders.map(function(h) {
+        var aObj = cur.tertAttrs[h] || (isST ? cur.soAttrs[h] : null);
+        var srcType = cur.tertAttrs[h] ? 'TERTIARY' : 'SELL_OUT';
+        if (!aObj) return '<td style="text-align:center;color:#94a3b8;">-</td>';
+        var sMap = isCluster ? aObj.byMgr[x.key] : aObj.byStore[x.key];
+        var sm = sumAttrMapStrict41(sMap, h);
+        return '<td style="text-align:center;">' + (sm.count > 0
+          ? '<button type="button" class="krito-sub-attr-btn-v1633" data-open-sub-attr-v1633="1" data-type="' + srcType + '" data-scope="' + (isCluster ? 'MANAGER' : 'STORE') + '" data-entity="' + esc41(c.name) + '" data-hdr="' + esc41(h) + '"><span class="krito-sub-attr-ico-v1633">+</span><span>' + fmtQ41(sm.qty) + ' Qty</span><span class="krito-sub-attr-cnt-v1633">(' + sm.count + ')</span></button>'
+          : '<span style="color:#94a3b8;">-</span>') + '</td>';
+      }).join('');
+
+      var fuzzyBadge = (isST && c.fuzzyMatchedFrom && c.fuzzyMatchedFrom.length > 0)
+        ? '<span class="krito-fuzzy-tag-v1641" title="Sell Out Auto-Matched From: ' + esc41(c.fuzzyMatchedFrom.join(', ')) + '">🔗 Matched (' + c.fuzzyMatchedFrom.length + ')</span>'
+        : '';
+
+      if (isST) {
+        var cSNQ = c.nQ > 0 ? (c.tQ / c.nQ) * 100 : null, lSNQ = l.nQ > 0 ? (l.tQ / l.nQ) * 100 : null;
+        var cSNV = c.nV > 0 ? (c.tV / c.nV) * 100 : null, lSNV = l.nV > 0 ? (l.tV / l.nV) * 100 : null;
+        return '<tr>' +
+          '<td>' + (idx + 1) + '</td>' +
+          '<td><b>' + esc41(c.name) + '</b>' + fuzzyBadge + '</td>' +
+          (!isCluster ? '<td style="text-align:center;"><button type="button" class="krito-sub-unit-btn-v1633" data-rep40-unit="SELL_THRU|' + esc41(c.name) + '">+ ' + uCnt + '</button></td>' : '') +
+          '<td class="krito-td-dw-v1637"><button type="button" class="krito-dw-btn-v1637" data-rep40-date="SELL_THRU|' + (isCluster ? 'CLUSTER' : 'PARTY') + '|' + esc41(isCluster ? '' : c.name) + '||' + esc41(isCluster ? c.name : '') + '"><span class="krito-dw-ico-v1637">+</span>' + (dCnt > 0 ? (' ' + dCnt) : '') + '</button></td>' +
+          (!isCluster ? '<td>' + esc41(c.mgr || '-') + '</td>' : '') +
+          pTds +
+          '<td class="num">' + fmtQ41(c.bQ) + '</td><td class="num">' + fmtI41(c.bV) + '</td>' +
+          '<td class="num" style="color:#dc2626;font-weight:700;">' + fmtQ41(c.rQ) + '</td><td class="num" style="color:#dc2626;font-weight:700;">' + fmtI41(c.rV) + '</td>' +
+          '<td class="num" style="font-weight:800;">' + fmtQ41(c.nQ) + '</td><td class="num" style="font-weight:800;color:#6d28d9;">' + fmtI41(c.nV) + '</td>' +
+          '<td class="num" style="font-weight:800;">' + fmtQ41(c.tQ) + '</td><td class="num" style="font-weight:800;color:#0284c7;">' + fmtI41(c.tV) + '</td>' +
+          (showBilled ? '<td class="num">' + stPctBadge41(c.tQ, c.bQ) + '</td><td class="num">' + stPctBadge41(c.tV, c.bV) + '</td>' : '') +
+          (showNet ? '<td class="num">' + stPctBadge41(c.tQ, c.nQ) + '</td><td class="num">' + stPctBadge41(c.tV, c.nV) + '</td>' : '') +
+          (rs.compareLY ? '<td class="num krito-rep40-ly-td">' + fmtQ41(l.nQ) + '</td><td class="num krito-rep40-ly-td">' + fmtI41(l.nV) + '</td><td class="num krito-rep40-ly-td">' + fmtQ41(l.tQ) + '</td><td class="num krito-rep40-ly-td">' + fmtI41(l.tV) + '</td><td class="num">' + growthHtml41(c.tV, l.tV) + '</td><td class="num">' + stPctBadge41(l.tQ, l.nQ) + '</td><td class="num">' + stDiffBadge41(cSNQ, lSNQ) + '</td><td class="num">' + stPctBadge41(l.tV, l.nV) + '</td><td class="num">' + stDiffBadge41(cSNV, lSNV) + '</td>' : '') +
+        '</tr>';
+      }
+
+      var cm = { abv: c.bills > 0 ? c.tV / c.bills : 0, asp: c.tQ > 0 ? c.tV / c.tQ : 0, upt: c.bills > 0 ? c.tQ / c.bills : 0 };
+      var lm = { abv: l.bills > 0 ? l.tV / l.bills : 0, asp: l.tQ > 0 ? l.tV / l.tQ : 0, upt: l.bills > 0 ? l.tQ / l.bills : 0 };
+      return '<tr>' +
+        '<td>' + (idx + 1) + '</td><td><b>' + esc41(c.name) + '</b></td>' +
+        (!isCluster ? '<td style="text-align:center;"><button type="button" class="krito-sub-unit-btn-v1633" data-rep40-unit="KPIS|' + esc41(c.name) + '">+ ' + uCnt + '</button></td>' : '') +
+        '<td class="krito-td-dw-v1637"><button type="button" class="krito-dw-btn-v1637" data-rep40-date="KPIS|' + (isCluster ? 'CLUSTER' : 'PARTY') + '|' + esc41(isCluster ? '' : c.name) + '||' + esc41(isCluster ? c.name : '') + '"><span class="krito-dw-ico-v1637">+</span>' + (dCnt > 0 ? (' ' + dCnt) : '') + '</button></td>' +
+        (!isCluster ? '<td>' + esc41(c.mgr || '-') + '</td>' : '') +
+        pTds +
+        '<td class="num" style="font-weight:800;">' + fmtQ41(c.bills) + '</td>' +
+        (rs.compareLY ? '<td class="num krito-rep40-ly-td">' + fmtQ41(l.bills) + '</td><td class="num">' + growthHtml41(c.bills, l.bills) + '</td>' : '') +
+        '<td class="num">' + fmtQ41(c.tQ) + '</td><td class="num" style="color:#0284c7;font-weight:800;">' + fmtI41(c.tV) + '</td>' +
+        '<td class="num" style="font-weight:900;color:#0f766e;">' + fmtI41(cm.abv) + '</td>' +
+        (rs.compareLY ? '<td class="num krito-rep40-ly-td">' + fmtI41(lm.abv) + '</td><td class="num">' + growthHtml41(cm.abv, lm.abv) + '</td>' : '') +
+        '<td class="num" style="font-weight:900;color:#4338ca;">' + fmtI41(cm.asp) + '</td>' +
+        (rs.compareLY ? '<td class="num krito-rep40-ly-td">' + fmtI41(lm.asp) + '</td><td class="num">' + growthHtml41(cm.asp, lm.asp) + '</td>' : '') +
+        '<td class="num" style="font-weight:900;color:#b45309;">' + fmtDec41(cm.upt) + '</td>' +
+        (rs.compareLY ? '<td class="num krito-rep40-ly-td">' + fmtDec41(lm.upt) + '</td><td class="num">' + growthHtml41(cm.upt, lm.upt) + '</td>' : '') +
+      '</tr>';
+    }).join('') || '<tr><td colspan="28" style="text-align:center;padding:24px;color:#64748b;font-weight:700;">Selected period mein koi data nahi mila.</td></tr>';
+
+    var pTotTds = pinnedHeaders.map(function(h) {
+      var aObj = cur.tertAttrs[h] || (isST ? cur.soAttrs[h] : null);
+      var sm = aObj ? sumAttrMapStrict41(aObj.totals, h) : { qty: 0, count: 0 };
+      return '<td style="text-align:center;"><b>' + (sm.count > 0 ? (fmtQ41(sm.qty) + ' Qty') : '-') + '</b></td>';
+    }).join('');
+
+    var tK = { abv: tot.bills > 0 ? tot.tV / tot.bills : 0, asp: tot.tQ > 0 ? tot.tV / tot.tQ : 0, upt: tot.bills > 0 ? tot.tQ / tot.bills : 0 };
+    var tLyK = { abv: tot.lyBills > 0 ? tot.lyTV / tot.lyBills : 0, asp: tot.lyTQ > 0 ? tot.lyTV / tot.lyTQ : 0, upt: tot.lyBills > 0 ? tot.lyTQ / tot.lyBills : 0 };
+    var tCSNQ = tot.nQ > 0 ? (tot.tQ / tot.nQ) * 100 : null, tLSNQ = tot.lyNQ > 0 ? (tot.lyTQ / tot.lyNQ) * 100 : null;
+    var tCSNV = tot.nV > 0 ? (tot.tV / tot.nV) * 100 : null, tLSNV = tot.lyNV > 0 ? (tot.lyTV / tot.lyNV) * 100 : null;
+
+    var totalRowHtml = rowsData.length > 0 ? (isST ? (
+      '<tr class="total-row"><td></td><td>TOTAL (' + rowsData.length + ')</td>' + (!isCluster ? '<td>-</td>' : '') + '<td>-</td>' + (!isCluster ? '<td>-</td>' : '') + pTotTds +
+      '<td class="num">' + fmtQ41(tot.bQ) + '</td><td class="num">' + fmtI41(tot.bV) + '</td>' +
+      '<td class="num" style="color:#dc2626;">' + fmtQ41(tot.rQ) + '</td><td class="num" style="color:#dc2626;">' + fmtI41(tot.rV) + '</td>' +
+      '<td class="num">' + fmtQ41(tot.nQ) + '</td><td class="num" style="color:#6d28d9;">' + fmtI41(tot.nV) + '</td>' +
+      '<td class="num">' + fmtQ41(tot.tQ) + '</td><td class="num" style="color:#0284c7;">' + fmtI41(tot.tV) + '</td>' +
+      (showBilled ? '<td class="num">' + stPctBadge41(tot.tQ, tot.bQ) + '</td><td class="num">' + stPctBadge41(tot.tV, tot.bV) + '</td>' : '') +
+      (showNet ? '<td class="num">' + stPctBadge41(tot.tQ, tot.nQ) + '</td><td class="num">' + stPctBadge41(tot.tV, tot.nV) + '</td>' : '') +
+      (rs.compareLY ? '<td class="num">' + fmtQ41(tot.lyNQ) + '</td><td class="num">' + fmtI41(tot.lyNV) + '</td><td class="num">' + fmtQ41(tot.lyTQ) + '</td><td class="num">' + fmtI41(tot.lyTV) + '</td><td class="num">' + growthHtml41(tot.tV, tot.lyTV) + '</td><td class="num">' + stPctBadge41(tot.lyTQ, tot.lyNQ) + '</td><td class="num">' + stDiffBadge41(tCSNQ, tLSNQ) + '</td><td class="num">' + stPctBadge41(tot.lyTV, tot.lyNV) + '</td><td class="num">' + stDiffBadge41(tCSNV, tLSNV) + '</td>' : '') + '</tr>'
+    ) : (
+      '<tr class="total-row"><td></td><td>TOTAL (' + rowsData.length + ')</td>' + (!isCluster ? '<td>-</td>' : '') + '<td>-</td>' + (!isCluster ? '<td>-</td>' : '') + pTotTds +
+      '<td class="num">' + fmtQ41(tot.bills) + '</td>' + (rs.compareLY ? '<td class="num">' + fmtQ41(tot.lyBills) + '</td><td class="num">' + growthHtml41(tot.bills, tot.lyBills) + '</td>' : '') +
+      '<td class="num">' + fmtQ41(tot.tQ) + '</td><td class="num" style="color:#0284c7;">' + fmtI41(tot.tV) + '</td>' +
+      '<td class="num" style="color:#0f766e;">' + fmtI41(tK.abv) + '</td>' + (rs.compareLY ? '<td class="num">' + fmtI41(tLyK.abv) + '</td><td class="num">' + growthHtml41(tK.abv, tLyK.abv) + '</td>' : '') +
+      '<td class="num" style="color:#4338ca;">' + fmtI41(tK.asp) + '</td>' + (rs.compareLY ? '<td class="num">' + fmtI41(tLyK.asp) + '</td><td class="num">' + growthHtml41(tK.asp, tLyK.asp) + '</td>' : '') +
+      '<td class="num" style="color:#b45309;">' + fmtDec41(tK.upt) + '</td>' + (rs.compareLY ? '<td class="num">' + fmtDec41(tLyK.upt) + '</td><td class="num">' + growthHtml41(tK.upt, tLyK.upt) + '</td>' : '') + '</tr>'
+    )) : '';
+
+    var kpisHtml = isST ? (
+      '<div class="krito-rep-kpi-box-v1631"><span class="klbl">SELL OUT (BILLED)</span><span class="kval">' + fmtQ41(tot.bQ) + ' Qty</span><span class="ksub">' + fmtI41(tot.bV) + '</span></div>' +
+      '<div class="krito-rep-kpi-box-v1631"><span class="klbl">RTV (NEGATIVE)</span><span class="kval" style="color:#fb7185;">' + fmtQ41(tot.rQ) + ' Qty</span><span class="ksub">' + fmtI41(tot.rV) + '</span></div>' +
+      '<div class="krito-rep-kpi-box-v1631"><span class="klbl">SELL OUT (NET)</span><span class="kval" style="color:#c4b5fd;">' + fmtQ41(tot.nQ) + ' Qty</span><span class="ksub">' + fmtI41(tot.nV) + '</span></div>' +
+      '<div class="krito-rep-kpi-box-v1631"><span class="klbl">TERTIARY SALE</span><span class="kval" style="color:#38bdf8;">' + fmtQ41(tot.tQ) + ' Qty</span><span class="ksub">' + fmtI41(tot.tV) + (rs.compareLY ? (' | ' + growthHtml41(tot.tV, tot.lyTV)) : '') + '</span></div>' +
+      (showBilled ? '<div class="krito-rep-kpi-box-v1631"><span class="klbl">SELL THRU % (BILLED)</span><span class="kval" style="color:#34d399;">Qty: ' + (tot.bQ > 0 ? ((tot.tQ / tot.bQ) * 100).toFixed(1) + '%' : '-') + '</span><span class="ksub">Val: ' + (tot.bV > 0 ? ((tot.tV / tot.bV) * 100).toFixed(1) + '%' : '-') + '</span></div>' : '') +
+      (showNet ? '<div class="krito-rep-kpi-box-v1631"><span class="klbl">SELL THRU % (NET)</span><span class="kval" style="color:#fbbf24;">Qty: ' + (tot.nQ > 0 ? ((tot.tQ / tot.nQ) * 100).toFixed(1) + '%' : '-') + '</span><span class="ksub">Val: ' + (tot.nV > 0 ? ((tot.tV / tot.nV) * 100).toFixed(1) + '%' : '-') + '</span></div>' : '')
+    ) : (
+      '<div class="krito-rep-kpi-box-v1631"><span class="klbl">🧾 TOTAL BILLS</span><span class="kval">' + fmtQ41(tot.bills) + '</span>' + (rs.compareLY ? '<span class="ksub">LY: ' + fmtQ41(tot.lyBills) + ' | ' + growthHtml41(tot.bills, tot.lyBills) + '</span>' : '') + '</div>' +
+      '<div class="krito-rep-kpi-box-v1631"><span class="klbl">💰 ABV</span><span class="kval" style="color:#34d399;">' + fmtI41(tK.abv) + '</span>' + (rs.compareLY ? '<span class="ksub">LY: ' + fmtI41(tLyK.abv) + ' | ' + growthHtml41(tK.abv, tLyK.abv) + '</span>' : '') + '</div>' +
+      '<div class="krito-rep-kpi-box-v1631"><span class="klbl">🏷️ ASP</span><span class="kval" style="color:#38bdf8;">' + fmtI41(tK.asp) + '</span>' + (rs.compareLY ? '<span class="ksub">LY: ' + fmtI41(tLyK.asp) + ' | ' + growthHtml41(tK.asp, tLyK.asp) + '</span>' : '') + '</div>' +
+      '<div class="krito-rep-kpi-box-v1631"><span class="klbl">📦 UPT</span><span class="kval" style="color:#fbbf24;">' + fmtDec41(tK.upt) + '</span>' + (rs.compareLY ? '<span class="ksub">LY: ' + fmtDec41(tLyK.upt) + ' | ' + growthHtml41(tK.upt, tLyK.upt) + '</span>' : '') + '</div>'
+    );
+
+    var theadHtml = isST ? (
+      '<tr><th>#</th><th>' + (isCluster ? 'Cluster / Manager' : 'Party / Store Name') + '</th>' + (!isCluster ? '<th style="text-align:center;">Unit / Location</th>' : '') + '<th class="krito-th-dw-v1637">Date Wise</th>' + (!isCluster ? '<th>Cluster</th>' : '') + pinnedThs +
+      '<th class="num">Sell Out (Billed) Qty</th><th class="num">Sell Out (Billed) Val</th><th class="num" style="color:#dc2626;">RTV Qty</th><th class="num" style="color:#dc2626;">RTV Val</th><th class="num">Sell Out (Net) Qty</th><th class="num">Sell Out (Net) Val</th><th class="num">Tertiary Qty</th><th class="num">Tertiary Val</th>' +
+      (showBilled ? '<th class="num">Sell Thru Qty % (Billed)</th><th class="num">Sell Thru Val % (Billed)</th>' : '') +
+      (showNet ? '<th class="num">Sell Thru Qty % (Net)</th><th class="num">Sell Thru Val % (Net)</th>' : '') +
+      (rs.compareLY ? '<th class="num krito-rep40-ly-th">LY Sell Out Qty</th><th class="num krito-rep40-ly-th">LY Sell Out Val</th><th class="num krito-rep40-ly-th">LY Tertiary Qty</th><th class="num krito-rep40-ly-th">LY Tertiary Val</th><th class="num krito-rep40-ly-th">Tert Val Gr%</th><th class="num krito-rep40-ly-th">LY ST Qty%</th><th class="num krito-rep40-ly-th">ST Qty +/-</th><th class="num krito-rep40-ly-th">LY ST Val%</th><th class="num krito-rep40-ly-th">ST Val +/-</th>' : '') + '</tr>'
+    ) : (
+      '<tr><th>#</th><th>' + (isCluster ? 'Cluster / Manager' : 'Party / Store Name') + '</th>' + (!isCluster ? '<th style="text-align:center;">Unit / Location</th>' : '') + '<th class="krito-th-dw-v1637">Date Wise</th>' + (!isCluster ? '<th>Cluster</th>' : '') + pinnedThs +
+      '<th class="num">Total Bills</th>' + (rs.compareLY ? '<th class="num krito-rep40-ly-th">LY Bills</th><th class="num krito-rep40-ly-th">Bills Gr%</th>' : '') +
+      '<th class="num">Total Qty</th><th class="num">Net Sale</th><th class="num">ABV</th>' + (rs.compareLY ? '<th class="num krito-rep40-ly-th">LY ABV</th><th class="num krito-rep40-ly-th">ABV Gr%</th>' : '') +
+      '<th class="num">ASP</th>' + (rs.compareLY ? '<th class="num krito-rep40-ly-th">LY ASP</th><th class="num krito-rep40-ly-th">ASP Gr%</th>' : '') +
+      '<th class="num">UPT</th>' + (rs.compareLY ? '<th class="num krito-rep40-ly-th">LY UPT</th><th class="num krito-rep40-ly-th">UPT Gr%</th>' : '') + '</tr>'
+    );
+
+    oldCard.innerHTML =
+      '<div class="krito-rep-head-v1631">' +
+        '<div class="krito-rep-title-v1631">' +
+          '<span>' + (isST ? '📊 SELL THRU REPORT' : '📈 KPI\'S REPORT (ABV • ASP • UPT)') + '</span>' +
+          '<span style="font-size:11px;background:#eef2ff;color:#4338ca;padding:2px 9px;border-radius:99px;">' + esc41(spec.label) + (rs.compareLY ? (' vs ' + esc41(spec.lyLabel)) : '') + '</span>' +
+        '</div>' +
+        '<div class="krito-rep-controls-v1631">' +
+          '<button type="button" class="krito-rep-pill-v1631 is-green' + (rs.view === 'CLUSTER' ? ' is-on' : '') + '" data-rep41-act="' + kind + '|VIEW_CLUSTER">👨‍💼 Cluster Wise</button>' +
+          '<button type="button" class="krito-rep-pill-v1631 is-green' + (rs.view === 'PARTY' ? ' is-on' : '') + '" data-rep41-act="' + kind + '|VIEW_PARTY">🏪 Party Wise</button>' +
+          (isST ? (
+            '<button type="button" class="krito-rep-pill-v1631' + (rs.stMode === 'BILLED' ? ' is-on' : '') + '" data-rep41-act="SELL_THRU|MODE_BILLED">📦 On Billed</button>' +
+            '<button type="button" class="krito-rep-pill-v1631' + (rs.stMode === 'NET' ? ' is-on' : '') + '" data-rep41-act="SELL_THRU|MODE_NET">📊 On Net</button>' +
+            '<button type="button" class="krito-rep-pill-v1631' + (rs.stMode === 'BOTH' ? ' is-on' : '') + '" data-rep41-act="SELL_THRU|MODE_BOTH">🔀 Both</button>'
+          ) : '') +
+          '<input type="text" class="krito-rep-search-v1631" id="kritoRep41Search" data-rep41-search="' + kind + '" value="' + esc41(rs.search) + '" placeholder="🔍 Search Cluster / Party...">' +
+          '<button type="button" class="krito-hdrmode-btn-v1638' + (isAllHdr ? ' is-all' : '') + '" style="margin-left:0;" data-rep41-act="' + kind + '|TOGGLE_HDR_MODE">' + (isAllHdr ? '<span>🌐 All Header Data</span><span class="krito-hdrmode-tag-v1638">⇄ Default</span>' : '<span>🔒 Link Default</span><span class="krito-hdrmode-tag-v1638">⇄ Show All</span>') + '</button>' +
+          '<button type="button" class="krito-expand-fs-btn-v1624' + (rs.fullscreen ? ' is-expanded' : '') + '" style="margin-left:0;" data-rep41-act="' + kind + '|TOGGLE_FS">' + (rs.fullscreen ? '✖ Exit Full Screen' : '⛶ Full Screen') + '</button>' +
+          '<button type="button" class="krito-rep-pill-v1631" data-rep41-act="' + kind + '|CLOSE" style="background:#fee2e2;border-color:#fca5a5;color:#b91c1c;">✖ Close</button>' +
+        '</div>' +
+      '</div>' +
+      buildRep41PeriodBarHtml(kind, rs, spec) +
+      '<div class="krito-rep-kpis-v1631">' + kpisHtml + '</div>' +
+      '<div class="table-scroll" style="max-height:480px;overflow:auto;">' +
+        '<table class="krito-rep40-tbl"><thead>' + theadHtml + '</thead><tbody>' + rowsHtml + totalRowHtml + '</tbody></table>' +
+      '</div>';
+
+    if (activeFocus >= 0) {
+      var inp = document.getElementById('kritoRep41Search');
+      if (inp) { inp.focus(); try { inp.setSelectionRange(activeFocus, activeFocus); } catch (e) {} }
+    }
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+  }
+
+  window.renderKritoReportsPanelV1631 = renderReportsPanelV1641A;
+  window.renderKritoReportsPanelV1631._v1641A = true;
+
+  function syncSelectedAttrSubvalsForDrawer41() {
+    try {
+      if (typeof SELECTED_ATTR_SUBVALS === 'undefined' || !SELECTED_ATTR_SUBVALS) return;
+      var lid = (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.id) ? ACTIVE_LINK.id : '';
+      var origMap = lid ? (ORIG_LINK_HDR_VALS[lid] || {}) : {};
+      if (window._kritoHeaderModeV1641 === 'DEFAULT') {
+        Object.keys(origMap).forEach(function(h) {
+          if (Array.isArray(origMap[h]) && origMap[h].length > 0) {
+            var domSet = readTickedChipNamesFromDom41(h);
+            var origVals = origMap[h];
+            if (domSet && domSet.size > 0 && domSet.size < origVals.length) {
+              SELECTED_ATTR_SUBVALS[h] = new Set(origVals.filter(function(v) { return domSet.has(String(v || '').trim().toUpperCase()); }));
+            } else {
+              SELECTED_ATTR_SUBVALS[h] = new Set(origVals);
+            }
+          }
+        });
+      }
+    } catch (e) {}
+  }
+
+  // =========================================================================
+  // INTERCEPTORS (CAPTURE PHASE ON WINDOW)
+  // =========================================================================
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var modeBtn = t.closest('#kritoHeaderDataModeBtnV1638');
+    if (modeBtn) {
+      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+      toggleGlobalHeaderMode41();
+      return;
+    }
+
+    if (t.closest('[data-allhdr-toggle-v1641]')) {
+      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+      ALL_HDR_MENU_OPEN = !ALL_HDR_MENU_OPEN;
+      mountAllTypesHeaderPicker41();
+      return;
+    }
+    if (t.closest('[data-allhdr-clear-v1641]')) {
+      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+      EXTRA_PINNED_HEADERS = [];
+      ALL_HDR_MENU_OPEN = false;
+      if (typeof window.renderApp === 'function') window.renderApp();
+      else runAllV1641A();
+      return;
+    }
+    if (ALL_HDR_MENU_OPEN && !t.closest('#kritoAllTypesHdrWrapV1641')) {
+      ALL_HDR_MENU_OPEN = false;
+      mountAllTypesHeaderPicker41();
+    }
+
+    var ddTog = t.closest('[data-rep41-ddtog]');
+    if (ddTog) {
+      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+      var pts = (ddTog.getAttribute('data-rep41-ddtog') || '').split('|');
+      var k = pts[0], dKey = pts[1];
+      if (REP41[k]) {
+        REP41[k].openDd = (REP41[k].openDd === dKey) ? '' : dKey;
+        renderReportsPanelV1641A();
+      }
+      return;
+    }
+    var ddAct = t.closest('[data-rep41-ddact]');
+    if (ddAct) {
+      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+      var ap = (ddAct.getAttribute('data-rep41-ddact') || '').split('|');
+      var rk = ap[0], dKey2 = ap[1], cmd = ap[2];
+      var rs = REP41[rk];
+      if (!rs) return;
+      rs.dateFrom = ''; rs.dateTo = '';
+      if (dKey2 === 'TERT') {
+        rs.tPeriodMode = (cmd === 'ALL') ? 'FY_ALL' : 'ACTIVE'; rs.tMonths = [];
+      } else if (dKey2 === 'SO') {
+        rs.soPeriodMode = (cmd === 'ALL') ? 'FY_ALL' : 'SYNC'; rs.soMonths = [];
+      }
+      rs.openDd = '';
+      renderReportsPanelV1641A();
+      return;
+    }
+
+    if (!t.closest('.krito-rep41-dd-wrap')) {
+      var closedAny = false;
+      if (REP41.SELL_THRU.openDd) { REP41.SELL_THRU.openDd = ''; closedAny = true; }
+      if (REP41.KPIS.openDd) { REP41.KPIS.openDd = ''; closedAny = true; }
+      if (closedAny) renderReportsPanelV1641A();
+    }
+
+    var rAct = t.closest('[data-rep41-act]');
+    if (rAct) {
+      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+      var rp = (rAct.getAttribute('data-rep41-act') || '').split('|');
+      var k4 = rp[0], act = rp[1];
+      var rs4 = REP41[k4];
+      if (!rs4) return;
+      if (act === 'VIEW_CLUSTER') rs4.view = 'CLUSTER';
+      else if (act === 'VIEW_PARTY') rs4.view = 'PARTY';
+      else if (act === 'MODE_BILLED') rs4.stMode = 'BILLED';
+      else if (act === 'MODE_NET') rs4.stMode = 'NET';
+      else if (act === 'MODE_BOTH') rs4.stMode = 'BOTH';
+      else if (act === 'TOGGLE_LY') rs4.compareLY = !rs4.compareLY;
+      else if (act === 'TOGGLE_FS') rs4.fullscreen = !rs4.fullscreen;
+      else if (act === 'CLEAR_DATES') { rs4.dateFrom = ''; rs4.dateTo = ''; }
+      else if (act === 'PRESET_ACTIVE') { rs4.fy = 'ALL'; rs4.tPeriodMode = 'ACTIVE'; rs4.tMonths = []; rs4.soPeriodMode = 'SYNC'; rs4.soMonths = []; rs4.dateFrom = ''; rs4.dateTo = ''; }
+      else if (act === 'PRESET_ALL') { rs4.tPeriodMode = 'FY_ALL'; rs4.tMonths = []; rs4.soPeriodMode = 'FY_ALL'; rs4.soMonths = []; rs4.dateFrom = ''; rs4.dateTo = ''; }
+      else if (act === 'TOGGLE_HDR_MODE') { toggleGlobalHeaderMode41(); return; }
+      else if (act === 'CLOSE') {
+        rs4.fullscreen = false; document.body.style.overflow = '';
+        if (window._kritoMultiTypeStateV1631) window._kritoMultiTypeStateV1631.activeReport = '';
+        if (typeof window.applyAllMultiTypeTablesV1631 === 'function') window.applyAllMultiTypeTablesV1631();
+        else renderReportsPanelV1641A();
+        return;
+      }
+      renderReportsPanelV1641A();
+      return;
+    }
+
+    if (t.closest('.attr-bar') || t.closest('[data-mtype-key-v1631]') || t.closest('[data-mtmon-toggle-v1640]') || t.closest('[data-mtmon-reset-v1640]')) {
+      setTimeout(runAllV1641A, 50);
+      setTimeout(runAllV1641A, 150);
+    }
+  }, true);
+
+  window.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+
+    var ah = el.getAttribute('data-allhdr-chk-v1641');
+    if (ah) {
+      ev.stopPropagation();
+      var s = new Set(EXTRA_PINNED_HEADERS);
+      if (el.checked) s.add(ah); else s.delete(ah);
+      EXTRA_PINNED_HEADERS = Array.from(s);
+      runAllV1641A();
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      return;
+    }
+
+    var fyK = el.getAttribute('data-rep41-fy');
+    if (fyK && REP41[fyK]) {
+      var rs = REP41[fyK];
+      rs.fy = el.value || 'ALL';
+      rs.dateFrom = ''; rs.dateTo = '';
+      rs.tMonths = []; rs.soMonths = [];
+      rs.tPeriodMode = (rs.fy === 'ALL') ? 'ACTIVE' : 'FY_ALL';
+      rs.soPeriodMode = (rs.fy === 'ALL') ? 'SYNC' : 'FY_ALL';
+      renderReportsPanelV1641A();
+      return;
+    }
+
+    var dfK = el.getAttribute('data-rep41-dfrom');
+    if (dfK && REP41[dfK]) { REP41[dfK].dateFrom = el.value || ''; renderReportsPanelV1641A(); return; }
+    var dtK = el.getAttribute('data-rep41-dto');
+    if (dtK && REP41[dtK]) { REP41[dtK].dateTo = el.value || ''; renderReportsPanelV1641A(); return; }
+
+    var mchk = el.getAttribute('data-rep41-mchk');
+    if (mchk) {
+      ev.stopPropagation();
+      var pts = mchk.split('|');
+      var k = pts[0], dKey = pts[1], mon = pts[2];
+      var rsM = REP41[k];
+      if (!rsM) return;
+      rsM.dateFrom = ''; rsM.dateTo = '';
+      var specNow = resolveRep41Spec(k);
+      if (dKey === 'TERT') {
+        var setT = new Set(rsM.tPeriodMode === 'CUSTOM' ? rsM.tMonths : specNow.tPeriods);
+        if (el.checked) setT.add(mon); else if (setT.size > 1) setT.delete(mon);
+        rsM.tMonths = Array.from(setT);
+        rsM.tPeriodMode = 'CUSTOM';
+      } else if (dKey === 'SO') {
+        var setS = new Set(rsM.soPeriodMode === 'CUSTOM' ? rsM.soMonths : specNow.soPeriods);
+        if (el.checked) setS.add(mon); else if (setS.size > 1) setS.delete(mon);
+        rsM.soMonths = Array.from(setS);
+        rsM.soPeriodMode = 'CUSTOM';
+      }
+      renderReportsPanelV1641A();
+      return;
+    }
+
+    if (el.getAttribute('data-mtmon-chk-v1640')) {
+      setTimeout(runAllV1641A, 40);
+    }
+  }, true);
+
+  window.addEventListener('input', function(ev) {
+    if (ev.target && ev.target.id === 'kritoRep41Search') {
+      var k = ev.target.getAttribute('data-rep41-search');
+      if (k && REP41[k]) { REP41[k].search = ev.target.value || ''; renderReportsPanelV1641A(); }
+    }
+  });
+
+  function runAllV1641A() {
+    captureOriginalLinkAllowedVals41();
+    syncSelectedAttrSubvalsForDrawer41();
+    mountAllTypesHeaderPicker41();
+    injectExtraPinnedHeaderColsIntoMainTables41();
+    enforceHeaderModeOnAllMainTables41();
+    renderReportsPanelV1641A();
+  }
+  window.runAllV1641A = runAllV1641A;
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyAllMultiTypeTablesV1631', 'runAllV1640A'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1641A) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        runAllV1641A();
+        return res;
+      };
+      window[fn]._v1641A = true;
+    }
+  });
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    runAllV1641A();
+  }
+
+})();
+</script>
+ <!-- ============================================================================
+     🎯 SURGICAL LIVE LINK ADDON — PART 2 OF 3 (v16.41B — live.html ONLY)
+     - NO need to delete old code — paste right after v16.41A & before </body>
+     - POINT 3 (Part A): Shared Firestore Sync Store ("krito_ba_sales") +
+       Mobile/Desktop BA Staff Daily Sale Portal (?ba=1 Unit Links) with:
+       * Staff Name & Emp Code (Auto-reads Staff Name in Regards)
+       * Day Sale/Qty -> Auto-accumulates Month (MTD) & Year (FY) Sale
+       * Auto-fill from live_data.json (Target, LY Sale, SOH) + 100% Editable
+       * Exact Live WhatsApp Message Preview + Save + Copy + Share on WhatsApp
+     ============================================================================ -->
+<script>
+(function installBaStaffDailySalePortalAndStoreV1641B() {
+
+  if (window._kritoBaPortalV1641BInstalled) return;
+  window._kritoBaPortalV1641BInstalled = true;
+
+  // =========================================================================
+  // 1. SHARED FIREBASE FIRESTORE REST STORE ("krito_ba_sales")
+  // =========================================================================
+  var FS_PROJECT = 'krito-8feb5';
+  var FS_COLLECTION = 'krito_ba_sales';
+  var FS_BASE_URL = 'https://firestore.googleapis.com/v1/projects/' + FS_PROJECT + '/databases/(default)/documents/' + FS_COLLECTION;
+  var LS_BA_CACHE_KEY = 'krito_ba_sales_cache_v1641';
+  var LS_BA_PROFILE_PREFIX = 'krito_ba_profile_v1641__';
+
+  var MON_SHORT = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  function escBa(s) {
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+
+  function normBaKey(s) {
+    return String(s || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+
+  function slugForDocId(s) {
+    return String(s || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'UNIT';
+  }
+
+  function slugForUrl(s) {
+    return String(s || '').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'UNIT';
+  }
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+
+  function getTodayIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function isoToMonthAndFy(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return { monthKey: '', fyKey: '', dmy: iso || '' };
+    var y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+    var monKey = (MON_SHORT[mo] || 'JAN') + '-' + y;
+    var sy = (mo <= 3) ? (y - 1) : y;
+    var fyKey = sy + '-' + String((sy + 1) % 100).padStart(2, '0');
+    return { monthKey: monKey, fyKey: fyKey, dmy: pad2(d) + '/' + pad2(mo) + '/' + y };
+  }
+
+  function parseNumBa(v) {
+    var n = parseFloat(String(v == null ? '0' : v).replace(/[₹,\sA-Za-z]/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+
+  function toFsFields(obj) {
+    var fields = {};
+    Object.keys(obj).forEach(function(k) {
+      var v = obj[k];
+      if (v === null || v === undefined) {
+        fields[k] = { stringValue: '' };
+      } else if (typeof v === 'number' && isFinite(v)) {
+        if (Number.isInteger(v)) fields[k] = { integerValue: String(v) };
+        else fields[k] = { doubleValue: v };
+      } else if (typeof v === 'boolean') {
+        fields[k] = { booleanValue: v };
+      } else {
+        fields[k] = { stringValue: String(v) };
+      }
+    });
+    return fields;
+  }
+
+  function fromFsDoc(doc) {
+    if (!doc || !doc.fields) return null;
+    var out = {};
+    var nameParts = String(doc.name || '').split('/');
+    out._docId = nameParts[nameParts.length - 1] || '';
+    Object.keys(doc.fields).forEach(function(k) {
+      var fv = doc.fields[k];
+      if (!fv) { out[k] = ''; return; }
+      if ('stringValue' in fv) out[k] = fv.stringValue;
+      else if ('integerValue' in fv) out[k] = Number(fv.integerValue);
+      else if ('doubleValue' in fv) out[k] = Number(fv.doubleValue);
+      else if ('booleanValue' in fv) out[k] = !!fv.booleanValue;
+      else out[k] = '';
+    });
+    return out;
+  }
+
+  function loadLocalCache() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(LS_BA_CACHE_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveLocalCache(arr) {
+    try { localStorage.setItem(LS_BA_CACHE_KEY, JSON.stringify(arr || [])); } catch (e) {}
+  }
+
+  var BA_STORE = {
+    entries: loadLocalCache(),
+    loadedFromCloud: false,
+    lastSyncMs: 0,
+    lastError: '',
+    permissionDenied: false,
+
+    getFirestoreRuleText: function() {
+      return 'match /krito_ba_sales/{docId} {\n  allow read, create, update: if true;\n  allow delete: if request.auth != null;\n}';
+    },
+
+    copyFirestoreRule: function() {
+      var txt = BA_STORE.getFirestoreRuleText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt);
+        alert('✅ Firestore Rule Copied!\nFirebase Console -> Firestore Database -> Rules mein paste karke Publish kar dein.');
+      } else {
+        prompt('Copy Firestore Rule for krito_ba_sales:', txt);
+      }
+    },
+
+    buildBaShareUrl: function(brand, party, unit) {
+      var base = window.location.origin + window.location.pathname;
+      var unitSlug = slugForUrl(unit || party);
+      return base +
+        '?ba=1' +
+        '&unit_name=' + encodeURIComponent(unitSlug) +
+        '&brand=' + encodeURIComponent(brand || 'ARROW') +
+        '&party=' + encodeURIComponent(party || unit || '') +
+        '&unit=' + encodeURIComponent(unit || party || '');
+    },
+
+    fetchAll: async function(force) {
+      if (!force && BA_STORE.loadedFromCloud && (Date.now() - BA_STORE.lastSyncMs) < 15000) {
+        return BA_STORE.entries;
+      }
+      BA_STORE.lastError = '';
+      BA_STORE.permissionDenied = false;
+      try {
+        var allDocs = [];
+        var pageToken = '';
+        for (var p = 0; p < 6; p++) {
+          var url = FS_BASE_URL + '?pageSize=300' + (pageToken ? ('&pageToken=' + encodeURIComponent(pageToken)) : '');
+          var res = await fetch(url, { cache: 'no-store' });
+          if (res.status === 403 || res.status === 401) {
+            BA_STORE.permissionDenied = true;
+            BA_STORE.lastError = 'Firebase Firestore permission needed for krito_ba_sales';
+            return BA_STORE.entries;
+          }
+          if (!res.ok) {
+            BA_STORE.lastError = 'Sync HTTP ' + res.status;
+            return BA_STORE.entries;
+          }
+          var data = await res.json();
+          if (Array.isArray(data.documents)) {
+            for (var i = 0; i < data.documents.length; i++) {
+              var parsed = fromFsDoc(data.documents[i]);
+              if (parsed) allDocs.push(parsed);
+            }
+          }
+          if (!data.nextPageToken) break;
+          pageToken = data.nextPageToken;
+        }
+        var cloudById = {};
+        allDocs.forEach(function(d) { if (d._docId) cloudById[d._docId] = d; });
+        loadLocalCache().forEach(function(loc) {
+          if (loc && loc._docId && !cloudById[loc._docId] && loc._localOnly) {
+            allDocs.push(loc);
+          }
+        });
+        BA_STORE.entries = allDocs;
+        BA_STORE.loadedFromCloud = true;
+        BA_STORE.lastSyncMs = Date.now();
+        saveLocalCache(allDocs);
+        return BA_STORE.entries;
+      } catch (err) {
+        BA_STORE.lastError = err && err.message ? err.message : 'Network error';
+        return BA_STORE.entries;
+      }
+    },
+
+    saveEntry: async function(entryObj) {
+      var brandUp = normBaKey(entryObj.brand || 'ARROW');
+      var partyUp = normBaKey(entryObj.party || entryObj.unit || '');
+      var unitUp = normBaKey(entryObj.unit || entryObj.party || '');
+      var dateIso = String(entryObj.dateIso || getTodayIso()).trim();
+      var dInfo = isoToMonthAndFy(dateIso);
+      var docId = slugForDocId(brandUp) + '__' + slugForDocId(unitUp) + '__' + dateIso;
+
+      var cleanRec = {
+        brand: brandUp,
+        party: partyUp,
+        unit: unitUp,
+        unitDisplay: String(entryObj.unitDisplay || entryObj.unit || '').trim(),
+        dateIso: dateIso,
+        monthKey: dInfo.monthKey,
+        fyKey: dInfo.fyKey,
+        dayQty: Math.round(parseNumBa(entryObj.dayQty)),
+        daySale: Math.round(parseNumBa(entryObj.daySale)),
+        monthTarget: String(entryObj.monthTarget || '').trim(),
+        lySale: String(entryObj.lySale || '').trim(),
+        soh: String(entryObj.soh || '').trim(),
+        compJson: String(entryObj.compJson || '[]'),
+        staffName: String(entryObj.staffName || '').trim(),
+        empCode: String(entryObj.empCode || '').trim(),
+        updatedAtMs: Date.now()
+      };
+
+      var localCopy = Object.assign({ _docId: docId }, cleanRec);
+      var syncedCloud = false;
+      BA_STORE.lastError = '';
+      BA_STORE.permissionDenied = false;
+
+      try {
+        var patchUrl = FS_BASE_URL + '/' + encodeURIComponent(docId);
+        var res = await fetch(patchUrl, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fields: toFsFields(cleanRec) })
+        });
+        if (res.status === 403 || res.status === 401) {
+          BA_STORE.permissionDenied = true;
+          BA_STORE.lastError = 'Firestore Rule required for krito_ba_sales';
+          localCopy._localOnly = true;
+        } else if (res.ok) {
+          syncedCloud = true;
+        } else {
+          BA_STORE.lastError = 'Save HTTP ' + res.status;
+          localCopy._localOnly = true;
+        }
+      } catch (err) {
+        BA_STORE.lastError = err && err.message ? err.message : 'Offline save only';
+        localCopy._localOnly = true;
+      }
+
+      var list = BA_STORE.entries.filter(function(x) { return x && x._docId !== docId; });
+      list.push(localCopy);
+      BA_STORE.entries = list;
+      saveLocalCache(list);
+      return { ok: syncedCloud, localSaved: true, record: localCopy, permissionDenied: BA_STORE.permissionDenied, error: BA_STORE.lastError };
+    }
+  };
+  window._kritoBaStoreV1641 = BA_STORE;
+
+  // =========================================================================
+  // 2. DETECT BA STAFF PORTAL MODE (?ba=1 IN URL)
+  // =========================================================================
+  var urlParams = new URLSearchParams(window.location.search || '');
+  var isBaPortalMode = (urlParams.get('ba') === '1' || urlParams.has('ba_unit'));
+  if (!isBaPortalMode) return;
+
+  // =========================================================================
+  // 3. BA STAFF DAILY SALE ENTRY & LIVE WHATSAPP MESSAGE PREVIEW PORTAL
+  // =========================================================================
+  var initBrand = String(urlParams.get('brand') || 'ARROW').trim().toUpperCase();
+  var initUnit  = String(urlParams.get('unit') || urlParams.get('ba_unit') || urlParams.get('unit_name') || '').trim();
+  var initParty = String(urlParams.get('party') || initUnit).trim();
+
+  var DEFAULT_COMPS = [
+    { name: 'Blackberrys', val: '' },
+    { name: 'Louis Philippe', val: '' },
+    { name: 'Van Heusen', val: '' },
+    { name: 'Park Avenue', val: '' }
+  ];
+
+  var portalCss = [
+    'html,body{margin:0;padding:0;background:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;}',
+    'body > *:not(#kritoBaPortalRootV1641){display:none !important;}',
+    '#kritoBaPortalRootV1641{display:block !important;min-height:100vh;background:linear-gradient(160deg,#0f172a 0%,#1e293b 45%,#f1f5f9 45%,#f1f5f9 100%);padding:14px 12px 40px 12px;box-sizing:border-box;}',
+    '.ba-shell{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}',
+    '.ba-topbar{background:#0f172a;border:1.5px solid #334155;border-radius:14px;padding:14px 18px;color:#ffffff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,0.28);}',
+    '.ba-title{font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}',
+    '.ba-badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:800;}',
+    '.ba-badge-brand{background:#4f46e5;color:#ffffff;}',
+    '.ba-badge-tert{background:#10b981;color:#ffffff;}',
+    '.ba-stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;}',
+    '.ba-stat-card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:11px 14px;color:#ffffff;}',
+    '.ba-stat-lbl{font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.4px;}',
+    '.ba-stat-val{font-size:19px;font-weight:900;margin-top:3px;color:#38bdf8;}',
+    '.ba-stat-sub{font-size:11px;color:#cbd5e1;font-weight:700;margin-top:2px;}',
+    '.ba-main-grid{display:grid;grid-template-columns:1.25fr 0.95fr;gap:14px;align-items:start;}',
+    '@media (max-width:900px){.ba-main-grid{grid-template-columns:1fr;}}',
+    '.ba-card{background:#ffffff;border:1.5px solid #cbd5e1;border-radius:14px;padding:16px;box-shadow:0 4px 16px rgba(15,23,42,0.08);}',
+    '.ba-sec-title{font-size:13px;font-weight:900;color:#1e293b;margin:0 0 10px 0;padding-bottom:6px;border-bottom:1.5px dashed #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:8px;}',
+    '.ba-fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}',
+    '@media (max-width:540px){.ba-fgrid{grid-template-columns:1fr;}}',
+    '.ba-field{display:flex;flex-direction:column;gap:4px;}',
+    '.ba-field label{font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;}',
+    '.ba-field input{padding:9px 11px;border-radius:8px;border:1.5px solid #cbd5e1;font-size:13.5px;font-weight:700;color:#0f172a;background:#f8fafc;outline:none;box-sizing:border-box;width:100%;}',
+    '.ba-field input:focus{border-color:#4f46e5;background:#ffffff;box-shadow:0 0 0 3px rgba(79,70,229,0.14);}',
+    '.ba-field input.is-highlight{border-color:#10b981;background:#ecfdf5;}',
+    '.ba-comp-row{display:grid;grid-template-columns:1.1fr 1fr 32px;gap:6px;margin-bottom:6px;align-items:center;}',
+    '.ba-comp-row input{padding:7px 9px;border-radius:7px;border:1.5px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#f8fafc;width:100%;box-sizing:border-box;}',
+    '.ba-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:9px;border:none;font-size:13px;font-weight:800;cursor:pointer;transition:0.15s;}',
+    '.ba-btn-save{background:linear-gradient(135deg,#4f46e5,#4338ca);color:#ffffff;width:100%;box-shadow:0 4px 12px rgba(79,70,229,0.3);}',
+    '.ba-btn-wa{background:linear-gradient(135deg,#16a34a,#15803d);color:#ffffff;flex:1;box-shadow:0 4px 12px rgba(22,163,74,0.28);}',
+    '.ba-btn-copy{background:#0284c7;color:#ffffff;flex:1;}',
+    '.ba-btn-sm{padding:5px 10px;font-size:11px;border-radius:7px;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;font-weight:800;cursor:pointer;}',
+    '.ba-wa-box{background:#e5ddd5;border-radius:12px;padding:12px;border:1.5px solid #cbd5e1;}',
+    '.ba-wa-bubble{background:#dcf8c6;border-radius:10px;padding:12px 14px;font-family:"Segoe UI",Roboto,sans-serif;font-size:13px;line-height:1.48;color:#111827;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,0.12);border:1px solid #bbf7d0;}',
+    '.ba-status{padding:9px 12px;border-radius:8px;font-size:12px;font-weight:800;margin-top:8px;display:none;}',
+    '.ba-status.ok{display:block;background:#dcfce7;color:#166534;border:1px solid #86efac;}',
+    '.ba-status.warn{display:block;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;}',
+    '.ba-hist-tbl{width:100%;border-collapse:collapse;font-size:12px;}',
+    '.ba-hist-tbl th{background:#f1f5f9;color:#334155;padding:7px 9px;text-align:left;font-weight:800;border-bottom:2px solid #cbd5e1;white-space:nowrap;}',
+    '.ba-hist-tbl td{padding:6px 9px;border-bottom:1px solid #e2e8f0;white-space:nowrap;}',
+    '.ba-hist-tbl tr:hover td{background:#f8fafc;cursor:pointer;}'
+  ].join('\n');
+
+  var pStyle = document.createElement('style');
+  pStyle.id = 'kritoBaPortalCssV1641B';
+  pStyle.textContent = portalCss;
+  document.head.appendChild(pStyle);
+
+  var root = document.getElementById('kritoBaPortalRootV1641');
+  if (!root) {
+    root = document.createElement('div');
+    root.id = 'kritoBaPortalRootV1641';
+    document.body.appendChild(root);
+  }
+
+  var profileKey = LS_BA_PROFILE_PREFIX + slugForDocId(initBrand) + '__' + slugForDocId(initUnit);
+  var savedProfile = {};
+  try { savedProfile = JSON.parse(localStorage.getItem(profileKey) || '{}') || {}; } catch (e) { savedProfile = {}; }
+
+  var FORM = {
+    brand: initBrand,
+    party: initParty,
+    unitDisplay: savedProfile.unitDisplay || initUnit || initParty,
+    staffName: savedProfile.staffName || '',
+    empCode: savedProfile.empCode || '',
+    dateIso: getTodayIso(),
+    monthTarget: savedProfile.monthTarget || '',
+    lySale: savedProfile.lySale || '',
+    daySale: '',
+    dayQty: '',
+    mtdSaleOverride: '',
+    mtdQtyOverride: '',
+    soh: savedProfile.soh || '',
+    comps: (Array.isArray(savedProfile.comps) && savedProfile.comps.length > 0)
+      ? savedProfile.comps.map(function(c) { return { name: c.name || '', val: c.val || '' }; })
+      : DEFAULT_COMPS.map(function(c) { return { name: c.name, val: c.val }; })
+  };
+
+  var LIVE_JSON_CACHE = null;
+
+  function saveProfileLocal() {
+    try {
+      localStorage.setItem(profileKey, JSON.stringify({
+        unitDisplay: FORM.unitDisplay,
+        staffName: FORM.staffName,
+        empCode: FORM.empCode,
+        monthTarget: FORM.monthTarget,
+        lySale: FORM.lySale,
+        soh: FORM.soh,
+        comps: FORM.comps
+      }));
+    } catch (e) {}
+  }
+
+  function getUnitEntriesForStore() {
+    var bUp = normBaKey(FORM.brand);
+    var uUp = normBaKey(initUnit || FORM.unitDisplay);
+    return (BA_STORE.entries || []).filter(function(e) {
+      return e && normBaKey(e.brand) === bUp && normBaKey(e.unit) === uUp;
+    }).sort(function(a, b) { return String(b.dateIso || '').localeCompare(String(a.dateIso || '')); });
+  }
+
+  function computeAutoMtdAndFy() {
+    var dInfo = isoToMonthAndFy(FORM.dateIso);
+    var list = getUnitEntriesForStore();
+    var otherMtdSale = 0, otherMtdQty = 0;
+    var otherFySale = 0, otherFyQty = 0;
+
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (!r || r.dateIso === FORM.dateIso) continue;
+      var rInfo = isoToMonthAndFy(r.dateIso);
+      if (rInfo.monthKey === dInfo.monthKey && r.dateIso <= FORM.dateIso) {
+        otherMtdSale += parseNumBa(r.daySale);
+        otherMtdQty += parseNumBa(r.dayQty);
+      }
+      if (rInfo.fyKey === dInfo.fyKey) {
+        otherFySale += parseNumBa(r.daySale);
+        otherFyQty += parseNumBa(r.dayQty);
+      }
+    }
+
+    var curDaySale = parseNumBa(FORM.daySale);
+    var curDayQty = parseNumBa(FORM.dayQty);
+
+    return {
+      monthKey: dInfo.monthKey,
+      fyKey: dInfo.fyKey,
+      dmy: dInfo.dmy,
+      autoMtdSale: Math.round(otherMtdSale + curDaySale),
+      autoMtdQty: Math.round(otherMtdQty + curDayQty),
+      fySale: Math.round(otherFySale + curDaySale),
+      fyQty: Math.round(otherFyQty + curDayQty)
+    };
+  }
+
+  function autoFillFromLiveDataJson(payload) {
+    if (!payload || !payload.datasets) return;
+    var dInfo = isoToMonthAndFy(FORM.dateIso);
+    var bUp = normBaKey(FORM.brand);
+    var uUp = normBaKey(initUnit || FORM.unitDisplay);
+    var pUp = normBaKey(FORM.party);
+
+    function findUnitMetricsInDataset(typeKey, periodKey) {
+      var pObj = payload.datasets[typeKey] && payload.datasets[typeKey][bUp] && payload.datasets[typeKey][bUp][periodKey];
+      if (!pObj || !Array.isArray(pObj.stores)) return null;
+      for (var i = 0; i < pObj.stores.length; i++) {
+        var st = pObj.stores[i];
+        if (!st) continue;
+        if (Array.isArray(st.subStores)) {
+          for (var j = 0; j < st.subStores.length; j++) {
+            var su = st.subStores[j];
+            if (su && normBaKey(su.store) === uUp) return su;
+          }
+        }
+        if (normBaKey(st.party) === uUp || normBaKey(st.party) === pUp) return st;
+      }
+      return null;
+    }
+
+    if (!FORM.soh) {
+      var stkObj = findUnitMetricsInDataset('STOCK', dInfo.monthKey);
+      if (!stkObj && payload.datasets.STOCK && payload.datasets.STOCK[bUp]) {
+        var sMonths = Object.keys(payload.datasets.STOCK[bUp]).filter(function(k) { return /^[A-Z]{3}-\d{4}$/.test(k); }).sort().reverse();
+        for (var si = 0; si < sMonths.length; si++) {
+          stkObj = findUnitMetricsInDataset('STOCK', sMonths[si]);
+          if (stkObj) break;
+        }
+      }
+      if (stkObj && stkObj.qty) FORM.soh = String(Math.round(stkObj.qty));
+    }
+
+    if (!FORM.monthTarget) {
+      var tgtObj = findUnitMetricsInDataset('TARGET_SHEET', dInfo.monthKey);
+      if (tgtObj && (tgtObj.net || tgtObj.mrp)) FORM.monthTarget = String(Math.round(tgtObj.net || tgtObj.mrp));
+    }
+
+    if (!FORM.lySale && dInfo.monthKey) {
+      var mm = dInfo.monthKey.match(/^([A-Z]{3})-(\d{4})$/);
+      if (mm) {
+        var lyKey = mm[1] + '-' + (parseInt(mm[2], 10) - 1);
+        var lyObj = findUnitMetricsInDataset('TERTIARY', lyKey);
+        if (lyObj && lyObj.net) FORM.lySale = String(Math.round(lyObj.net));
+      }
+    }
+  }
+
+  function loadDateIntoForm(iso) {
+    FORM.dateIso = iso;
+    FORM.mtdSaleOverride = '';
+    FORM.mtdQtyOverride = '';
+    var list = getUnitEntriesForStore();
+    var match = list.find(function(e) { return e.dateIso === iso; });
+    if (match) {
+      FORM.daySale = String(match.daySale || '');
+      FORM.dayQty = String(match.dayQty || '');
+      if (match.monthTarget !== undefined && match.monthTarget !== '') FORM.monthTarget = String(match.monthTarget);
+      if (match.lySale !== undefined && match.lySale !== '') FORM.lySale = String(match.lySale);
+      if (match.soh !== undefined && match.soh !== '') FORM.soh = String(match.soh);
+      if (match.staffName) FORM.staffName = match.staffName;
+      if (match.empCode) FORM.empCode = match.empCode;
+      if (match.compJson) {
+        try {
+          var parsedC = JSON.parse(match.compJson);
+          if (Array.isArray(parsedC) && parsedC.length > 0) FORM.comps = parsedC;
+        } catch (e) {}
+      }
+    } else {
+      FORM.daySale = '';
+      FORM.dayQty = '';
+    }
+    if (LIVE_JSON_CACHE) autoFillFromLiveDataJson(LIVE_JSON_CACHE);
+  }
+
+  function buildExactWhatsAppMessage() {
+    var calc = computeAutoMtdAndFy();
+    var mtdSaleDisp = FORM.mtdSaleOverride !== '' ? FORM.mtdSaleOverride : String(calc.autoMtdSale);
+    var mtdQtyDisp  = FORM.mtdQtyOverride !== '' ? FORM.mtdQtyOverride : String(calc.autoMtdQty);
+
+    var dayQtyRaw = String(FORM.dayQty || '').trim();
+    var dayQtyNum = parseInt(dayQtyRaw, 10);
+    var dayQtyStr = (dayQtyRaw !== '' && !isNaN(dayQtyNum) && dayQtyNum >= 0 && dayQtyNum < 10)
+      ? ('0' + dayQtyNum + 'Pcs')
+      : ((dayQtyRaw || '0') + 'Pcs');
+
+    var sohClean = String(FORM.soh || '').trim();
+    var sohStr = sohClean ? (sohClean.toLowerCase().indexOf('pcs') !== -1 ? sohClean : (sohClean + 'Pcs')) : '';
+
+    var compLines = (FORM.comps || []).filter(function(c) { return c && String(c.name || '').trim() !== ''; }).map(function(c) {
+      return '▪️ ' + String(c.name).trim() + ' - ' + String(c.val || '').trim();
+    });
+
+    var lines = [
+      '*BRAND: ' + String(FORM.brand || 'ARROW').trim().toUpperCase() + '*',
+      '🏬 *STORE: ' + String(FORM.unitDisplay || initUnit || '').trim() + '*',
+      '🗓️ *DATE: ' + calc.dmy + '*',
+      '',
+      '👉 Month Target: ' + String(FORM.monthTarget || '').trim(),
+      '👉 LY Sale: ' + String(FORM.lySale || '').trim(),
+      '',
+      '',
+      "*📊 TODAY'S PERFORMANCE*",
+      '▪️ Day Sale: ₹ ' + String(FORM.daySale || '0').trim(),
+      '▪️ Day Qty:' + dayQtyStr,
+      '',
+      '*📈 MONTH TILL DATE (MTD)*',
+      '▪️ MTD Sale: ₹ ' + mtdSaleDisp,
+      '▪️ MTD Qty: ' + mtdQtyDisp,
+      '▪️ SOH: ' + sohStr,
+      '',
+      '*⚔️ COMPETITION MTD:*'
+    ].concat(compLines).concat([
+      '',
+      'Regards,',
+      String(FORM.staffName || '').trim()
+    ]);
+
+    return lines.join('\n');
+  }
+
+  function updateLivePreviewOnly() {
+    var calc = computeAutoMtdAndFy();
+    var pre = document.getElementById('baWaPreviewBubble');
+    if (pre) pre.textContent = buildExactWhatsAppMessage();
+
+    var mtdSInp = document.getElementById('baInpMtdSale');
+    if (mtdSInp && FORM.mtdSaleOverride === '') mtdSInp.value = String(calc.autoMtdSale);
+    var mtdQInp = document.getElementById('baInpMtdQty');
+    if (mtdQInp && FORM.mtdQtyOverride === '') mtdQInp.value = String(calc.autoMtdQty);
+
+    var sDay = document.getElementById('baStatDay');
+    if (sDay) sDay.innerHTML = '₹' + Math.round(parseNumBa(FORM.daySale)).toLocaleString('en-IN') + '<div class="ba-stat-sub">' + Math.round(parseNumBa(FORM.dayQty)) + ' Pcs (' + calc.dmy + ')</div>';
+    var sMtd = document.getElementById('baStatMtd');
+    var showMtdS = FORM.mtdSaleOverride !== '' ? parseNumBa(FORM.mtdSaleOverride) : calc.autoMtdSale;
+    var showMtdQ = FORM.mtdQtyOverride !== '' ? parseNumBa(FORM.mtdQtyOverride) : calc.autoMtdQty;
+    if (sMtd) sMtd.innerHTML = '₹' + Math.round(showMtdS).toLocaleString('en-IN') + '<div class="ba-stat-sub">' + Math.round(showMtdQ) + ' Pcs (' + calc.monthKey + ')</div>';
+    var sFy = document.getElementById('baStatFy');
+    if (sFy) sFy.innerHTML = '₹' + Math.round(calc.fySale).toLocaleString('en-IN') + '<div class="ba-stat-sub">' + Math.round(calc.fyQty) + ' Pcs (FY ' + calc.fyKey + ')</div>';
+  }
+
+  function renderBaPortal() {
+    document.title = (FORM.unitDisplay || 'BA Sale') + ' — ' + FORM.brand + ' Daily Sale';
+    var calc = computeAutoMtdAndFy();
+    var mtdSaleVal = FORM.mtdSaleOverride !== '' ? FORM.mtdSaleOverride : String(calc.autoMtdSale);
+    var mtdQtyVal  = FORM.mtdQtyOverride !== '' ? FORM.mtdQtyOverride : String(calc.autoMtdQty);
+    var unitEntries = getUnitEntriesForStore();
+
+    var compRowsHtml = FORM.comps.map(function(c, idx) {
+      return '<div class="ba-comp-row">' +
+        '<input type="text" data-ba-comp-name="' + idx + '" value="' + escBa(c.name) + '" placeholder="Brand Name">' +
+        '<input type="text" data-ba-comp-val="' + idx + '" value="' + escBa(c.val) + '" placeholder="e.g. 24k or ₹ 11k">' +
+        '<button type="button" data-ba-comp-del="' + idx + '" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;height:32px;cursor:pointer;font-weight:900;">✖</button>' +
+      '</div>';
+    }).join('');
+
+    var histRowsHtml = unitEntries.slice(0, 31).map(function(e) {
+      var activeRow = (e.dateIso === FORM.dateIso) ? ' style="background:#eef2ff;font-weight:800;"' : '';
+      return '<tr data-ba-pick-date="' + escBa(e.dateIso) + '"' + activeRow + '>' +
+        '<td><b>' + escBa(isoToMonthAndFy(e.dateIso).dmy) + '</b></td>' +
+        '<td>' + Math.round(parseNumBa(e.dayQty)) + ' Pcs</td>' +
+        '<td style="color:#0284c7;font-weight:800;">₹' + Math.round(parseNumBa(e.daySale)).toLocaleString('en-IN') + '</td>' +
+        '<td>' + escBa(e.staffName || '-') + (e.empCode ? (' (' + escBa(e.empCode) + ')') : '') + '</td>' +
+        '<td><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:' + (e._localOnly ? '#fef3c7;color:#92400e;' : '#dcfce7;color:#166534;') + 'font-weight:800;">' + (e._localOnly ? 'Local' : '☁️ Live') + '</span></td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="5" style="text-align:center;padding:16px;color:#64748b;font-weight:700;">Abhi koi daily entry save nahi hui hai. Upar aaj ki sale bharke Save karein.</td></tr>';
+
+    var permBanner = BA_STORE.permissionDenied
+      ? '<div style="background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<span>⚠️ Admin Note: Live sync enable karne ke liye Firebase Console -> Firestore Rules mein <b>krito_ba_sales</b> rule publish karein.</span>' +
+          '<button type="button" id="baCopyRuleBtn" class="ba-btn-sm" style="background:#d97706;color:#fff;border:none;">📋 Copy Firestore Rule</button>' +
+        '</div>'
+      : '';
+
+    root.innerHTML =
+      '<div class="ba-shell">' +
+        '<div class="ba-topbar">' +
+          '<div>' +
+            '<div class="ba-title">' +
+              '<span>🏬 ' + escBa(FORM.unitDisplay || initUnit) + '</span>' +
+              '<span class="ba-badge ba-badge-brand">' + escBa(FORM.brand) + '</span>' +
+              '<span class="ba-badge ba-badge-tert">🔥 TERTIARY BA PORTAL</span>' +
+            '</div>' +
+            '<div style="font-size:12px;color:#94a3b8;margin-top:3px;">Party: <b style="color:#e2e8f0;">' + escBa(FORM.party) + '</b> • Daily Sale Entry &amp; Auto WhatsApp Report</div>' +
+          '</div>' +
+          '<div style="font-size:11.5px;color:#cbd5e1;font-weight:700;">' + (BA_STORE.loadedFromCloud ? '🟢 Cloud Connected' : '🟡 Ready') + '</div>' +
+        '</div>' +
+        permBanner +
+        '<div class="ba-stats-grid">' +
+          '<div class="ba-stat-card"><div class="ba-stat-lbl">📊 Selected Day Sale</div><div class="ba-stat-val" id="baStatDay">₹' + Math.round(parseNumBa(FORM.daySale)).toLocaleString('en-IN') + '<div class="ba-stat-sub">' + Math.round(parseNumBa(FORM.dayQty)) + ' Pcs (' + calc.dmy + ')</div></div></div>' +
+          '<div class="ba-stat-card"><div class="ba-stat-lbl">📈 Month Sale (MTD)</div><div class="ba-stat-val" style="color:#34d399;" id="baStatMtd">₹' + Math.round(parseNumBa(mtdSaleVal)).toLocaleString('en-IN') + '<div class="ba-stat-sub">' + Math.round(parseNumBa(mtdQtyVal)) + ' Pcs (' + calc.monthKey + ')</div></div></div>' +
+          '<div class="ba-stat-card"><div class="ba-stat-lbl">🗓️ Year Sale (FY ' + escBa(calc.fyKey) + ')</div><div class="ba-stat-val" style="color:#fbbf24;" id="baStatFy">₹' + Math.round(calc.fySale).toLocaleString('en-IN') + '<div class="ba-stat-sub">' + Math.round(calc.fyQty) + ' Pcs (Auto Added)</div></div></div>' +
+        '</div>' +
+        '<div class="ba-main-grid">' +
+          '<div class="ba-card">' +
+            '<h3 class="ba-sec-title"><span>👤 Staff Profile &amp; Store Details (All Editable)</span></h3>' +
+            '<div class="ba-fgrid">' +
+              '<div class="ba-field"><label>Staff Name (Auto in Regards)</label><input type="text" id="baInpStaffName" value="' + escBa(FORM.staffName) + '" placeholder="Apna Naam Likhein"></div>' +
+              '<div class="ba-field"><label>Emp Code</label><input type="text" id="baInpEmpCode" value="' + escBa(FORM.empCode) + '" placeholder="e.g. EMP102"></div>' +
+              '<div class="ba-field"><label>Store / Unit Name</label><input type="text" id="baInpUnitDisp" value="' + escBa(FORM.unitDisplay) + '"></div>' +
+              '<div class="ba-field"><label>Sale Date</label><input type="date" id="baInpDate" value="' + escBa(FORM.dateIso) + '"></div>' +
+            '</div>' +
+            '<h3 class="ba-sec-title"><span>📊 Today\'s Sale &amp; Targets (Auto-Fill + Editable)</span></h3>' +
+            '<div class="ba-fgrid">' +
+              '<div class="ba-field"><label>Day Sale (₹)</label><input type="number" id="baInpDaySale" class="is-highlight" value="' + escBa(FORM.daySale) + '" placeholder="e.g. 30177"></div>' +
+              '<div class="ba-field"><label>Day Qty (Pcs)</label><input type="number" id="baInpDayQty" class="is-highlight" value="' + escBa(FORM.dayQty) + '" placeholder="e.g. 9"></div>' +
+              '<div class="ba-field"><label>MTD Sale (₹ — Auto Sum / Editable)</label><input type="number" id="baInpMtdSale" value="' + escBa(mtdSaleVal) + '"></div>' +
+              '<div class="ba-field"><label>MTD Qty (Auto Sum / Editable)</label><input type="number" id="baInpMtdQty" value="' + escBa(mtdQtyVal) + '"></div>' +
+              '<div class="ba-field"><label>Month Target (₹)</label><input type="text" id="baInpTarget" value="' + escBa(FORM.monthTarget) + '" placeholder="e.g. 1259608"></div>' +
+              '<div class="ba-field"><label>LY Sale (₹)</label><input type="text" id="baInpLySale" value="' + escBa(FORM.lySale) + '" placeholder="Optional"></div>' +
+              '<div class="ba-field"><label>SOH (Pcs)</label><input type="text" id="baInpSoh" value="' + escBa(FORM.soh) + '" placeholder="e.g. 1229"></div>' +
+              '<div class="ba-field"><label>Brand (Tertiary Only)</label><input type="text" id="baInpBrand" value="' + escBa(FORM.brand) + '"></div>' +
+            '</div>' +
+            '<h3 class="ba-sec-title"><span>⚔️ Competition MTD (Editable)</span><button type="button" id="baAddCompBtn" class="ba-btn-sm">➕ Add Brand</button></h3>' +
+            '<div id="baCompListWrap">' + compRowsHtml + '</div>' +
+            '<div style="margin-top:12px;">' +
+              '<button type="button" id="baSaveEntryBtn" class="ba-btn ba-btn-save">💾 Save Today\'s Sale &amp; Sync to Live Dashboard</button>' +
+              '<div id="baSaveStatusBox" class="ba-status"></div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:14px;">' +
+            '<div class="ba-card">' +
+              '<h3 class="ba-sec-title"><span>💬 Live WhatsApp Message Preview</span></h3>' +
+              '<div class="ba-wa-box"><div class="ba-wa-bubble" id="baWaPreviewBubble">' + escBa(buildExactWhatsAppMessage()) + '</div></div>' +
+              '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">' +
+                '<button type="button" id="baCopyMsgBtn" class="ba-btn ba-btn-copy">📋 Copy Message</button>' +
+                '<button type="button" id="baShareWaBtn" class="ba-btn ba-btn-wa">💬 Share on WhatsApp</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ba-card">' +
+              '<h3 class="ba-sec-title"><span>📅 Saved Daily Entries (' + unitEntries.length + ' Days — Click Date to Edit)</span></h3>' +
+              '<div style="max-height:260px;overflow:auto;">' +
+                '<table class="ba-hist-tbl"><thead><tr><th>Date</th><th>Qty</th><th>Day Sale</th><th>Staff</th><th>Sync</th></tr></thead><tbody>' + histRowsHtml + '</tbody></table>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    var bindInp = function(id, field, resetMtd) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.oninput = function() {
+        FORM[field] = this.value;
+        if (resetMtd) { FORM.mtdSaleOverride = ''; FORM.mtdQtyOverride = ''; }
+        saveProfileLocal();
+        updateLivePreviewOnly();
+      };
+    };
+    bindInp('baInpStaffName', 'staffName', false);
+    bindInp('baInpEmpCode', 'empCode', false);
+    bindInp('baInpUnitDisp', 'unitDisplay', false);
+    bindInp('baInpBrand', 'brand', false);
+    bindInp('baInpDaySale', 'daySale', true);
+    bindInp('baInpDayQty', 'dayQty', true);
+    bindInp('baInpTarget', 'monthTarget', false);
+    bindInp('baInpLySale', 'lySale', false);
+    bindInp('baInpSoh', 'soh', false);
+
+    var mtdSEl = document.getElementById('baInpMtdSale');
+    if (mtdSEl) mtdSEl.oninput = function() { FORM.mtdSaleOverride = this.value; updateLivePreviewOnly(); };
+    var mtdQEl = document.getElementById('baInpMtdQty');
+    if (mtdQEl) mtdQEl.oninput = function() { FORM.mtdQtyOverride = this.value; updateLivePreviewOnly(); };
+
+    var dtEl = document.getElementById('baInpDate');
+    if (dtEl) dtEl.onchange = function() { loadDateIntoForm(this.value || getTodayIso()); renderBaPortal(); };
+
+    var addComp = document.getElementById('baAddCompBtn');
+    if (addComp) addComp.onclick = function() { FORM.comps.push({ name: '', val: '' }); saveProfileLocal(); renderBaPortal(); };
+
+    var cRule = document.getElementById('baCopyRuleBtn');
+    if (cRule) cRule.onclick = function() { BA_STORE.copyFirestoreRule(); };
+
+    var saveBtn = document.getElementById('baSaveEntryBtn');
+    if (saveBtn) saveBtn.onclick = async function() {
+      if (!String(FORM.staffName || '').trim()) {
+        alert('⚠️ Pehle Staff Name bhar dein!');
+        document.getElementById('baInpStaffName').focus();
+        return;
+      }
+      saveBtn.disabled = true;
+      saveBtn.textContent = '⏳ Saving & Syncing...';
+      saveProfileLocal();
+      var res = await BA_STORE.saveEntry({
+        brand: FORM.brand,
+        party: FORM.party,
+        unit: initUnit || FORM.unitDisplay,
+        unitDisplay: FORM.unitDisplay,
+        dateIso: FORM.dateIso,
+        dayQty: FORM.dayQty,
+        daySale: FORM.daySale,
+        monthTarget: FORM.monthTarget,
+        lySale: FORM.lySale,
+        soh: FORM.soh,
+        compJson: JSON.stringify(FORM.comps),
+        staffName: FORM.staffName,
+        empCode: FORM.empCode
+      });
+      renderBaPortal();
+      var stBox = document.getElementById('baSaveStatusBox');
+      if (stBox) {
+        if (res.ok) {
+          stBox.className = 'ba-status ok';
+          stBox.textContent = '✅ Saved & Synced Live! Ab aap WhatsApp par share kar sakte hain.';
+        } else {
+          stBox.className = 'ba-status warn';
+          stBox.textContent = '⚠️ Local saved (' + (res.error || 'Cloud rule pending') + '). WhatsApp message ready hai.';
+        }
+      }
+    };
+
+    var copyBtn = document.getElementById('baCopyMsgBtn');
+    if (copyBtn) copyBtn.onclick = function() {
+      var msg = buildExactWhatsAppMessage();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg);
+        copyBtn.textContent = '✅ Copied!';
+        setTimeout(function() { copyBtn.textContent = '📋 Copy Message'; }, 1800);
+      } else {
+        prompt('Copy Message:', msg);
+      }
+    };
+
+    var waBtn = document.getElementById('baShareWaBtn');
+    if (waBtn) waBtn.onclick = async function() {
+      if (String(FORM.daySale || '').trim() !== '' || String(FORM.dayQty || '').trim() !== '') {
+        saveProfileLocal();
+        await BA_STORE.saveEntry({
+          brand: FORM.brand, party: FORM.party, unit: initUnit || FORM.unitDisplay,
+          unitDisplay: FORM.unitDisplay, dateIso: FORM.dateIso,
+          dayQty: FORM.dayQty, daySale: FORM.daySale,
+          monthTarget: FORM.monthTarget, lySale: FORM.lySale, soh: FORM.soh,
+          compJson: JSON.stringify(FORM.comps), staffName: FORM.staffName, empCode: FORM.empCode
+        });
+      }
+      var msg = buildExactWhatsAppMessage();
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    };
+  }
+
+  root.addEventListener('input', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    var cn = el.getAttribute('data-ba-comp-name');
+    if (cn !== null) { FORM.comps[Number(cn)].name = el.value; saveProfileLocal(); updateLivePreviewOnly(); return; }
+    var cv = el.getAttribute('data-ba-comp-val');
+    if (cv !== null) { FORM.comps[Number(cv)].val = el.value; saveProfileLocal(); updateLivePreviewOnly(); }
+  });
+
+  root.addEventListener('click', function(ev) {
+    var delBtn = ev.target && ev.target.closest ? ev.target.closest('[data-ba-comp-del]') : null;
+    if (delBtn) {
+      var idx = Number(delBtn.getAttribute('data-ba-comp-del'));
+      FORM.comps.splice(idx, 1);
+      saveProfileLocal();
+      renderBaPortal();
+      return;
+    }
+    var pickTr = ev.target && ev.target.closest ? ev.target.closest('[data-ba-pick-date]') : null;
+    if (pickTr) {
+      loadDateIntoForm(pickTr.getAttribute('data-ba-pick-date'));
+      renderBaPortal();
+    }
+  });
+
+  (async function bootBaPortal() {
+    renderBaPortal();
+    try {
+      var liveRes = await fetch('live_data.json?_cb=' + Date.now(), { cache: 'no-store' });
+      if (liveRes.ok) LIVE_JSON_CACHE = await liveRes.json();
+    } catch (e) {}
+    await BA_STORE.fetchAll(true);
+    loadDateIntoForm(FORM.dateIso);
+    renderBaPortal();
+  })();
+
+})();
+</script>
+ <!-- ============================================================================
+     🎯 SURGICAL LIVE LINK ADDON — PART 3 OF 3 (v16.41C — live.html ONLY)
+     - NO need to delete old code — paste right after v16.41B & before </body>
+     - POINT 3 (Part B):
+       1. "🧑‍💼 BA Staff Links" Unit-Wise Link Generator Modal (Brand Wise, Tertiary)
+       2. "BA Qty" & "BA Value" Columns right after "Party / Store Name" in Tertiary
+          (Individual Store Data, Unit/Location Popup & Date Wise Popup)
+       3. Click any BA Qty / BA Value to inspect Date-Wise Staff Sale Breakdown
+     ============================================================================ -->
+<script>
+(function installBaColumnsAndUnitLinksManagerV1641C() {
+
+  if (window._kritoBaDashboardV1641CInstalled) return;
+  window._kritoBaDashboardV1641CInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit')) return;
+
+  var css = [
+    '.krito-ba-mgr-btn-v1641{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:6px 11px;border-radius:8px;border:1.5px solid #059669;background:#ecfdf5;color:#065f46;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;vertical-align:middle;}',
+    '.krito-ba-mgr-btn-v1641:hover{background:#d1fae5;}',
+    '.krito-ba-mgr-cnt-v1641{background:#059669;color:#ffffff;padding:1px 6px;border-radius:99px;font-size:10px;font-weight:900;}',
+    'th.krito-ba-th-v1641{background:#ecfdf5 !important;color:#065f46 !important;text-align:right !important;border-left:1px solid #a7f3d0;}',
+    'td.krito-ba-td-v1641{text-align:right !important;background:#f0fdf4;font-weight:800;color:#065f46;white-space:nowrap;}',
+    'tr.krito-type-subrow-v1631 > td.krito-ba-td-v1641{background:transparent !important;color:#94a3b8;font-weight:600;}',
+    '.krito-ba-pill-v1641{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;border:1px solid #34d399;background:#dcfce7;color:#065f46;font-size:11.5px;font-weight:900;cursor:pointer;transition:0.15s;}',
+    '.krito-ba-pill-v1641:hover{background:#059669;color:#ffffff;border-color:#047857;}',
+    '.krito-ba-val-v1641{color:#047857;font-weight:900;cursor:pointer;}',
+    '.krito-ba-val-v1641:hover{text-decoration:underline;}',
+    '.krito-ba-link-mini-v1641{padding:3px 7px;border-radius:6px;border:1px solid #6366f1;background:#eef2ff;color:#4338ca;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;}',
+    '.krito-ba-link-mini-v1641:hover{background:#4f46e5;color:#ffffff;}',
+    '#kritoBaLinksModalRootV1641 .fs-modal-backdrop{z-index:100045 !important;}',
+    '#kritoBaDateModalRootV1641 .fs-modal-backdrop{z-index:100055 !important;}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1641CCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var linksModalRoot = document.getElementById('kritoBaLinksModalRootV1641');
+  if (!linksModalRoot) {
+    linksModalRoot = document.createElement('div');
+    linksModalRoot.id = 'kritoBaLinksModalRootV1641';
+    document.body.appendChild(linksModalRoot);
+  }
+  var dateModalRoot = document.getElementById('kritoBaDateModalRootV1641');
+  if (!dateModalRoot) {
+    dateModalRoot = document.createElement('div');
+    dateModalRoot.id = 'kritoBaDateModalRootV1641';
+    document.body.appendChild(dateModalRoot);
+  }
+
+  var LINKS_MODAL = { open: false, brand: '', search: '' };
+  var BA_DATE_MODAL = { open: false, scope: 'PARTY', party: '', unit: '' };
+
+  function esc41C(s) {
+    if (typeof escHtml === 'function') return escHtml(s);
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+
+  function fmtQ41C(v) {
+    if (typeof fmtNum === 'function') return fmtNum(Math.round(Number(v) || 0));
+    return Math.round(Number(v) || 0).toLocaleString('en-IN');
+  }
+
+  function fmtI41C(v) {
+    if (typeof fmtINR === 'function') return fmtINR(Math.round(Number(v) || 0));
+    return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN');
+  }
+
+  function normKey41C(s) {
+    return String(s || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+
+  function getBaStore41C() {
+    return window._kritoBaStoreV1641 || {
+      entries: [], loadedFromCloud: false, permissionDenied: false, lastError: '',
+      fetchAll: async function() { return []; },
+      buildBaShareUrl: function(b, p, u) { return window.location.origin + window.location.pathname + '?ba=1&brand=' + encodeURIComponent(b) + '&party=' + encodeURIComponent(p) + '&unit=' + encodeURIComponent(u); },
+      copyFirestoreRule: function() {}
+    };
+  }
+
+  function getActiveBrand41C() {
+    return normKey41C(typeof ACTIVE_BRAND !== 'undefined' ? ACTIVE_BRAND : 'ARROW');
+  }
+
+  function getActivePeriod41C() {
+    return String(typeof ACTIVE_MONTH !== 'undefined' ? ACTIVE_MONTH : '').trim().toUpperCase();
+  }
+
+  function isTertiaryViewActive41C() {
+    return (typeof ACTIVE_DATA_TYPE === 'undefined' || ACTIVE_DATA_TYPE === 'TERTIARY');
+  }
+
+  function getBrandTertiaryUnitsDirectory41C(brandOpt) {
+    var br = normKey41C(brandOpt || getActiveBrand41C());
+    var unitMap = {};
+    var unitToParent = {};
+
+    try {
+      var tertBr = (LIVE_PAYLOAD && LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets.TERTIARY && LIVE_PAYLOAD.datasets.TERTIARY[br])
+        || (LIVE_PAYLOAD && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br]) || {};
+      Object.keys(tertBr).forEach(function(pk) {
+        var pObj = tertBr[pk];
+        if (!pObj || !Array.isArray(pObj.stores)) return;
+        for (var i = 0; i < pObj.stores.length; i++) {
+          var st = pObj.stores[i];
+          if (!st || !st.party) continue;
+          var pUp = normKey41C(st.party);
+          var subs = (Array.isArray(st.subStores) && st.subStores.length > 0)
+            ? st.subStores
+            : [{ store: st.party, manager: st.manager }];
+          for (var j = 0; j < subs.length; j++) {
+            var su = subs[j];
+            if (!su || !su.store) continue;
+            var uUp = normKey41C(su.store);
+            if (!unitMap[uUp]) {
+              unitMap[uUp] = {
+                unit: String(su.store).trim(),
+                party: String(st.party).trim(),
+                manager: String(su.manager || st.manager || 'Unassigned').trim()
+              };
+            }
+            unitToParent[uUp] = pUp;
+          }
+          if (!unitToParent[pUp]) unitToParent[pUp] = pUp;
+        }
+      });
+    } catch (e) {}
+
+    return {
+      list: Object.values(unitMap).sort(function(a, b) {
+        return a.party.localeCompare(b.party) || a.unit.localeCompare(b.unit);
+      }),
+      unitToParent: unitToParent
+    };
+  }
+
+  function getBaAggregationForActivePeriod41C(brandOpt, periodOpt) {
+    var store = getBaStore41C();
+    var br = normKey41C(brandOpt || getActiveBrand41C());
+    var pk = String(periodOpt !== undefined ? periodOpt : getActivePeriod41C()).trim().toUpperCase();
+    var isFullFy = pk.indexOf('FULL_FY::') === 0;
+    var fyTarget = isFullFy ? pk.replace('FULL_FY::', '') : '';
+
+    var dir = getBrandTertiaryUnitsDirectory41C(br);
+    var unitToParent = dir.unitToParent;
+
+    var byParty = {}, byUnit = {}, byDate = {}, byPartyDate = {}, byUnitDate = {};
+    var grand = { qty: 0, val: 0, count: 0 };
+
+    var entries = Array.isArray(store.entries) ? store.entries : [];
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (!e || normKey41C(e.brand) !== br) continue;
+      if (isFullFy) {
+        if (String(e.fyKey || '').toUpperCase() !== fyTarget) continue;
+      } else if (/^[A-Z]{3}-\d{4}$/.test(pk)) {
+        if (String(e.monthKey || '').toUpperCase() !== pk) continue;
+      }
+
+      var q = Math.round(Number(e.dayQty) || 0);
+      var v = Math.round(Number(e.daySale) || 0);
+      var uUp = normKey41C(e.unit || e.unitDisplay || e.party);
+      var pUp = unitToParent[uUp] || normKey41C(e.party || e.unit);
+      var iso = String(e.dateIso || '').trim();
+
+      grand.qty += q; grand.val += v; grand.count += 1;
+
+      if (!byParty[pUp]) byParty[pUp] = { qty: 0, val: 0, days: new Set(), rows: [] };
+      byParty[pUp].qty += q; byParty[pUp].val += v;
+      if (iso) byParty[pUp].days.add(iso);
+      byParty[pUp].rows.push(e);
+
+      if (!byUnit[uUp]) byUnit[uUp] = { qty: 0, val: 0, days: new Set(), rows: [], staffName: '', empCode: '' };
+      byUnit[uUp].qty += q; byUnit[uUp].val += v;
+      if (iso) byUnit[uUp].days.add(iso);
+      byUnit[uUp].rows.push(e);
+      if (e.staffName) byUnit[uUp].staffName = e.staffName;
+      if (e.empCode) byUnit[uUp].empCode = e.empCode;
+
+      if (iso) {
+        if (!byDate[iso]) byDate[iso] = { qty: 0, val: 0, rows: [] };
+        byDate[iso].qty += q; byDate[iso].val += v; byDate[iso].rows.push(e);
+
+        var pdKey = pUp + '||' + iso;
+        if (!byPartyDate[pdKey]) byPartyDate[pdKey] = { qty: 0, val: 0, rows: [] };
+        byPartyDate[pdKey].qty += q; byPartyDate[pdKey].val += v; byPartyDate[pdKey].rows.push(e);
+
+        var udKey = uUp + '||' + iso;
+        if (!byUnitDate[udKey]) byUnitDate[udKey] = { qty: 0, val: 0, rows: [] };
+        byUnitDate[udKey].qty += q; byUnitDate[udKey].val += v; byUnitDate[udKey].rows.push(e);
+      }
+    }
+
+    return { byParty: byParty, byUnit: byUnit, byDate: byDate, byPartyDate: byPartyDate, byUnitDate: byUnitDate, grand: grand };
+  }
+
+  // =========================================================================
+  // 1. MOUNT "🧑‍💼 BA Staff Links" BUTTON IN INDIVIDUAL STORE DATA TOOLBAR
+  // =========================================================================
+  function mountBaLinksButton41C() {
+    var existing = document.getElementById('kritoBaLinksBtnV1641');
+    if (!isTertiaryViewActive41C()) {
+      if (existing) existing.remove();
+      return;
+    }
+
+    var anchor = document.getElementById('kritoMultiUnitBtnV1634')
+      || document.getElementById('kritoHideColWrapV1626')
+      || document.getElementById('kritoStoreExpandFsBtnV1624');
+    if (!anchor || !anchor.parentElement) return;
+
+    var dir = getBrandTertiaryUnitsDirectory41C();
+    var agg = getBaAggregationForActivePeriod41C();
+
+    if (!existing) {
+      existing = document.createElement('button');
+      existing.id = 'kritoBaLinksBtnV1641';
+      existing.type = 'button';
+      existing.className = 'krito-ba-mgr-btn-v1641';
+      existing.onclick = function(ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        LINKS_MODAL.open = true;
+        LINKS_MODAL.brand = getActiveBrand41C();
+        LINKS_MODAL.search = '';
+        renderBaLinksModal41C();
+        getBaStore41C().fetchAll(true).then(function() {
+          if (LINKS_MODAL.open) renderBaLinksModal41C();
+          runAllV1641C();
+        });
+      };
+    }
+
+    existing.innerHTML = '<span>🧑‍💼 BA Staff Links</span><span class="krito-ba-mgr-cnt-v1641">' + dir.list.length + '</span>';
+    existing.title = 'Create / Copy Unit-Wise BA Staff Daily Sale Links (' + getActiveBrand41C() + ' — ' + agg.grand.count + ' Entries in Current Period)';
+    if (existing.previousElementSibling !== anchor) {
+      anchor.insertAdjacentElement('afterend', existing);
+    }
+  }
+
+  // =========================================================================
+  // 2. INJECT "BA Qty" & "BA Value" RIGHT AFTER "Party / Store Name"
+  // =========================================================================
+  function removeInjectedBaColsFromTable41C(table) {
+    if (!table) return;
+    var oldThs = table.querySelectorAll('th.krito-ba-th-v1641');
+    for (var i = 0; i < oldThs.length; i++) oldThs[i].remove();
+    var oldTds = table.querySelectorAll('td.krito-ba-td-v1641');
+    for (var j = 0; j < oldTds.length; j++) oldTds[j].remove();
+  }
+
+  function injectBaColumnsInIndividualStoreTable41C() {
+    var tb = document.getElementById('liveStoreTbody');
+    var table = tb ? tb.closest('table') : null;
+    if (!table) return;
+
+    if (!isTertiaryViewActive41C()) {
+      removeInjectedBaColsFromTable41C(table);
+      return;
+    }
+
+    var theadRow = table.querySelector('thead tr');
+    if (!theadRow) return;
+
+    removeInjectedBaColsFromTable41C(table);
+
+    var ths = Array.from(theadRow.children);
+    var partyColIdx = -1;
+    for (var i = 0; i < ths.length; i++) {
+      var t = (ths[i].getAttribute('data-orig-title-v1624') || ths[i].textContent || '').replace(/❄️|Frozen|Freeze/g, '').trim().toUpperCase();
+      if (t.indexOf('PARTY / STORE') !== -1) { partyColIdx = i; break; }
+    }
+    if (partyColIdx < 0) return;
+
+    var partyTh = ths[partyColIdx];
+
+    var thBaVal = document.createElement('th');
+    thBaVal.className = 'num krito-ba-th-v1641';
+    thBaVal.setAttribute('data-orig-title-v1624', 'BA Value');
+    thBaVal.setAttribute('data-orig-title-v1626', 'BA Val');
+    thBaVal.textContent = 'BA Value';
+
+    var thBaQty = document.createElement('th');
+    thBaQty.className = 'num krito-ba-th-v1641';
+    thBaQty.setAttribute('data-orig-title-v1624', 'BA Qty');
+    thBaQty.setAttribute('data-orig-title-v1626', 'BA Qty');
+    thBaQty.textContent = 'BA Qty';
+
+    partyTh.insertAdjacentElement('afterend', thBaVal);
+    partyTh.insertAdjacentElement('afterend', thBaQty);
+
+    var agg = getBaAggregationForActivePeriod41C();
+    var rows = Array.from(tb.children);
+    var lastParty = '';
+
+    for (var r = 0; r < rows.length; r++) {
+      var tr = rows[r];
+      if (!tr || tr.tagName !== 'TR') continue;
+      if (tr.classList.contains('expand-drawer-row') || tr.classList.contains('krito-inline-attr-drawer-v1634') || tr.classList.contains('krito-gfilt-unit-row-v1637') || tr.classList.contains('krito-sub-unit-drawer-v1633')) continue;
+      if (tr.children.length <= partyColIdx) continue;
+
+      var isSub = tr.classList.contains('krito-type-subrow-v1631');
+      var isTot = tr.classList.contains('total-row') || tr.classList.contains('is-total-sub');
+      var anchorTd = tr.children[partyColIdx];
+
+      var tdQ = document.createElement('td');
+      tdQ.className = 'num krito-ba-td-v1641';
+      var tdV = document.createElement('td');
+      tdV.className = 'num krito-ba-td-v1641';
+
+      if (isTot) {
+        tdQ.innerHTML = isSub ? '-' : ('<b>' + fmtQ41C(agg.grand.qty) + '</b>');
+        tdV.innerHTML = isSub ? '-' : ('<b>' + fmtI41C(agg.grand.val) + '</b>');
+      } else if (isSub) {
+        tdQ.innerHTML = '-';
+        tdV.innerHTML = '-';
+      } else {
+        var bEl = anchorTd.querySelector('b');
+        lastParty = String(bEl ? bEl.textContent : anchorTd.textContent || '').trim();
+        var pUp = normKey41C(lastParty);
+        var rec = agg.byParty[pUp];
+        if (rec && (rec.qty > 0 || rec.val > 0 || rec.rows.length > 0)) {
+          tdQ.innerHTML = '<button type="button" class="krito-ba-pill-v1641" data-open-ba-dates-v1641="PARTY|' + esc41C(lastParty) + '|" title="Click to view Date-Wise BA Entries (' + rec.days.size + ' Days)">' + fmtQ41C(rec.qty) + '</button>';
+          tdV.innerHTML = '<span class="krito-ba-val-v1641" data-open-ba-dates-v1641="PARTY|' + esc41C(lastParty) + '|" title="Click to view Date-Wise BA Entries">' + fmtI41C(rec.val) + '</span>';
+        } else {
+          tdQ.innerHTML = '<span style="color:#94a3b8;font-weight:600;">0</span>';
+          tdV.innerHTML = '<span style="color:#94a3b8;font-weight:600;">₹0</span>';
+        }
+      }
+
+      anchorTd.insertAdjacentElement('afterend', tdV);
+      anchorTd.insertAdjacentElement('afterend', tdQ);
+    }
+
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+    setTimeout(function() { formatBaTotalCellInTfoot41C(table, partyColIdx + 1, partyColIdx + 2); }, 60);
+    setTimeout(function() { formatBaTotalCellInTfoot41C(table, partyColIdx + 1, partyColIdx + 2); }, 180);
+  }
+
+  function formatBaTotalCellInTfoot41C(table, qIdx, vIdx) {
+    if (!table) return;
+    var tfoot = table.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    if (!tfoot) return;
+    var firstTotTr = tfoot.children[0];
+    if (!firstTotTr) return;
+    if (firstTotTr.children[qIdx]) {
+      firstTotTr.children[qIdx].style.color = '#065f46';
+    }
+    var vCell = firstTotTr.children[vIdx];
+    if (vCell) {
+      var raw = String(vCell.textContent || '').trim();
+      var num = parseFloat(raw.replace(/[₹,\s]/g, ''));
+      if (!isNaN(num)) {
+        vCell.innerHTML = '<span style="color:#047857;">' + fmtI41C(num) + '</span>';
+      }
+    }
+    if (typeof window.syncExcelFreezeAllTablesV1640 === 'function') {
+      window.syncExcelFreezeAllTablesV1640();
+    }
+  }
+
+  // =========================================================================
+  // 3. INJECT "BA Qty" & "BA Value" IN UNIT/LOCATION & DATE WISE POPUPS
+  // =========================================================================
+  function enhanceUnitFsModalWithBaCols41C() {
+    if (!isTertiaryViewActive41C()) return;
+    var root = document.getElementById('kritoUnitFsModalRootV1634');
+    if (!root || !root.innerHTML) return;
+    var tbl = root.querySelector('table');
+    if (!tbl || tbl.querySelector('th.krito-ba-th-v1641')) return;
+
+    var theadRow = tbl.querySelector('thead tr');
+    var tbody = tbl.querySelector('tbody');
+    if (!theadRow || !tbody) return;
+
+    var ths = Array.from(theadRow.children);
+    var unitColIdx = -1;
+    for (var i = 0; i < ths.length; i++) {
+      var u = (ths[i].textContent || '').trim().toUpperCase();
+      if (u.indexOf('UNIT / LOCATION') !== -1 || u.indexOf('ACTIVE STORE') !== -1) { unitColIdx = i; break; }
+    }
+    if (unitColIdx < 0) return;
+
+    var agg = getBaAggregationForActivePeriod41C();
+    var headTitle = (root.querySelector('.fs-modal-head') ? root.querySelector('.fs-modal-head').textContent : '') || '';
+    var partyFromTitle = headTitle.split('—')[0].replace(/🏢|📍/g, '').trim();
+
+    var thVal = document.createElement('th');
+    thVal.className = 'num krito-ba-th-v1641';
+    thVal.setAttribute('data-orig-title-v1626', 'BA Val');
+    thVal.textContent = 'BA Value';
+
+    var thQty = document.createElement('th');
+    thQty.className = 'num krito-ba-th-v1641';
+    thQty.setAttribute('data-orig-title-v1626', 'BA Qty');
+    thQty.textContent = 'BA Qty';
+
+    ths[unitColIdx].insertAdjacentElement('afterend', thVal);
+    ths[unitColIdx].insertAdjacentElement('afterend', thQty);
+
+    var rows = Array.from(tbody.children);
+    var sumQ = 0, sumV = 0;
+    for (var r = 0; r < rows.length; r++) {
+      var tr = rows[r];
+      if (!tr || tr.tagName !== 'TR' || tr.children.length <= unitColIdx) continue;
+      if (tr.classList.contains('krito-inline-attr-drawer-v1634')) continue;
+      var isTot = tr.classList.contains('total-row');
+      var uCell = tr.children[unitColIdx];
+      var tdQ = document.createElement('td'); tdQ.className = 'num krito-ba-td-v1641';
+      var tdV = document.createElement('td'); tdV.className = 'num krito-ba-td-v1641';
+
+      if (isTot) {
+        tdQ.innerHTML = '<b>' + fmtQ41C(sumQ) + '</b>';
+        tdV.innerHTML = '<b>' + fmtI41C(sumV) + '</b>';
+      } else {
+        var bEl = uCell.querySelector('b');
+        var uName = String(bEl ? bEl.textContent : uCell.textContent || '').trim();
+        var rec = agg.byUnit[normKey41C(uName)];
+        if (rec && (rec.qty > 0 || rec.val > 0)) {
+          sumQ += rec.qty; sumV += rec.val;
+          tdQ.innerHTML = '<button type="button" class="krito-ba-pill-v1641" data-open-ba-dates-v1641="UNIT|' + esc41C(partyFromTitle) + '|' + esc41C(uName) + '">' + fmtQ41C(rec.qty) + '</button>';
+          tdV.innerHTML = '<span class="krito-ba-val-v1641" data-open-ba-dates-v1641="UNIT|' + esc41C(partyFromTitle) + '|' + esc41C(uName) + '">' + fmtI41C(rec.val) + '</span>';
+        } else {
+          tdQ.innerHTML = '<span style="color:#94a3b8;font-weight:600;">0</span>';
+          tdV.innerHTML = '<span style="color:#94a3b8;font-weight:600;">₹0</span>';
+        }
+      }
+      uCell.insertAdjacentElement('afterend', tdV);
+      uCell.insertAdjacentElement('afterend', tdQ);
+    }
+
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+    setTimeout(function() { formatBaTotalCellInTfoot41C(tbl, unitColIdx + 1, unitColIdx + 2); }, 80);
+  }
+
+  function parseDisplayDateToIso41C(lbl) {
+    var mMap = { JAN:'01', FEB:'02', MAR:'03', APR:'04', MAY:'05', JUN:'06', JUL:'07', AUG:'08', SEP:'09', OCT:'10', NOV:'11', DEC:'12' };
+    var s = String(lbl || '').trim().toUpperCase();
+    var m = s.match(/^(\d{1,2})\s+([A-Z]{3})\s+(\d{4})$/);
+    if (m && mMap[m[2]]) return m[3] + '-' + mMap[m[2]] + '-' + m[1].padStart(2, '0');
+    var m2 = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m2) return s;
+    return '';
+  }
+
+  function enhanceDateWiseDrillModalWithBaCols41C() {
+    var root = document.getElementById('kritoDateWiseDrillModalRootV1637');
+    if (!root || !root.innerHTML) return;
+    var headTxt = (root.querySelector('.fs-modal-head') ? root.querySelector('.fs-modal-head').textContent : '') || '';
+    if (headTxt.toUpperCase().indexOf('TERTIARY') === -1) return;
+
+    var tbl = root.querySelector('table:not(.krito-dw-unit-tbl-v1638)');
+    if (!tbl || tbl.querySelector('th.krito-ba-th-v1641')) return;
+    var theadRow = tbl.querySelector('thead tr');
+    var tbody = tbl.querySelector('tbody');
+    if (!theadRow || !tbody || theadRow.children.length < 3) return;
+
+    var dateColIdx = 1;
+    var agg = getBaAggregationForActivePeriod41C();
+
+    var titleEl = root.querySelector('.fs-modal-head span');
+    var rawTitle = titleEl ? String(titleEl.textContent || '') : '';
+    var entityPart = rawTitle.replace(/^.*?—\s*/, '').trim();
+    var isUnitScope = /\(.+\)$/.test(entityPart) && !entityPart.toUpperCase().endsWith('(ARROW)') && !entityPart.toUpperCase().endsWith('(FM)');
+    var entityUp = normKey41C(isUnitScope ? entityPart.replace(new RegExp('\\s*\\([^)]+\\)\\s*$'), '') : entityPart);
+
+    var thVal = document.createElement('th');
+    thVal.className = 'num krito-ba-th-v1641';
+    thVal.setAttribute('data-orig-title-v1626', 'BA Val');
+    thVal.textContent = 'BA Value';
+
+    var thQty = document.createElement('th');
+    thQty.className = 'num krito-ba-th-v1641';
+    thQty.setAttribute('data-orig-title-v1626', 'BA Qty');
+    thQty.textContent = 'BA Qty';
+
+    theadRow.children[dateColIdx].insertAdjacentElement('afterend', thVal);
+    theadRow.children[dateColIdx].insertAdjacentElement('afterend', thQty);
+
+    var rows = Array.from(tbody.children);
+    var sumQ = 0, sumV = 0;
+    for (var r = 0; r < rows.length; r++) {
+      var tr = rows[r];
+      if (!tr || tr.tagName !== 'TR' || tr.classList.contains('krito-dw-unit-subrow-v1638')) continue;
+      if (tr.children.length <= dateColIdx) continue;
+      var isTot = tr.classList.contains('total-row');
+      var dCell = tr.children[dateColIdx];
+
+      var tdQ = document.createElement('td'); tdQ.className = 'num krito-ba-td-v1641';
+      var tdV = document.createElement('td'); tdV.className = 'num krito-ba-td-v1641';
+
+      if (isTot) {
+        tdQ.innerHTML = '<b>' + fmtQ41C(sumQ) + '</b>';
+        tdV.innerHTML = '<b>' + fmtI41C(sumV) + '</b>';
+      } else {
+        var iso = parseDisplayDateToIso41C(dCell.textContent);
+        var rec = (iso && (agg.byUnitDate[entityUp + '||' + iso] || agg.byPartyDate[entityUp + '||' + iso])) || null;
+        if (rec) {
+          sumQ += rec.qty; sumV += rec.val;
+          tdQ.innerHTML = '<b>' + fmtQ41C(rec.qty) + '</b>';
+          tdV.innerHTML = '<b>' + fmtI41C(rec.val) + '</b>';
+        } else {
+          tdQ.innerHTML = '<span style="color:#94a3b8;font-weight:600;">0</span>';
+          tdV.innerHTML = '<span style="color:#94a3b8;font-weight:600;">₹0</span>';
+        }
+      }
+      dCell.insertAdjacentElement('afterend', tdV);
+      dCell.insertAdjacentElement('afterend', tdQ);
+    }
+
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+    setTimeout(function() { formatBaTotalCellInTfoot41C(tbl, dateColIdx + 1, dateColIdx + 2); }, 80);
+  }
+
+  // =========================================================================
+  // 4. FULL-SCREEN BA STAFF UNIT LINKS MANAGER MODAL
+  // =========================================================================
+  window.closeBaLinksModalV1641 = function() {
+    LINKS_MODAL.open = false;
+    linksModalRoot.innerHTML = '';
+  };
+
+  function getAvailableBrands41C() {
+    var set = new Set();
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+      var src = (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets.TERTIARY) || LIVE_PAYLOAD.brands || {};
+      Object.keys(src).forEach(function(b) { set.add(b); });
+    }
+    if (set.size === 0) set.add(getActiveBrand41C());
+    return Array.from(set);
+  }
+
+  function renderBaLinksModal41C() {
+    if (!LINKS_MODAL.open) { linksModalRoot.innerHTML = ''; return; }
+    var store = getBaStore41C();
+    var br = LINKS_MODAL.brand || getActiveBrand41C();
+    var brands = getAvailableBrands41C();
+    var dir = getBrandTertiaryUnitsDirectory41C(br);
+    var agg = getBaAggregationForActivePeriod41C(br);
+    var activeFocus = (document.activeElement && document.activeElement.id === 'kritoBaLinksSearchV1641') ? (document.activeElement.selectionStart || 0) : -1;
+    var q = (LINKS_MODAL.search || '').trim().toLowerCase();
+
+    var filtered = dir.list.filter(function(item) {
+      if (!q) return true;
+      var uRec = agg.byUnit[normKey41C(item.unit)] || {};
+      return item.unit.toLowerCase().indexOf(q) !== -1
+        || item.party.toLowerCase().indexOf(q) !== -1
+        || item.manager.toLowerCase().indexOf(q) !== -1
+        || String(uRec.staffName || '').toLowerCase().indexOf(q) !== -1
+        || String(uRec.empCode || '').toLowerCase().indexOf(q) !== -1;
+    });
+
+    var brandBtns = brands.map(function(b) {
+      var on = (normKey41C(b) === normKey41C(br));
+      return '<button type="button" data-ba-link-brand="' + esc41C(b) + '" style="padding:5px 12px;border-radius:7px;border:1.5px solid ' + (on ? '#10b981' : '#475569') + ';background:' + (on ? '#10b981' : '#1e293b') + ';color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">' + esc41C(b) + '</button>';
+    }).join('');
+
+    var permAlert = store.permissionDenied
+      ? '<div style="background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;padding:9px 12px;border-radius:9px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<span>⚠️ Live BA Sync ke liye Firebase Console -> Firestore Database -> Rules mein <b>krito_ba_sales</b> rule 1 baar publish karein.</span>' +
+          '<button type="button" data-ba-copy-rule="1" style="background:#d97706;color:#fff;border:none;padding:6px 12px;border-radius:7px;font-size:11.5px;font-weight:800;cursor:pointer;">📋 Copy Firestore Rule</button>' +
+        '</div>'
+      : '';
+
+    var rowsHtml = filtered.map(function(item, idx) {
+      var uRec = agg.byUnit[normKey41C(item.unit)] || { qty: 0, val: 0, days: new Set(), staffName: '', empCode: '' };
+      var shareUrl = store.buildBaShareUrl(br, item.party, item.unit);
+      var waIntro = 'Hi' + (uRec.staffName ? (' ' + uRec.staffName) : '') + ', apna daily *' + br + '* (' + item.unit + ') sale yahan se update karein:\n' + shareUrl;
+      return '<tr>' +
+        '<td>' + (idx + 1) + '</td>' +
+        '<td><b>' + esc41C(item.unit) + '</b></td>' +
+        '<td>' + esc41C(item.party) + '</td>' +
+        '<td>' + esc41C(item.manager) + '</td>' +
+        '<td>' + (uRec.staffName ? ('<b>' + esc41C(uRec.staffName) + '</b>' + (uRec.empCode ? (' <span style="color:#64748b;font-size:10.5px;">(' + esc41C(uRec.empCode) + ')</span>') : '')) : '<span style="color:#94a3b8;">Not filled yet</span>') + '</td>' +
+        '<td class="num" style="font-weight:900;color:#065f46;">' + (uRec.qty > 0 ? '<button type="button" class="krito-ba-pill-v1641" data-open-ba-dates-v1641="UNIT|' + esc41C(item.party) + '|' + esc41C(item.unit) + '">' + fmtQ41C(uRec.qty) + '</button>' : '<span style="color:#94a3b8;">0</span>') + '</td>' +
+        '<td class="num" style="font-weight:900;color:#047857;">' + fmtI41C(uRec.val) + '</td>' +
+        '<td style="display:flex;gap:5px;align-items:center;">' +
+          '<button type="button" class="krito-ba-link-mini-v1641" data-ba-copy-url="' + esc41C(shareUrl) + '">📋 Copy Link</button>' +
+          '<a href="https://wa.me/?text=' + encodeURIComponent(waIntro) + '" target="_blank" rel="noopener" style="padding:3px 8px;border-radius:6px;background:#16a34a;color:#fff;text-decoration:none;font-size:10.5px;font-weight:800;">💬 WhatsApp</a>' +
+          '<a href="' + esc41C(shareUrl) + '" target="_blank" rel="noopener" style="padding:3px 8px;border-radius:6px;background:#0284c7;color:#fff;text-decoration:none;font-size:10.5px;font-weight:800;">🔗 Open</a>' +
+        '</td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;font-weight:700;">No Tertiary Units found for this Brand.</td></tr>';
+
+    linksModalRoot.innerHTML =
+      '<div class="fs-modal-backdrop" onclick="if(event.target===this) window.closeBaLinksModalV1641();">' +
+        '<div class="fs-modal-card">' +
+          '<div class="fs-modal-head">' +
+            '<div>' +
+              '<div style="font-size:18px;font-weight:900;color:#ffffff;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<span>🧑‍💼 BA Staff Unit-Wise Sale Links (' + filtered.length + ' Units)</span>' +
+                '<span style="background:#10b981;color:#fff;padding:2px 9px;border-radius:99px;font-size:11px;">TERTIARY ONLY</span>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;">' + brandBtns +
+                '<button type="button" data-ba-refresh-cloud="1" style="margin-left:8px;padding:5px 10px;border-radius:7px;border:1px solid #38bdf8;background:#0369a1;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">🔄 Refresh BA Data</button>' +
+                '<button type="button" data-ba-copy-rule="1" style="padding:5px 10px;border-radius:7px;border:1px solid #fbbf24;background:#92400e;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">🔑 Copy Firestore Rule</button>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;align-items:center;">' +
+              '<input type="text" id="kritoBaLinksSearchV1641" value="' + esc41C(LINKS_MODAL.search) + '" placeholder="🔍 Search Unit / Party / Staff..." style="padding:7px 12px;border-radius:8px;border:1px solid #6366f1;font-size:12.5px;width:230px;background:#fff;color:#0f172a;">' +
+              '<button type="button" onclick="window.closeBaLinksModalV1641()" style="background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:12.5px;font-weight:800;cursor:pointer;">✖ Close</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="fs-modal-body">' +
+            permAlert +
+            '<div class="krito-rep-kpis-v1631" style="margin-bottom:0;">' +
+              '<div class="krito-rep-kpi-box-v1631"><span class="klbl">BRAND / PERIOD</span><span class="kval">' + esc41C(br) + '</span><span class="ksub">' + esc41C(getActivePeriod41C() || 'All') + '</span></div>' +
+              '<div class="krito-rep-kpi-box-v1631"><span class="klbl">TOTAL UNITS</span><span class="kval" style="color:#38bdf8;">' + dir.list.length + '</span></div>' +
+              '<div class="krito-rep-kpi-box-v1631"><span class="klbl">PERIOD BA QTY</span><span class="kval" style="color:#34d399;">' + fmtQ41C(agg.grand.qty) + ' Pcs</span><span class="ksub">' + agg.grand.count + ' Daily Entries</span></div>' +
+              '<div class="krito-rep-kpi-box-v1631"><span class="klbl">PERIOD BA VALUE</span><span class="kval" style="color:#fbbf24;">' + fmtI41C(agg.grand.val) + '</span></div>' +
+            '</div>' +
+            '<div class="table-scroll" style="flex:1;max-height:none;background:#fff;">' +
+              '<table><thead><tr><th>#</th><th>Unit / Location</th><th>Party Name</th><th>Manager</th><th>Staff / Emp Code</th><th class="num">BA Qty</th><th class="num">BA Value</th><th>Staff Link Actions</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    if (activeFocus >= 0) {
+      var sEl = document.getElementById('kritoBaLinksSearchV1641');
+      if (sEl) { sEl.focus(); try { sEl.setSelectionRange(activeFocus, activeFocus); } catch (e) {} }
+    }
+  }
+
+  // =========================================================================
+  // 5. DATE-WISE BA SALE BREAKDOWN MODAL
+  // =========================================================================
+  window.closeBaDateModalV1641 = function() {
+    BA_DATE_MODAL.open = false;
+    dateModalRoot.innerHTML = '';
+  };
+
+  function renderBaDateModal41C() {
+    if (!BA_DATE_MODAL.open) { dateModalRoot.innerHTML = ''; return; }
+    var m = BA_DATE_MODAL;
+    var agg = getBaAggregationForActivePeriod41C();
+    var rec = (m.scope === 'UNIT' && m.unit)
+      ? agg.byUnit[normKey41C(m.unit)]
+      : agg.byParty[normKey41C(m.party)];
+    var rows = (rec && Array.isArray(rec.rows))
+      ? rec.rows.slice().sort(function(a, b) { return String(b.dateIso || '').localeCompare(String(a.dateIso || '')); })
+      : [];
+
+    var totQ = 0, totV = 0;
+    var bodyHtml = rows.map(function(e, idx) {
+      var q = Math.round(Number(e.dayQty) || 0), v = Math.round(Number(e.daySale) || 0);
+      totQ += q; totV += v;
+      return '<tr>' +
+        '<td>' + (idx + 1) + '</td>' +
+        '<td><b>' + esc41C(e.dateIso || '-') + '</b></td>' +
+        '<td><b>' + esc41C(e.unitDisplay || e.unit || '-') + '</b></td>' +
+        '<td>' + esc41C(e.staffName || '-') + '</td>' +
+        '<td>' + esc41C(e.empCode || '-') + '</td>' +
+        '<td class="num"><b>' + fmtQ41C(q) + '</b></td>' +
+        '<td class="num" style="color:#047857;font-weight:900;">' + fmtI41C(v) + '</td>' +
+        '<td class="num">' + esc41C(e.soh || '-') + '</td>' +
+        '<td class="num">' + esc41C(e.monthTarget || '-') + '</td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="9" style="text-align:center;padding:24px;color:#64748b;font-weight:700;">Is period mein abhi koi BA daily sale entry nahi bhari gayi hai.</td></tr>';
+
+    if (rows.length > 0) {
+      bodyHtml += '<tr class="total-row"><td></td><td>TOTAL (' + rows.length + ' Entries)</td><td>-</td><td>-</td><td>-</td><td class="num">' + fmtQ41C(totQ) + '</td><td class="num" style="color:#047857;">' + fmtI41C(totV) + '</td><td>-</td><td>-</td></tr>';
+    }
+
+    var title = (m.scope === 'UNIT' && m.unit) ? (m.unit + ' (' + m.party + ')') : m.party;
+
+    dateModalRoot.innerHTML =
+      '<div class="fs-modal-backdrop" onclick="if(event.target===this) window.closeBaDateModalV1641();">' +
+        '<div class="fs-modal-card">' +
+          '<div class="fs-modal-head">' +
+            '<div>' +
+              '<div style="font-size:18px;font-weight:900;color:#ffffff;">📅 Date-Wise BA Sale Entries — ' + esc41C(title) + '</div>' +
+              '<div style="font-size:12px;color:#cbd5e1;margin-top:3px;">Brand: <b style="color:#fff;">' + esc41C(getActiveBrand41C()) + '</b> | Period: <b style="color:#6ee7b7;">' + esc41C(getActivePeriod41C() || 'All') + '</b></div>' +
+            '</div>' +
+            '<button type="button" onclick="window.closeBaDateModalV1641()" style="background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:12.5px;font-weight:800;cursor:pointer;">✖ Close</button>' +
+          '</div>' +
+          '<div class="fs-modal-body">' +
+            '<div class="krito-rep-kpis-v1631" style="margin-bottom:0;">' +
+              '<div class="krito-rep-kpi-box-v1631"><span class="klbl">TOTAL BA ENTRIES</span><span class="kval">' + rows.length + '</span></div>' +
+              '<div class="krito-rep-kpi-box-v1631"><span class="klbl">TOTAL BA QTY</span><span class="kval" style="color:#34d399;">' + fmtQ41C(totQ) + ' Pcs</span></div>' +
+              '<div class="krito-rep-kpi-box-v1631"><span class="klbl">TOTAL BA VALUE</span><span class="kval" style="color:#fbbf24;">' + fmtI41C(totV) + '</span></div>' +
+            '</div>' +
+            '<div class="table-scroll" style="flex:1;max-height:none;background:#fff;">' +
+              '<table><thead><tr><th>#</th><th>Date</th><th>Unit / Location</th><th>Staff Name</th><th>Emp Code</th><th class="num">BA Qty</th><th class="num">BA Value</th><th class="num">SOH</th><th class="num">Month Target</th></tr></thead><tbody>' + bodyHtml + '</tbody></table>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // =========================================================================
+  // 6. GLOBAL EVENTS, OBSERVERS & ORCHESTRATOR
+  // =========================================================================
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var openDatesBtn = t.closest('[data-open-ba-dates-v1641]');
+    if (openDatesBtn) {
+      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+      var pts = (openDatesBtn.getAttribute('data-open-ba-dates-v1641') || '').split('|');
+      BA_DATE_MODAL = { open: true, scope: pts[0] || 'PARTY', party: pts[1] || '', unit: pts[2] || '' };
+      renderBaDateModal41C();
+      return;
+    }
+
+    var brBtn = t.closest('[data-ba-link-brand]');
+    if (brBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      LINKS_MODAL.brand = brBtn.getAttribute('data-ba-link-brand') || getActiveBrand41C();
+      renderBaLinksModal41C();
+      return;
+    }
+
+    var cpUrlBtn = t.closest('[data-ba-copy-url]');
+    if (cpUrlBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var url = cpUrlBtn.getAttribute('data-ba-copy-url') || '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url);
+        var orig = cpUrlBtn.textContent;
+        cpUrlBtn.textContent = '✅ Copied!';
+        setTimeout(function() { cpUrlBtn.textContent = orig; }, 1600);
+      } else {
+        prompt('Copy Unit BA Link:', url);
+      }
+      return;
+    }
+
+    if (t.closest('[data-ba-copy-rule]')) {
+      ev.preventDefault(); ev.stopPropagation();
+      getBaStore41C().copyFirestoreRule();
+      return;
+    }
+
+    if (t.closest('[data-ba-refresh-cloud]')) {
+      ev.preventDefault(); ev.stopPropagation();
+      getBaStore41C().fetchAll(true).then(function() {
+        renderBaLinksModal41C();
+        runAllV1641C();
+      });
+      return;
+    }
+  }, true);
+
+  window.addEventListener('input', function(ev) {
+    if (ev.target && ev.target.id === 'kritoBaLinksSearchV1641') {
+      LINKS_MODAL.search = ev.target.value || '';
+      renderBaLinksModal41C();
+    }
+  });
+
+  window.addEventListener('keydown', function(ev) {
+    if (ev.key !== 'Escape') return;
+    if (BA_DATE_MODAL.open) { ev.stopPropagation(); window.closeBaDateModalV1641(); return; }
+    if (LINKS_MODAL.open) { ev.stopPropagation(); window.closeBaLinksModalV1641(); }
+  }, true);
+
+  if (typeof MutationObserver === 'function') {
+    var mObs = new MutationObserver(function() {
+      enhanceUnitFsModalWithBaCols41C();
+      enhanceDateWiseDrillModalWithBaCols41C();
+    });
+    ['kritoUnitFsModalRootV1634', 'kritoDateWiseDrillModalRootV1637'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) mObs.observe(el, { childList: true });
+    });
+  }
+
+  function runAllV1641C() {
+    mountBaLinksButton41C();
+    injectBaColumnsInIndividualStoreTable41C();
+    enhanceUnitFsModalWithBaCols41C();
+    enhanceDateWiseDrillModalWithBaCols41C();
+  }
+  window.runAllV1641C = runAllV1641C;
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyAllMultiTypeTablesV1631', 'runAllV1641A'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1641C) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        runAllV1641C();
+        return res;
+      };
+      window[fn]._v1641C = true;
+    }
+  });
+
+  getBaStore41C().fetchAll(true).then(function() {
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) runAllV1641C();
+  });
+  setInterval(function() {
+    if (document.hidden) return;
+    getBaStore41C().fetchAll(true).then(function() {
+      if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) runAllV1641C();
+    });
+  }, 45000);
+
+})();
+</script>
 </body>
 </html>
