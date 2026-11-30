@@ -27215,5 +27215,1132 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🎯 SURGICAL LIVE LINK ADDON ONLY: HEADER ➔ MAIN QTY/VALUE POWER BUTTON (v16.55)
+     - NO need to delete old code — paste right after v16.54 & before </body> in live.html
+     - 0% change to index.html or any unrequested feature
+     - Adds "⚡ Header ➔ Main Qty/Val" power button in top bar
+     - Opens Header Picker Popup (Default: Master_GROUP NAME5, Without Promo pre-ticked)
+     - Converts Main QTY, VALUE, MRP, DIS %, LY QTY, LY VALUE & ALL Growth % across
+       Hero KPIs, 4-Row LY Strip, Manager-Wise Summary & Individual Store Tables
+     ============================================================================ -->
+<script>
+(function installHeaderToMainQtyValuePowerButtonV1655() {
+
+  if (window._kritoV1655LiveInstalled) return;
+  window._kritoV1655LiveInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  // =========================================================================
+  // 1. CSS: POWER BUTTON, ACTIVE BANNER, HEADER PICKER MODAL & HERO CONVERSION
+  // =========================================================================
+  var css = [
+    '.khm55-btn-wrap{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin:0 4px;}',
+    '.khm55-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;border:1.5px solid #a855f7;background:#ffffff;color:#4c1d95;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;height:34px;box-sizing:border-box;transition:0.15s;}',
+    '.khm55-btn:hover{background:#f5f3ff;border-color:#7c3aed;}',
+    '.khm55-btn.is-active{background:linear-gradient(135deg,#7c3aed,#db2777);color:#ffffff;border-color:#f0abfc;box-shadow:0 2px 12px rgba(124,58,237,0.42);}',
+    '.khm55-clr-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:34px;border-radius:8px;border:1.5px solid #fca5a5;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:900;cursor:pointer;}',
+    '.khm55-clr-btn:hover{background:#ef4444;color:#ffffff;}',
+
+    '#kritoHdrMainActiveStripV1655{grid-column:1 / -1;background:linear-gradient(90deg,rgba(124,58,237,0.34),rgba(219,39,119,0.26));border:1.5px solid #c084fc;border-radius:10px;padding:8px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#ffffff;font-size:12px;font-weight:800;}',
+    '.khm55-strip-btns{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;}',
+    '.khm55-strip-btn{padding:4px 10px;border-radius:6px;border:none;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;}',
+
+    '.khm55-hero-top{display:flex;flex-direction:column;gap:4px;}',
+    '.khm55-hero-lbl{font-size:10.5px;font-weight:800;color:#c4b5fd;text-transform:uppercase;letter-spacing:0.3px;}',
+    '.khm55-hero-val{font-size:22px;font-weight:900;line-height:1.15;color:#ffffff;}',
+    '.khm55-hero-val.is-net{color:#38bdf8;}',
+    '.khm55-hero-val.is-mrp{color:#fbbf24;}',
+    '.khm55-hero-val.is-disc{color:#fb7185;}',
+    '.khm55-hero-lyrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:#cbd5e1;margin-top:2px;}',
+    '.khm55-hero-orig{font-size:10px;font-weight:700;color:#94a3b8;margin-top:1px;}',
+    '.khm55-pct{display:inline-block;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:900;}',
+    '.khm55-pct.is-up{background:rgba(22,163,74,0.25);color:#4ade80;border:1px solid rgba(74,222,128,0.4);}',
+    '.khm55-pct.is-dn{background:rgba(220,38,38,0.25);color:#fca5a5;border:1px solid rgba(252,165,165,0.4);}',
+    '.khm55-pct.is-new{background:rgba(14,165,233,0.25);color:#7dd3fc;border:1px solid rgba(125,211,252,0.4);}',
+
+    '#kritoHdrMainModalRootV1655 .khm55-backdrop{position:fixed;inset:0;background:rgba(15,23,42,0.76);backdrop-filter:blur(3px);z-index:100080;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}',
+    '.khm55-modal{background:#ffffff;width:640px;max-width:97vw;max-height:92vh;border-radius:16px;border:2px solid #7c3aed;box-shadow:0 24px 60px rgba(15,23,42,0.48);display:flex;flex-direction:column;overflow:hidden;color:#0f172a;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}',
+    '.khm55-mhead{background:linear-gradient(135deg,#3b0764,#6d28d9);color:#ffffff;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;}',
+    '.khm55-mbody{padding:14px 16px;overflow-y:auto;flex:1;}',
+    '.khm55-mfield{margin-bottom:12px;}',
+    '.khm55-mfield label{display:block;font-size:11.5px;font-weight:900;color:#334155;margin-bottom:5px;text-transform:uppercase;}',
+    '.khm55-msel{width:100%;padding:9px 11px;border-radius:9px;border:2px solid #7c3aed;background:#f5f3ff;color:#1e1b4b;font-size:13px;font-weight:800;cursor:pointer;outline:none;box-sizing:border-box;}',
+    '.khm55-qbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;}',
+    '.khm55-qbtn{padding:4px 9px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:11px;font-weight:800;cursor:pointer;}',
+    '.khm55-qbtn:hover{background:#ede9fe;border-color:#7c3aed;color:#4c1d95;}',
+    '.khm55-qbtn.is-prim{background:#7c3aed;border-color:#6d28d9;color:#ffffff;}',
+    '.khm55-search{width:100%;padding:7px 10px;border-radius:8px;border:1.5px solid #cbd5e1;font-size:12px;font-weight:700;margin-bottom:8px;box-sizing:border-box;outline:none;}',
+    '.khm55-search:focus{border-color:#7c3aed;}',
+    '.khm55-chiplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;max-height:260px;overflow-y:auto;padding:8px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:10px;}',
+    '.khm55-chip{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:8px;border:1.5px solid #cbd5e1;background:#ffffff;cursor:pointer;font-size:11.5px;font-weight:800;color:#0f172a;user-select:none;}',
+    '.khm55-chip.is-on{background:#f5f3ff;border-color:#7c3aed;color:#4c1d95;}',
+    '.khm55-chip input{width:14px;height:14px;margin:0;cursor:pointer;accent-color:#7c3aed;}',
+    '.khm55-chip-meta{font-size:10px;font-weight:800;color:#64748b;white-space:nowrap;}',
+    '.khm55-preview{margin-top:12px;background:#0f172a;color:#ffffff;border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11px;}',
+    '.khm55-preview .pl{font-size:9.5px;color:#94a3b8;font-weight:800;text-transform:uppercase;}',
+    '.khm55-preview .pv{font-size:14px;font-weight:900;margin-top:2px;}',
+    '.khm55-mfoot{background:#f1f5f9;border-top:1.5px solid #cbd5e1;padding:11px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}',
+    '@media (max-width:600px){.khm55-preview{grid-template-columns:1fr 1fr;}}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1655Css';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var modalRoot = document.getElementById('kritoHdrMainModalRootV1655');
+  if (!modalRoot) {
+    modalRoot = document.createElement('div');
+    modalRoot.id = 'kritoHdrMainModalRootV1655';
+    document.body.appendChild(modalRoot);
+  }
+
+  var FY_MON_ORDER = ['APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'JAN', 'FEB', 'MAR'];
+  var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var NUM_MON = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  var SHORT_MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  var STATE = {
+    active: false,
+    headerName: '',
+    mode: 'WITHOUT_PROMO',
+    customVals: null,
+    modalOpen: false,
+    draftHeader: '',
+    draftMode: 'WITHOUT_PROMO',
+    draftVals: null,
+    draftSearch: ''
+  };
+  window._kritoHeaderToMainStateV1655 = STATE;
+
+  var isApplying55 = false;
+
+  // =========================================================================
+  // 2. HELPERS
+  // =========================================================================
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function esc55(s) {
+    if (typeof escHtml === 'function') return escHtml(s);
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function fmtQ55(v) {
+    if (typeof fmtNum === 'function') return fmtNum(Math.round(Number(v) || 0));
+    return Math.round(Number(v) || 0).toLocaleString('en-IN');
+  }
+  function fmtI55(v) {
+    if (typeof fmtINR === 'function') return fmtINR(Math.round(Number(v) || 0));
+    return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN');
+  }
+  function normValUp55(v) {
+    var s = String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, ' ');
+    if (s === '' || s === '(BLANK)' || s === 'BLANK' || s === '(ENTER ATTRIBUTES)' || s === 'ENTER ATTRIBUTES' || s === '⚠️ (ENTER ATTRIBUTES)') {
+      return '__BLANK_ATTR__';
+    }
+    return s;
+  }
+  function getCaseEntry55(obj, key) {
+    if (!obj || typeof obj !== 'object' || !key) return null;
+    if (key in obj) return obj[key];
+    var up = String(key).trim().toUpperCase();
+    var ks = Object.keys(obj);
+    for (var i = 0; i < ks.length; i++) {
+      if (String(ks[i]).trim().toUpperCase() === up) return obj[ks[i]];
+    }
+    return null;
+  }
+  function getActiveType55() {
+    return (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? ACTIVE_DATA_TYPE : 'TERTIARY';
+  }
+  function getActiveBrand55() {
+    return (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+  }
+  function getActivePeriod55() {
+    return (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? ACTIVE_MONTH : '';
+  }
+  function getLyPeriodKey55(pk) {
+    if (!pk) return '';
+    if (typeof getLastYearPeriodKey === 'function') return getLastYearPeriodKey(pk);
+    var m = String(pk).match(/^([A-Z]{3})-(\d{4})$/);
+    if (m) return m[1] + '-' + (parseInt(m[2], 10) - 1);
+    var fy = String(pk).match(/^FULL_FY::(\d{4})-(\d{2})$/);
+    if (fy) {
+      var sy = parseInt(fy[1], 10) - 1;
+      return 'FULL_FY::' + sy + '-' + pad2((sy + 1) % 100);
+    }
+    return '';
+  }
+  function monthToFy55(mKey) {
+    var m = String(mKey || '').match(/^([A-Z]{3})-(\d{4})$/);
+    if (!m) return '';
+    var y = parseInt(m[2], 10);
+    var sy = (m[1] === 'JAN' || m[1] === 'FEB' || m[1] === 'MAR') ? (y - 1) : y;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function shiftFy55(fyKey, delta) {
+    var m = String(fyKey || '').match(/^(\d{4})-(\d{2})$/);
+    if (!m) return '';
+    var sy = parseInt(m[1], 10) + delta;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function getMonthsForFy55(fyKey) {
+    var m = String(fyKey || '').match(/^(\d{4})-(\d{2})$/);
+    if (!m) return [];
+    var sy = parseInt(m[1], 10);
+    return FY_MON_ORDER.map(function(mon) {
+      var yr = (mon === 'JAN' || mon === 'FEB' || mon === 'MAR') ? (sy + 1) : sy;
+      return mon + '-' + yr;
+    });
+  }
+  function getBrandDataset55() {
+    try {
+      if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return null;
+      var tk = getActiveType55(), br = getActiveBrand55();
+      if (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[tk] && LIVE_PAYLOAD.datasets[tk][br]) return LIVE_PAYLOAD.datasets[tk][br];
+      if (tk === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br]) return LIVE_PAYLOAD.brands[br];
+    } catch (e) {}
+    return null;
+  }
+  function getPeriodObj55(pk) {
+    var ds = getBrandDataset55();
+    return (ds && pk && ds[pk]) ? ds[pk] : null;
+  }
+  function isCompareLyOn55() {
+    try { if (typeof COMPARE_LY !== 'undefined') return !!COMPARE_LY; } catch (e) {}
+    var chks = document.querySelectorAll('input[type="checkbox"]');
+    for (var i = 0; i < chks.length; i++) {
+      var lbl = chks[i].closest('label') || chks[i].parentElement;
+      if (lbl && (lbl.textContent || '').toUpperCase().indexOf('COMPARE LY') !== -1) return !!chks[i].checked;
+    }
+    return true;
+  }
+  function getActiveClusterAndPartyFilter55() {
+    var clusterUp = '', partyLow = '';
+    try {
+      var gf = window._kritoGlobalFilterV1637;
+      if (gf) {
+        if (gf.cluster) clusterUp = String(gf.cluster).trim().toUpperCase();
+        if (gf.party) partyLow = String(gf.party).trim().toLowerCase();
+      }
+    } catch (e) {}
+    if (!clusterUp) {
+      var sels = document.querySelectorAll('select');
+      for (var i = 0; i < sels.length; i++) {
+        var o0 = sels[i].options && sels[i].options[0] ? (sels[i].options[0].textContent || '') : '';
+        if (o0.toUpperCase().indexOf('ALL CLUSTERS') !== -1) {
+          var v = String(sels[i].value || '').trim().toUpperCase();
+          if (v && v !== 'ALL') clusterUp = v;
+          break;
+        }
+      }
+    }
+    if (!partyLow) {
+      var inps = document.querySelectorAll('input[type="text"], input[type="search"]');
+      for (var j = 0; j < inps.length; j++) {
+        var ph = (inps[j].getAttribute('placeholder') || '').toUpperCase();
+        if (ph.indexOf('SEARCH PARTY') !== -1 && inps[j].value) {
+          partyLow = String(inps[j].value).trim().toLowerCase();
+          break;
+        }
+      }
+    }
+    return { clusterUp: clusterUp, partyLow: partyLow };
+  }
+
+  function getAvailableHeaders55() {
+    var set = new Set();
+    var ds = getBrandDataset55();
+    if (ds) {
+      Object.keys(ds).forEach(function(pk) {
+        var p = ds[pk];
+        if (p && p.attributes) Object.keys(p.attributes).forEach(function(h) { if (h) set.add(h); });
+      });
+    }
+    var arr = Array.from(set).sort();
+    var g5 = arr.find(function(h) {
+      var u = h.toUpperCase();
+      return u === 'MASTER_GROUP NAME5' || u.indexOf('GROUP NAME5') !== -1 || u === 'MASTER_GROUP5' || u === 'GROUP5';
+    });
+    if (g5) arr = [g5].concat(arr.filter(function(h) { return h !== g5; }));
+    return arr;
+  }
+
+  function getDefaultWithoutPromoSet55(headerName) {
+    if (typeof window.getStrictAllowedHeaderSetV1641 === 'function') {
+      var s = window.getStrictAllowedHeaderSetV1641(headerName);
+      if (s instanceof Set && s.size > 0) return new Set(s);
+    }
+    try {
+      if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.allowedHeaderValues) {
+        var arr = getCaseEntry55(ACTIVE_LINK.allowedHeaderValues, headerName);
+        if (Array.isArray(arr) && arr.length > 0) {
+          var out = new Set();
+          arr.forEach(function(v) { out.add(normValUp55(v)); });
+          return out;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function getAllSubValuesForHeader55(headerName) {
+    var curObj = getPeriodObj55(getActivePeriod55());
+    var lyObj  = getPeriodObj55(getLyPeriodKey55(getActivePeriod55()));
+    var map = {};
+
+    function ingest(pObj, isLy) {
+      if (!pObj || !pObj.attributes) return;
+      var aObj = getCaseEntry55(pObj.attributes, headerName);
+      if (!aObj) return;
+      var vals = Array.isArray(aObj.values) ? aObj.values : Object.keys(aObj.totals || {});
+      vals.forEach(function(v) {
+        var nk = normValUp55(v);
+        if (!map[nk]) map[nk] = { norm: nk, raw: v, curQ: 0, curNet: 0, lyQ: 0, lyNet: 0 };
+        var tm = aObj.totalsMetrics ? aObj.totalsMetrics[v] : null;
+        var q = tm ? (Number(tm[0]) || 0) : (Number(aObj.totals && aObj.totals[v]) || 0);
+        var n = tm ? (Number(tm[1]) || 0) : 0;
+        if (isLy) { map[nk].lyQ += q; map[nk].lyNet += n; }
+        else { map[nk].curQ += q; map[nk].curNet += n; }
+      });
+    }
+    ingest(curObj, false);
+    ingest(lyObj, true);
+
+    return Object.values(map).sort(function(a, b) {
+      return (b.curQ - a.curQ) || (b.lyQ - a.lyQ) || a.raw.localeCompare(b.raw);
+    });
+  }
+
+  function isSubValSelected55(rawVal, mode, customSet, defaultSet) {
+    var nk = normValUp55(rawVal);
+    if (mode === 'CUSTOM' && customSet instanceof Set) {
+      return customSet.has(nk);
+    }
+    if (defaultSet instanceof Set) {
+      return defaultSet.has(nk);
+    }
+    return String(rawVal || '').trim().toUpperCase().indexOf('PROMO') === -1;
+  }
+
+  // =========================================================================
+  // 3. EXACT HEADER AGGREGATOR (GRAND TOTAL + PER-MANAGER + PER-STORE)
+  // =========================================================================
+  function computePeriodHeaderBreakdown55(pObj, headerName, mode, customSet, flt) {
+    var out = {
+      qty: 0, net: 0, mrp: 0, disc: 0, hasData: false,
+      origQty: 0, origNet: 0, origMrp: 0, origDisc: 0,
+      byMgr: {},
+      byStore: {}
+    };
+    if (!pObj) return out;
+
+    var hasFilter = !!(flt && (flt.clusterUp || flt.partyLow));
+    if (pObj.grandTotal && !hasFilter) {
+      out.origQty  = Number(pObj.grandTotal.qty) || 0;
+      out.origNet  = Number(pObj.grandTotal.net) || 0;
+      out.origMrp  = Number(pObj.grandTotal.mrp) || 0;
+      out.origDisc = Number(pObj.grandTotal.disc) || 0;
+    }
+
+    var aObj = (pObj.attributes && headerName) ? getCaseEntry55(pObj.attributes, headerName) : null;
+    var defaultSet = (mode === 'WITHOUT_PROMO') ? getDefaultWithoutPromoSet55(headerName) : null;
+    if (!aObj) return out;
+
+    var unitW = {};
+    var globalExact = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    if (aObj.totalsMetrics) {
+      Object.keys(aObj.totalsMetrics).forEach(function(v) {
+        var m = aObj.totalsMetrics[v];
+        if (!Array.isArray(m)) return;
+        var q = Number(m[0]) || 0, n = Number(m[1]) || 0, mr = Number(m[2]) || 0, d = Number(m[3]) || 0;
+        var absQ = Math.abs(q) || 1;
+        unitW[v] = { netPerQ: n / absQ, mrpPerQ: mr / absQ, discPerQ: d / absQ };
+
+        if (isSubValSelected55(v, mode, customSet, defaultSet)) {
+          globalExact.qty  += q;
+          globalExact.net  += n;
+          globalExact.mrp  += mr;
+          globalExact.disc += d;
+          globalExact.hasData = true;
+        }
+      });
+    }
+
+    function calcEntityFromAttrMap(attrMap, fullRec) {
+      var fullQ = Number(fullRec.qty) || 0;
+      var fullN = Number(fullRec.net) || 0;
+      var fullM = Number(fullRec.mrp) || 0;
+      var fullD = Number(fullRec.disc) || 0;
+      if (!attrMap || typeof attrMap !== 'object') return { qty: 0, net: 0, mrp: 0, disc: 0 };
+
+      var selQ = 0, totMapQ = 0;
+      var selEstN = 0, totEstN = 0;
+      var selEstM = 0, totEstM = 0;
+      var selEstD = 0, totEstD = 0;
+
+      var ks = Object.keys(attrMap);
+      for (var i = 0; i < ks.length; i++) {
+        var v = ks[i];
+        var q = Number(attrMap[v]) || 0;
+        if (q === 0) continue;
+        var w = unitW[v];
+        var eN = w ? (q * w.netPerQ) : q;
+        var eM = w ? (q * w.mrpPerQ) : q;
+        var eD = w ? (q * w.discPerQ) : q;
+
+        totMapQ += q;
+        totEstN += eN; totEstM += eM; totEstD += eD;
+
+        if (isSubValSelected55(v, mode, customSet, defaultSet)) {
+          selQ += q;
+          selEstN += eN; selEstM += eM; selEstD += eD;
+        }
+      }
+
+      if (selQ === 0) return { qty: 0, net: 0, mrp: 0, disc: 0 };
+      if (selQ === totMapQ && Math.abs(totMapQ - fullQ) <= 1) {
+        return { qty: Math.round(selQ), net: Math.round(fullN), mrp: Math.round(fullM), disc: Math.round(fullD) };
+      }
+
+      var rN = (Math.abs(totEstN) > 0.01) ? Math.min(1, Math.max(0, selEstN / totEstN)) : (fullQ ? Math.min(1, Math.max(0, selQ / fullQ)) : 0);
+      var rM = (Math.abs(totEstM) > 0.01) ? Math.min(1, Math.max(0, selEstM / totEstM)) : rN;
+      var rD = (Math.abs(totEstD) > 0.01) ? Math.min(1, Math.max(0, selEstD / totEstD)) : rN;
+
+      var netV  = Math.round(fullN * rN);
+      var mrpV  = Math.round(fullM * rM);
+      var discV = Math.round(fullD * rD);
+      if (discV === 0 && mrpV > netV && fullD > 0) discV = mrpV - netV;
+      return { qty: Math.round(selQ), net: netV, mrp: mrpV, disc: discV };
+    }
+
+    var filteredSum = { qty: 0, net: 0, mrp: 0, disc: 0 };
+    if (Array.isArray(pObj.stores)) {
+      for (var si = 0; si < pObj.stores.length; si++) {
+        var st = pObj.stores[si];
+        if (!st) continue;
+        var pUp = String(st.party || '').trim().toUpperCase();
+        var mUp = String(st.manager || 'Unassigned').trim().toUpperCase();
+
+        var stMap = aObj.byStore ? getCaseEntry55(aObj.byStore, st.party) : null;
+        var stRes = calcEntityFromAttrMap(stMap, st);
+        out.byStore[pUp] = stRes;
+
+        var passFilter = true;
+        if (flt && flt.clusterUp && mUp !== flt.clusterUp) passFilter = false;
+        if (flt && flt.partyLow && pUp.toLowerCase().indexOf(flt.partyLow) === -1) passFilter = false;
+        if (passFilter) {
+          filteredSum.qty  += stRes.qty;
+          filteredSum.net  += stRes.net;
+          filteredSum.mrp  += stRes.mrp;
+          filteredSum.disc += stRes.disc;
+          if (hasFilter) {
+            out.origQty  += Number(st.qty) || 0;
+            out.origNet  += Number(st.net) || 0;
+            out.origMrp  += Number(st.mrp) || 0;
+            out.origDisc += Number(st.disc) || 0;
+          }
+        }
+
+        if (!out.byMgr[mUp]) out.byMgr[mUp] = { qty: 0, net: 0, mrp: 0, disc: 0 };
+        out.byMgr[mUp].qty  += stRes.qty;
+        out.byMgr[mUp].net  += stRes.net;
+        out.byMgr[mUp].mrp  += stRes.mrp;
+        out.byMgr[mUp].disc += stRes.disc;
+      }
+    }
+
+    if (Array.isArray(pObj.managers)) {
+      for (var mi = 0; mi < pObj.managers.length; mi++) {
+        var mg = pObj.managers[mi];
+        if (!mg || !mg.manager) continue;
+        var mu = String(mg.manager).trim().toUpperCase();
+        if (!out.byMgr[mu]) {
+          var mgMap = aObj.byManager ? getCaseEntry55(aObj.byManager, mg.manager) : null;
+          out.byMgr[mu] = calcEntityFromAttrMap(mgMap, mg);
+        }
+      }
+    }
+
+    if (!hasFilter && globalExact.hasData) {
+      out.qty  = Math.round(globalExact.qty);
+      out.net  = Math.round(globalExact.net);
+      out.mrp  = Math.round(globalExact.mrp);
+      out.disc = Math.round(globalExact.disc);
+      out.hasData = true;
+    } else {
+      out.qty  = Math.round(filteredSum.qty);
+      out.net  = Math.round(filteredSum.net);
+      out.mrp  = Math.round(filteredSum.mrp);
+      out.disc = Math.round(filteredSum.disc);
+      out.hasData = (out.qty !== 0 || out.net !== 0 || globalExact.hasData);
+    }
+
+    return out;
+  }
+
+  function sumPeriodDailyByDayRange55(pObj, minDay, maxDay, flt) {
+    var out = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    if (!pObj || !pObj.daily || !Array.isArray(pObj.daily.r)) return out;
+    var hasFilter = !!(flt && (flt.clusterUp || flt.partyLow));
+    var pList = pObj.daily.p || [], cList = pObj.daily.c || [];
+    for (var i = 0; i < pObj.daily.r.length; i++) {
+      var dr = pObj.daily.r[i];
+      if (!dr) continue;
+      var iso = String(dr[0] || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso === '9999-99-99') continue;
+      var day = parseInt(iso.slice(8, 10), 10);
+      if (day < minDay || day > maxDay) continue;
+      if (!hasFilter) {
+        out.qty += Number(dr[2]) || 0; out.net += Number(dr[3]) || 0;
+        out.mrp += Number(dr[4]) || 0; out.disc += Number(dr[5]) || 0;
+        out.hasData = true;
+      } else {
+        var ents = Array.isArray(dr[6]) ? dr[6] : [];
+        for (var j = 0; j < ents.length; j++) {
+          var e = ents[j];
+          if (flt.clusterUp && String(cList[e[1]] || '').trim().toUpperCase() !== flt.clusterUp) continue;
+          if (flt.partyLow && String(pList[e[0]] || '').toLowerCase().indexOf(flt.partyLow) === -1) continue;
+          out.qty += Number(e[2]) || 0; out.net += Number(e[3]) || 0;
+          out.mrp += Number(e[4]) || 0; out.disc += Number(e[5]) || 0;
+          out.hasData = true;
+        }
+      }
+    }
+    return out;
+  }
+
+  function scaleDailyToHeader55(dailyRaw, periodHdrBreak) {
+    if (!dailyRaw || !dailyRaw.hasData) return { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    if (!periodHdrBreak || !periodHdrBreak.hasData) return { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    function sc(k, origK) {
+      var o = periodHdrBreak[origK] || 0;
+      if (o <= 0) return 0;
+      var r = Math.min(1, Math.max(0, (periodHdrBreak[k] || 0) / o));
+      return Math.round((dailyRaw[k] || 0) * r);
+    }
+    return {
+      qty: sc('qty', 'origQty'),
+      net: sc('net', 'origNet'),
+      mrp: sc('mrp', 'origMrp'),
+      disc: sc('disc', 'origDisc'),
+      hasData: true
+    };
+  }
+
+  function findLatestDayInMonth55(pObj) {
+    if (!pObj || !pObj.daily || !Array.isArray(pObj.daily.r)) return 31;
+    var maxIso = '';
+    for (var i = 0; i < pObj.daily.r.length; i++) {
+      var iso = String(pObj.daily.r[i][0] || '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso) && iso !== '9999-99-99' && iso > maxIso) maxIso = iso;
+    }
+    return maxIso ? parseInt(maxIso.slice(8, 10), 10) : 31;
+  }
+
+  function getSelectionSummaryLabel55(headerName, mode, customSet) {
+    if (mode === 'WITHOUT_PROMO') return headerName + ' (Without Promo)';
+    if (customSet instanceof Set) {
+      var arr = Array.from(customSet).map(function(v) { return v === '__BLANK_ATTR__' ? '(BLANK)' : v; });
+      if (arr.length === 1) return headerName + ': ' + arr[0];
+      if (arr.length <= 3) return headerName + ': ' + arr.join(', ');
+      return headerName + ' (' + arr.length + ' Selected)';
+    }
+    return headerName;
+  }
+
+  function pctBadgeHero55(curV, lyV, lyHasData) {
+    if (!lyHasData || !lyV) {
+      if (curV > 0) return '<span class="khm55-pct is-new">★ NEW</span>';
+      return '<span class="khm55-pct" style="background:rgba(100,116,139,0.25);color:#94a3b8;">0.0%</span>';
+    }
+    var p = ((curV - lyV) / Math.abs(lyV)) * 100;
+    return '<span class="khm55-pct ' + (p >= 0 ? 'is-up' : 'is-dn') + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
+  }
+
+  function pctBadgeTable55(curV, lyV) {
+    if (typeof calcGrowthBadgeHtml === 'function') return calcGrowthBadgeHtml(curV, lyV);
+    if (!lyV) return curV > 0 ? '<span style="background:#e0f2fe;color:#0284c7;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">★ NEW</span>' : '0.0%';
+    var p = (((curV - lyV) / Math.abs(lyV)) * 100).toFixed(1);
+    return '<span style="color:' + (Number(p) >= 0 ? '#16a34a' : '#dc2626') + ';font-weight:800;">' + (Number(p) >= 0 ? '+' : '') + p + '%</span>';
+  }
+
+  // =========================================================================
+  // 4. MOUNT POWER BUTTON IN TOP BAR
+  // =========================================================================
+  function mountPowerButton55() {
+    var anchor = document.getElementById('kritoTopCalWrapV1648');
+    if (!anchor) {
+      var sels = document.querySelectorAll('select');
+      for (var i = 0; i < sels.length; i++) {
+        var opts = sels[i].options;
+        for (var j = 0; j < opts.length; j++) {
+          var v = String(opts[j].value || '');
+          if (/^[A-Z]{3}-\d{4}$/.test(v) || v.indexOf('FULL_FY::') === 0) {
+            anchor = sels[i];
+            break;
+          }
+        }
+        if (anchor) break;
+      }
+    }
+    if (!anchor || !anchor.parentElement) return;
+
+    var wrap = document.getElementById('kritoHdrMainBtnWrapV1655');
+    if (!wrap) {
+      wrap = document.createElement('span');
+      wrap.id = 'kritoHdrMainBtnWrapV1655';
+      wrap.className = 'khm55-btn-wrap';
+    }
+
+    var lbl = STATE.active
+      ? ('⚡ Main: ' + getSelectionSummaryLabel55(STATE.headerName, STATE.mode, STATE.customVals))
+      : '⚡ Header ➔ Main Qty/Val';
+    if (lbl.length > 34) lbl = lbl.slice(0, 32) + '…';
+
+    var desiredHtml =
+      '<button type="button" id="kritoHdrMainPowerBtnV1655" class="khm55-btn' + (STATE.active ? ' is-active' : '') + '" title="Convert selected Header Qty & Value into Main Qty, Value & Growth %">' + esc55(lbl) + '</button>' +
+      (STATE.active ? '<button type="button" id="kritoHdrMainClrBtnV1655" class="khm55-clr-btn" title="Reset back to Normal Main Qty & Value">✖</button>' : '');
+
+    if (wrap.innerHTML !== desiredHtml) wrap.innerHTML = desiredHtml;
+    if (wrap.previousElementSibling !== anchor) {
+      anchor.insertAdjacentElement('afterend', wrap);
+    }
+  }
+
+  // =========================================================================
+  // 5. HEADER SELECTION POPUP MODAL (DEFAULT: Master_GROUP NAME5)
+  // =========================================================================
+  function buildDraftDefaultSet55(headerName) {
+    var allSubs = getAllSubValuesForHeader55(headerName);
+    var defSet = getDefaultWithoutPromoSet55(headerName);
+    var out = new Set();
+    allSubs.forEach(function(item) {
+      if (defSet instanceof Set) {
+        if (defSet.has(item.norm)) out.add(item.norm);
+      } else if (String(item.raw || '').toUpperCase().indexOf('PROMO') === -1) {
+        out.add(item.norm);
+      }
+    });
+    return out;
+  }
+
+  function openHeaderPickerModal55() {
+    var avail = getAvailableHeaders55();
+    if (avail.length === 0) {
+      alert('⚠️ Is Brand / Tab mein abhi koi Header data available nahi hai.');
+      return;
+    }
+
+    STATE.draftHeader = (STATE.active && STATE.headerName && avail.indexOf(STATE.headerName) !== -1)
+      ? STATE.headerName
+      : avail[0];
+
+    STATE.draftMode = STATE.active ? STATE.mode : 'WITHOUT_PROMO';
+    STATE.draftSearch = '';
+    if (STATE.active && STATE.mode === 'CUSTOM' && STATE.customVals instanceof Set) {
+      STATE.draftVals = new Set(STATE.customVals);
+    } else {
+      STATE.draftVals = buildDraftDefaultSet55(STATE.draftHeader);
+    }
+    STATE.modalOpen = true;
+    renderHeaderPickerModal55();
+  }
+
+  window.closeHdrMainModalV1655 = function() {
+    STATE.modalOpen = false;
+    modalRoot.innerHTML = '';
+  };
+
+  function renderHeaderPickerModal55() {
+    if (!STATE.modalOpen) { modalRoot.innerHTML = ''; return; }
+    var avail = getAvailableHeaders55();
+    var hdr = STATE.draftHeader || avail[0] || '';
+    var allSubs = getAllSubValuesForHeader55(hdr);
+    var qLow = String(STATE.draftSearch || '').trim().toLowerCase();
+    var selSet = STATE.draftVals instanceof Set ? STATE.draftVals : new Set();
+
+    var curObj = getPeriodObj55(getActivePeriod55());
+    var lyObj  = getPeriodObj55(getLyPeriodKey55(getActivePeriod55()));
+    var flt = getActiveClusterAndPartyFilter55();
+
+    var previewCur = computePeriodHeaderBreakdown55(curObj, hdr, STATE.draftMode, selSet, flt);
+    var previewLy  = computePeriodHeaderBreakdown55(lyObj,  hdr, STATE.draftMode, selSet, flt);
+
+    var hdrOptsHtml = avail.map(function(h) {
+      return '<option value="' + esc55(h) + '"' + (h === hdr ? ' selected' : '') + '>📌 ' + esc55(h) + '</option>';
+    }).join('');
+
+    var chipsHtml = allSubs.filter(function(item) {
+      return !qLow || item.raw.toLowerCase().indexOf(qLow) !== -1;
+    }).map(function(item) {
+      var isOn = selSet.has(item.norm);
+      return '<label class="khm55-chip' + (isOn ? ' is-on' : '') + '">' +
+        '<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">' +
+          '<input type="checkbox" data-khm55-val="' + esc55(item.norm) + '"' + (isOn ? ' checked' : '') + '>' +
+          '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc55(item.raw) + '">' + esc55(item.raw) + '</span>' +
+        '</span>' +
+        '<span class="khm55-chip-meta">' + fmtQ55(item.curQ) + '</span>' +
+      '</label>';
+    }).join('');
+
+    if (!chipsHtml) chipsHtml = '<div style="grid-column:1/-1;text-align:center;color:#64748b;font-size:12px;padding:12px;">No matching sub-values found.</div>';
+
+    modalRoot.innerHTML =
+      '<div class="khm55-backdrop" onclick="if(event.target===this) window.closeHdrMainModalV1655();">' +
+        '<div class="khm55-modal">' +
+          '<div class="khm55-mhead">' +
+            '<div>' +
+              '<div style="font-size:15.5px;font-weight:900;">⚡ Convert Header Qty &amp; Value ➔ Main Qty, Value &amp; Growth %</div>' +
+              '<div style="font-size:11px;color:#e9d5ff;margin-top:2px;">Select Header (Default: Master_GROUP NAME5) — All Main Totals, Store Tables &amp; Growth % will update</div>' +
+            '</div>' +
+            '<button type="button" onclick="window.closeHdrMainModalV1655()" style="background:#ef4444;color:#fff;border:none;padding:5px 12px;border-radius:7px;font-size:12px;font-weight:800;cursor:pointer;">✖</button>' +
+          '</div>' +
+          '<div class="khm55-mbody">' +
+            '<div class="khm55-mfield">' +
+              '<label>1. Select Header (Default: Master_GROUP NAME5)</label>' +
+              '<select id="khm55HeaderSel" class="khm55-msel">' + hdrOptsHtml + '</select>' +
+            '</div>' +
+            '<div class="khm55-qbar">' +
+              '<span style="font-size:11.5px;font-weight:900;color:#334155;">2. Select Items (' + selSet.size + '/' + allSubs.length + ' Ticked):</span>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                '<button type="button" class="khm55-qbtn' + (STATE.draftMode === 'WITHOUT_PROMO' ? ' is-prim' : '') + '" data-khm55-quick="NO_PROMO">✅ Without Promo (Default)</button>' +
+                '<button type="button" class="khm55-qbtn" data-khm55-quick="ALL">☑️ Select All</button>' +
+                '<button type="button" class="khm55-qbtn" data-khm55-quick="NONE">⬜ Clear All</button>' +
+              '</div>' +
+            '</div>' +
+            '<input type="text" id="khm55SearchInp" class="khm55-search" value="' + esc55(STATE.draftSearch) + '" placeholder="🔍 Search item (e.g. SHIRTS, TROUSERS, JACKETS)...">' +
+            '<div class="khm55-chiplist">' + chipsHtml + '</div>' +
+            '<div class="khm55-preview">' +
+              '<div><div class="pl">Converted Main Qty</div><div class="pv" style="color:#34d399;">' + fmtQ55(previewCur.qty) + '</div><div style="font-size:10px;color:#94a3b8;">Full: ' + fmtQ55(previewCur.origQty) + '</div></div>' +
+              '<div><div class="pl">Converted Main Value</div><div class="pv" style="color:#38bdf8;">' + fmtI55(previewCur.net) + '</div><div style="font-size:10px;color:#94a3b8;">Full: ' + fmtI55(previewCur.origNet) + '</div></div>' +
+              '<div><div class="pl">LY Qty &amp; Growth</div><div class="pv" style="color:#fbbf24;">' + fmtQ55(previewLy.qty) + '</div><div style="margin-top:2px;">' + pctBadgeHero55(previewCur.qty, previewLy.qty, previewLy.hasData) + '</div></div>' +
+              '<div><div class="pl">LY Value &amp; Growth</div><div class="pv" style="color:#c084fc;">' + fmtI55(previewLy.net) + '</div><div style="margin-top:2px;">' + pctBadgeHero55(previewCur.net, previewLy.net, previewLy.hasData) + '</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="khm55-mfoot">' +
+            '<button type="button" data-khm55-act="RESET" style="padding:8px 13px;border-radius:8px;border:1.5px solid #fca5a5;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:800;cursor:pointer;">🔄 Normal Main Data (OFF)</button>' +
+            '<div style="display:flex;gap:8px;">' +
+              '<button type="button" onclick="window.closeHdrMainModalV1655()" style="padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:12px;font-weight:800;cursor:pointer;">Cancel</button>' +
+              '<button type="button" data-khm55-act="APPLY" style="padding:8px 18px;border-radius:8px;border:none;background:linear-gradient(135deg,#7c3aed,#db2777);color:#ffffff;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 3px 12px rgba(124,58,237,0.35);">⚡ Apply to Main Qty &amp; Value</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // =========================================================================
+  // 6. APPLY HEADER ➔ MAIN CONVERSION ACROSS HERO CARDS, 4-ROW LY & TABLES
+  // =========================================================================
+  function findHeroKpiCards55() {
+    var result = [];
+    var grids = document.querySelectorAll('div');
+    for (var i = 0; i < grids.length; i++) {
+      var el = grids[i];
+      if (el.closest('#kritoHdrMainModalRootV1655') || el.closest('#kritoCalModalRootV1648') || el.closest('#kritoReportsPanelV1631') || el.closest('#kritoBaSummaryBoxV1653') || el.closest('.fs-modal-card')) continue;
+      var kids = el.children;
+      if (kids.length < 2 || kids.length > 5) continue;
+      var txt0 = (kids[0].textContent || '').toUpperCase();
+      var txtAll = (el.textContent || '').toUpperCase();
+      if ((txt0.indexOf('TOTAL QTY') !== -1 || kids[0].getAttribute('data-khm55-metric') === 'qty') && (txtAll.indexOf('VALUE') !== -1 || txtAll.indexOf('MRP') !== -1) && txtAll.indexOf('PER DAY SALE') === -1) {
+        for (var k = 0; k < kids.length; k++) {
+          var kt = (kids[k].textContent || '').toUpperCase();
+          var mKey = kids[k].getAttribute('data-khm55-metric') || '';
+          if (!mKey) {
+            if (kt.indexOf('DISCOUNT') !== -1) mKey = 'disc';
+            else if (kt.indexOf('TOTAL MRP') !== -1) mKey = 'mrp';
+            else if (kt.indexOf('VALUE') !== -1) mKey = 'net';
+            else if (kt.indexOf('QTY') !== -1) mKey = 'qty';
+          }
+          if (mKey) {
+            kids[k].setAttribute('data-khm55-metric', mKey);
+            result.push({ el: kids[k], metric: mKey });
+          }
+        }
+        if (result.length >= 2) break;
+        result = [];
+      }
+    }
+    return result;
+  }
+
+  function build4LyRowsHtml55(metricKey, hdrLbl, curMthTill, lyMthTill, curMthFull, lyMthFull, curYrTill, lyYrTill, curYrFull, lyYrFull, refMonth, lyMonth, refFy, lyFy, tillTag) {
+    var isQty = (metricKey === 'qty');
+    var fmt = isQty ? fmtQ55 : fmtI55;
+    function rHtml(lbl, sub, lyV, curV, lyHas) {
+      return '<div class="krito-ly4-row-v1648">' +
+        '<div class="krito-ly4-lbl-v1648">' + lbl + (sub ? ('<span class="krito-ly4-subcur-v1648">' + sub + '</span>') : '') + '</div>' +
+        '<div class="krito-ly4-right-v1648">' +
+          '<span class="krito-ly4-val-v1648">' + (lyHas ? fmt(lyV) : '-') + '</span>' +
+          pctBadgeHero55(curV, lyV, lyHas) +
+        '</div>' +
+      '</div>';
+    }
+    return '<div class="krito-ly4-wrap-v1648" data-khm55-ly4="1">' +
+      '<div class="krito-ly4-hdrtag-v1649"><span>⚡ ' + esc55(hdrLbl) + '</span></div>' +
+      rHtml('Curr Mth LY <b>(' + esc55(tillTag) + ')</b>', '', lyMthTill[metricKey], curMthTill[metricKey], lyMthTill.hasData) +
+      rHtml('Curr Mth LY <b>(Full ' + esc55(lyMonth) + ')</b>', '', lyMthFull[metricKey], curMthFull[metricKey], lyMthFull.hasData) +
+      rHtml('Curr Yr LY <b>(' + esc55(tillTag) + ')</b>', 'YTD ' + esc55(refFy) + ': ' + fmt(curYrTill[metricKey]), lyYrTill[metricKey], curYrTill[metricKey], lyYrTill.hasData) +
+      rHtml('Curr Yr LY <b>(Full ' + esc55(lyFy) + ')</b>', '', lyYrFull[metricKey], curYrFull[metricKey], lyYrFull.hasData) +
+    '</div>';
+  }
+
+  function patchTableToHeaderMain55(table, isStoreTable, curBreak, lyBreak) {
+    if (!table) return;
+    var theadRow = table.querySelector('thead tr');
+    var tbody = table.querySelector('tbody');
+    if (!theadRow || !tbody) return;
+
+    var cols = Array.from(theadRow.children).map(function(th, idx) {
+      var raw = (th.getAttribute('data-orig-title-v1626') || th.getAttribute('data-orig-title-v1624') || th.textContent || '')
+        .replace(/❄️|Frozen|Freeze/g, '').replace(/\+\s*$/, '').replace(/\s+/g, ' ').trim().toUpperCase();
+      var kind = 'OTHER';
+      if (raw.indexOf('PARTY / STORE') !== -1) kind = 'PARTY';
+      else if (raw.indexOf('LY QTY') === 0) kind = 'LY_QTY';
+      else if (raw.indexOf('QTY GROWTH') !== -1) kind = 'QTY_GR';
+      else if (raw.indexOf('LY ') === 0 && raw.indexOf('QTY') === -1) kind = 'LY_VAL';
+      else if (raw.indexOf('VAL GROWTH') !== -1) kind = 'VAL_GR';
+      else if (raw === 'QTY') kind = 'QTY';
+      else if (raw === 'MRP') kind = 'MRP';
+      else if (raw.indexOf('DIS %') !== -1) kind = 'DIS_PCT';
+      else if (raw.indexOf('VALUE') !== -1 && raw.indexOf('BA ') !== 0 && raw.indexOf('BILLED') === -1 && raw.indexOf('RTV') === -1 && raw.indexOf('NET VAL') === -1) kind = 'VALUE';
+      return { idx: idx, kind: kind };
+    });
+
+    var partyCol = cols.find(function(c) { return c.kind === 'PARTY'; });
+
+    function updateSingleRow(tr, isTotal) {
+      if (!tr || tr.tagName !== 'TR') return;
+      if (tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('krito-inline-attr-drawer-v1634') || tr.classList.contains('expand-drawer-row')) return;
+
+      var entName = '';
+      if (!isTotal) {
+        if (isStoreTable && partyCol && tr.children[partyCol.idx]) {
+          var b = tr.children[partyCol.idx].querySelector('b');
+          entName = String(b ? b.textContent : tr.children[partyCol.idx].textContent || '').trim().toUpperCase();
+        } else if (!isStoreTable && tr.children[0]) {
+          entName = String(tr.children[0].textContent || '').replace(/LY ONLY/gi, '').trim().toUpperCase();
+        }
+      }
+
+      var cRec = isTotal ? curBreak : (isStoreTable ? (curBreak.byStore[entName] || { qty:0, net:0, mrp:0, disc:0 }) : (curBreak.byMgr[entName] || { qty:0, net:0, mrp:0, disc:0 }));
+      var lRec = isTotal ? lyBreak  : (isStoreTable ? (lyBreak.byStore[entName]  || { qty:0, net:0, mrp:0, disc:0 }) : (lyBreak.byMgr[entName]  || { qty:0, net:0, mrp:0, disc:0 }));
+
+      for (var c = 0; c < cols.length; c++) {
+        var cs = cols[c];
+        var td = tr.children[cs.idx];
+        if (!td) continue;
+        if (cs.kind === 'QTY') {
+          td.innerHTML = '<b>' + fmtQ55(cRec.qty) + '</b>';
+        } else if (cs.kind === 'VALUE') {
+          td.innerHTML = '<b>' + fmtI55(cRec.net) + '</b>';
+        } else if (cs.kind === 'LY_QTY') {
+          td.innerHTML = isTotal ? ('<b>' + fmtQ55(lRec.qty) + '</b>') : fmtQ55(lRec.qty);
+        } else if (cs.kind === 'QTY_GR') {
+          td.innerHTML = pctBadgeTable55(cRec.qty, lRec.qty);
+        } else if (cs.kind === 'LY_VAL') {
+          td.innerHTML = isTotal ? ('<b>' + fmtI55(lRec.net) + '</b>') : fmtI55(lRec.net);
+        } else if (cs.kind === 'VAL_GR') {
+          td.innerHTML = pctBadgeTable55(cRec.net, lRec.net);
+        } else if (cs.kind === 'MRP') {
+          td.innerHTML = isTotal ? ('<b>' + fmtI55(cRec.mrp) + '</b>') : fmtI55(cRec.mrp);
+        } else if (cs.kind === 'DIS_PCT') {
+          var dp = (Number(cRec.mrp) || 0) > 0 ? (((Number(cRec.disc) || 0) / Number(cRec.mrp)) * 100).toFixed(2) : '0.00';
+          td.innerHTML = isTotal ? ('<b>' + dp + '%</b>') : (dp + '%');
+        }
+      }
+    }
+
+    var rows = Array.from(tbody.children);
+    for (var i = 0; i < rows.length; i++) {
+      updateSingleRow(rows[i], rows[i].classList.contains('total-row'));
+    }
+
+    var tf = table.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    if (tf && tf.children[0]) {
+      updateSingleRow(tf.children[0], true);
+    }
+  }
+
+  function applyHeaderToMainEverywhere55() {
+    if (isApplying55) return;
+    isApplying55 = true;
+    try {
+      mountPowerButton55();
+
+      var oldStrip = document.getElementById('kritoHdrMainActiveStripV1655');
+      if (!STATE.active) {
+        if (oldStrip) oldStrip.remove();
+        return;
+      }
+
+      var avail = getAvailableHeaders55();
+      if (!STATE.headerName || avail.indexOf(STATE.headerName) === -1) {
+        if (avail.length === 0) return;
+        STATE.headerName = avail[0];
+        STATE.mode = 'WITHOUT_PROMO';
+        STATE.customVals = null;
+      }
+
+      var activeP = getActivePeriod55();
+      var lyP     = getLyPeriodKey55(activeP);
+      var curObj  = getPeriodObj55(activeP);
+      var lyObj   = getPeriodObj55(lyP);
+      var flt     = getActiveClusterAndPartyFilter55();
+      var showLy  = isCompareLyOn55();
+
+      var curBreak = computePeriodHeaderBreakdown55(curObj, STATE.headerName, STATE.mode, STATE.customVals, flt);
+      var lyBreak  = computePeriodHeaderBreakdown55(lyObj,  STATE.headerName, STATE.mode, STATE.customVals, flt);
+      var selLabel = getSelectionSummaryLabel55(STATE.headerName, STATE.mode, STATE.customVals);
+
+      var cards = findHeroKpiCards55();
+      if (cards.length > 0 && cards[0].el.parentElement) {
+        var strip = oldStrip;
+        if (!strip) {
+          strip = document.createElement('div');
+          strip.id = 'kritoHdrMainActiveStripV1655';
+          cards[0].el.parentElement.insertAdjacentElement('beforebegin', strip);
+        }
+        strip.innerHTML =
+          '<span>⚡ Header ➔ Main Active: <b style="color:#f0abfc;">' + esc55(selLabel) + '</b> — Main Qty, Value, LY &amp; Growth % converted!</span>' +
+          '<span class="khm55-strip-btns">' +
+            '<button type="button" id="khm55StripChangeBtn" class="khm55-strip-btn" style="background:#7c3aed;color:#fff;">⚙️ Change Header</button>' +
+            '<button type="button" id="khm55StripOffBtn" class="khm55-strip-btn" style="background:#ef4444;color:#fff;">✖ Turn OFF (Normal Data)</button>' +
+          '</span>';
+
+        var refMonth = /^[A-Z]{3}-\d{4}$/.test(activeP) ? activeP : '';
+        var refFy = refMonth ? monthToFy55(refMonth) : (activeP.indexOf('FULL_FY::') === 0 ? activeP.replace('FULL_FY::', '') : '');
+        if (!refMonth && refFy) {
+          var fyMsTmp = getMonthsForFy55(refFy);
+          for (var tm = fyMsTmp.length - 1; tm >= 0; tm--) { if (getPeriodObj55(fyMsTmp[tm])) { refMonth = fyMsTmp[tm]; break; } }
+        }
+        var lyMonth = refMonth ? getLyPeriodKey55(refMonth) : '';
+        var lyFy = refFy ? shiftFy55(refFy, -1) : '';
+        var curMObj = getPeriodObj55(refMonth), lyMObj = getPeriodObj55(lyMonth);
+        var cutDay = findLatestDayInMonth55(curMObj);
+        var monShort = refMonth ? (SHORT_MON[MON_NUM[refMonth.slice(0, 3)] || 1] || refMonth.slice(0, 3)) : '';
+        var tillTag = 'Till ' + cutDay + ' ' + monShort;
+
+        var curMthFullB = computePeriodHeaderBreakdown55(curMObj, STATE.headerName, STATE.mode, STATE.customVals, flt);
+        var lyMthFullB  = computePeriodHeaderBreakdown55(lyMObj,  STATE.headerName, STATE.mode, STATE.customVals, flt);
+        var lyMthTillB  = scaleDailyToHeader55(sumPeriodDailyByDayRange55(lyMObj, 1, cutDay, flt), lyMthFullB);
+
+        var curFyMs = getMonthsForFy55(refFy), lyFyMs = getMonthsForFy55(lyFy);
+        var refIdx = curFyMs.indexOf(refMonth); if (refIdx < 0) refIdx = curFyMs.length - 1;
+        var curYrTill = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+        var lyYrTill  = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+        for (var yi = 0; yi <= refIdx; yi++) {
+          var cmB = computePeriodHeaderBreakdown55(getPeriodObj55(curFyMs[yi]), STATE.headerName, STATE.mode, STATE.customVals, flt);
+          if (cmB.hasData) { curYrTill.qty += cmB.qty; curYrTill.net += cmB.net; curYrTill.mrp += cmB.mrp; curYrTill.disc += cmB.disc; curYrTill.hasData = true; }
+          var lmObjI = getPeriodObj55(lyFyMs[yi]);
+          var lmFullB = computePeriodHeaderBreakdown55(lmObjI, STATE.headerName, STATE.mode, STATE.customVals, flt);
+          var lmPart = (yi === refIdx) ? scaleDailyToHeader55(sumPeriodDailyByDayRange55(lmObjI, 1, cutDay, flt), lmFullB) : lmFullB;
+          if (lmPart.hasData) { lyYrTill.qty += lmPart.qty; lyYrTill.net += lmPart.net; lyYrTill.mrp += lmPart.mrp; lyYrTill.disc += lmPart.disc; lyYrTill.hasData = true; }
+        }
+        var curYrFullB = computePeriodHeaderBreakdown55(getPeriodObj55('FULL_FY::' + refFy), STATE.headerName, STATE.mode, STATE.customVals, flt);
+        if (!curYrFullB.hasData) curYrFullB = curYrTill;
+        var lyYrFullB = computePeriodHeaderBreakdown55(getPeriodObj55('FULL_FY::' + lyFy), STATE.headerName, STATE.mode, STATE.customVals, flt);
+        if (!lyYrFullB.hasData) {
+          lyYrFullB = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+          for (var lyi = 0; lyi < lyFyMs.length; lyi++) {
+            var pLy = computePeriodHeaderBreakdown55(getPeriodObj55(lyFyMs[lyi]), STATE.headerName, STATE.mode, STATE.customVals, flt);
+            if (pLy.hasData) { lyYrFullB.qty += pLy.qty; lyYrFullB.net += pLy.net; lyYrFullB.mrp += pLy.mrp; lyYrFullB.disc += pLy.disc; lyYrFullB.hasData = true; }
+          }
+        }
+
+        var metaByMetric = {
+          qty:  { title: 'TOTAL QTY', valCls: '', fmt: fmtQ55, origK: 'origQty' },
+          net:  { title: getActiveType55().replace('_', ' ') + ' NET VALUE', valCls: ' is-net', fmt: fmtI55, origK: 'origNet' },
+          mrp:  { title: 'TOTAL MRP', valCls: ' is-mrp', fmt: fmtI55, origK: 'origMrp' },
+          disc: { title: 'DISCOUNT', valCls: ' is-disc', fmt: fmtI55, origK: 'origDisc' }
+        };
+
+        cards.forEach(function(c) {
+          var meta = metaByMetric[c.metric];
+          if (!meta) return;
+          var cv = curBreak[c.metric] || 0;
+          var lv = lyBreak[c.metric] || 0;
+          var ov = curBreak[meta.origK] || 0;
+          var extraPct = (c.metric === 'disc' && curBreak.mrp > 0) ? (' <span style="font-size:13px;font-weight:800;color:#fda4af;">(' + ((cv / curBreak.mrp) * 100).toFixed(2) + '%)</span>') : '';
+
+          var lyLineHtml = showLy
+            ? ('<div class="khm55-hero-lyrow"><span>LY: ' + meta.fmt(lv) + '</span>' + pctBadgeHero55(cv, lv, lyBreak.hasData) + '</div>')
+            : '';
+
+          var ly4Html = (showLy && refMonth)
+            ? build4LyRowsHtml55(c.metric, selLabel, curMthFullB, lyMthTillB, curMthFullB, lyMthFullB, curYrTill, lyYrTill, curYrFullB, lyYrFullB, refMonth, lyMonth, refFy, lyFy, tillTag)
+            : '';
+
+          c.el.innerHTML =
+            '<div class="khm55-hero-top">' +
+              '<div class="khm55-hero-lbl">⚡ ' + esc55(meta.title) + ' (' + esc55(selLabel) + ')</div>' +
+              '<div class="khm55-hero-val' + meta.valCls + '">' + meta.fmt(cv) + extraPct + '</div>' +
+              lyLineHtml +
+              '<div class="khm55-hero-orig">Original Full (With Promo): ' + meta.fmt(ov) + '</div>' +
+            '</div>' +
+            ly4Html;
+        });
+      }
+
+      var mgrBar = document.getElementById('kritoMultiTypeBtnBarV1631');
+      if (mgrBar) {
+        var mCard = mgrBar.parentElement;
+        while (mCard && mCard.parentElement && !mCard.querySelector('table')) mCard = mCard.parentElement;
+        if (mCard) patchTableToHeaderMain55(mCard.querySelector('table'), false, curBreak, lyBreak);
+      }
+      var sTb = document.getElementById('liveStoreTbody');
+      if (sTb) patchTableToHeaderMain55(sTb.closest('table'), true, curBreak, lyBreak);
+
+    } finally {
+      isApplying55 = false;
+    }
+  }
+  window.applyHeaderToMainEverywhereV1655 = applyHeaderToMainEverywhere55;
+
+  function turnOffHeaderToMain55() {
+    STATE.active = false;
+    STATE.modalOpen = false;
+    modalRoot.innerHTML = '';
+    var strip = document.getElementById('kritoHdrMainActiveStripV1655');
+    if (strip) strip.remove();
+    if (typeof window.renderApp === 'function') window.renderApp();
+    else applyHeaderToMainEverywhere55();
+  }
+
+  // =========================================================================
+  // 7. EVENT LISTENERS & HOOKS
+  // =========================================================================
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest('#kritoHdrMainPowerBtnV1655') || t.closest('#khm55StripChangeBtn')) {
+      ev.preventDefault(); ev.stopPropagation();
+      openHeaderPickerModal55();
+      return;
+    }
+    if (t.closest('#kritoHdrMainClrBtnV1655') || t.closest('#khm55StripOffBtn')) {
+      ev.preventDefault(); ev.stopPropagation();
+      turnOffHeaderToMain55();
+      return;
+    }
+
+    var qBtn = t.closest('[data-khm55-quick]');
+    if (qBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var qAct = qBtn.getAttribute('data-khm55-quick');
+      var allSubs = getAllSubValuesForHeader55(STATE.draftHeader);
+      if (qAct === 'NO_PROMO') {
+        STATE.draftMode = 'WITHOUT_PROMO';
+        STATE.draftVals = buildDraftDefaultSet55(STATE.draftHeader);
+      } else if (qAct === 'ALL') {
+        STATE.draftMode = 'CUSTOM';
+        STATE.draftVals = new Set(allSubs.map(function(x) { return x.norm; }));
+      } else if (qAct === 'NONE') {
+        STATE.draftMode = 'CUSTOM';
+        STATE.draftVals = new Set();
+      }
+      renderHeaderPickerModal55();
+      return;
+    }
+
+    var actBtn = t.closest('[data-khm55-act]');
+    if (actBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var act = actBtn.getAttribute('data-khm55-act');
+      if (act === 'RESET') {
+        turnOffHeaderToMain55();
+      } else if (act === 'APPLY') {
+        if (STATE.draftMode === 'CUSTOM' && (!STATE.draftVals || STATE.draftVals.size === 0)) {
+          alert('⚠️ Kam se kam 1 item tick karein (ya "Without Promo" chunein).');
+          return;
+        }
+        STATE.active = true;
+        STATE.headerName = STATE.draftHeader;
+        STATE.mode = STATE.draftMode;
+        STATE.customVals = (STATE.draftMode === 'CUSTOM') ? new Set(STATE.draftVals) : null;
+        STATE.modalOpen = false;
+        modalRoot.innerHTML = '';
+        if (typeof window.renderApp === 'function') window.renderApp();
+        else applyHeaderToMainEverywhere55();
+      }
+      return;
+    }
+  }, true);
+
+  window.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.id === 'khm55HeaderSel') {
+      ev.stopPropagation();
+      STATE.draftHeader = el.value || '';
+      STATE.draftMode = 'WITHOUT_PROMO';
+      STATE.draftSearch = '';
+      STATE.draftVals = buildDraftDefaultSet55(STATE.draftHeader);
+      renderHeaderPickerModal55();
+      return;
+    }
+    if (el.hasAttribute && el.hasAttribute('data-khm55-val')) {
+      ev.stopPropagation();
+      var vNorm = el.getAttribute('data-khm55-val');
+      if (!(STATE.draftVals instanceof Set)) STATE.draftVals = new Set();
+      if (el.checked) STATE.draftVals.add(vNorm);
+      else STATE.draftVals.delete(vNorm);
+      STATE.draftMode = 'CUSTOM';
+      renderHeaderPickerModal55();
+      return;
+    }
+    if (STATE.active) {
+      setTimeout(applyHeaderToMainEverywhere55, 60);
+      setTimeout(applyHeaderToMainEverywhere55, 220);
+    }
+  }, true);
+
+  window.addEventListener('input', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.id === 'khm55SearchInp') {
+      STATE.draftSearch = el.value || '';
+      var caret = el.selectionStart;
+      renderHeaderPickerModal55();
+      var nextInp = document.getElementById('khm55SearchInp');
+      if (nextInp) {
+        nextInp.focus();
+        try { nextInp.setSelectionRange(caret, caret); } catch (e) {}
+      }
+      return;
+    }
+    if (STATE.active && el.getAttribute && (el.getAttribute('placeholder') || '').toUpperCase().indexOf('SEARCH PARTY') !== -1) {
+      setTimeout(applyHeaderToMainEverywhere55, 65);
+    }
+  });
+
+  window.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape' && STATE.modalOpen) {
+      ev.stopPropagation();
+      window.closeHdrMainModalV1655();
+    }
+  }, true);
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyGlobalFilterEverywhereV1637', 'enforceLinkDefaultEverywhereV1647', 'runAllV1648', 'applyHeroHeaderConnectedLyV1649', 'runAllV1650'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1655) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        applyHeaderToMainEverywhere55();
+        return res;
+      };
+      window[fn]._v1655 = true;
+    }
+  });
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    applyHeaderToMainEverywhere55();
+    setTimeout(applyHeaderToMainEverywhere55, 350);
+  }
+
+})();
+</script>
 </body>
 </html>
