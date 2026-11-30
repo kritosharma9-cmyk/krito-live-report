@@ -22021,48 +22021,110 @@ start30SecCountdownLoop();
 
 })();
 </script>
- <!-- ============================================================================
-     🎯 SURGICAL LIVE LINK ADDON ONLY: HERO HEADER SELECTOR + WITHOUT PROMO LY (v16.49)
-     - NO need to delete old code — paste right after v16.48 & before </body> in live.html
-     - 0% change outside Hero Header Selector & Hero LY calculation
-     - 1. Injects Header Dropdown in Red Box (Default: Master_GROUP NAME5)
-     - 2. Connects all 4 LY comparison rows to selected header (Without Promo)
+<!-- ============================================================================
+     🎯 SURGICAL LIVE LINK ADDON ONLY: HERO HEADER DROPDOWN + WITHOUT PROMO LY (v16.49B)
+     - NO need to delete old code — paste right at the bottom of live.html before </body>
+     - 0% change outside Red Box Header Dropdown & Hero 4-Row LY Calculation
+     - 1. Mounts Header Dropdown in Red Box (Default: Master_GROUP NAME5 Without Promo)
+     - 2. Recalculates all 4 Hero LY rows (Curr Mth Till/Full & Curr Yr Till/Full)
+          strictly from selected Header's Without-Promo / Permitted / Ticked sub-values
      ============================================================================ -->
 <script>
-(function installHeroHeaderSelectorAndWithoutPromoLyV1649() {
+(function installHeroHeaderDropdownAndWithoutPromoLyV1649() {
 
-  if (window._kritoV1649Installed) return;
-  window._kritoV1649Installed = true;
+  if (window._kritoV1649BInstalled) return;
+  window._kritoV1649BInstalled = true;
 
   var sp = new URLSearchParams(window.location.search || '');
   if (sp.get('ba') === '1' || sp.has('ba_unit')) return;
 
   var css = [
-    '.krito-hero-hdr-sel-v1649{display:inline-flex;align-items:center;margin:0 8px 0 6px;vertical-align:middle;}',
-    '.krito-hero-hdr-sel-v1649 select{margin:0;padding:4px 9px;border-radius:7px;border:1.5px solid #a855f7;background:#2e1065;color:#f3e8ff;font-size:11.5px;font-weight:800;cursor:pointer;outline:none;box-shadow:0 2px 6px rgba(168,85,247,0.3);max-width:210px;}',
-    '.krito-hero-hdr-sel-v1649 select:hover{background:#3b0764;border-color:#c084fc;}'
+    '.krito-hero-hdr-wrap-v1649{display:inline-flex;align-items:center;gap:5px;margin:0 6px;vertical-align:middle;}',
+    '.krito-hero-hdr-sel-v1649{margin:0;padding:5px 10px;border-radius:8px;border:1.5px solid #a855f7;background:#2e1065;color:#f3e8ff;font-size:11.5px;font-weight:800;cursor:pointer;outline:none;max-width:240px;height:32px;box-sizing:border-box;box-shadow:0 2px 8px rgba(168,85,247,0.28);}',
+    '.krito-hero-hdr-sel-v1649:hover{background:#3b0764;border-color:#c084fc;}',
+    '.krito-hero-hdr-sel-v1649.is-with-promo{border-color:#38bdf8;background:#0c4a6e;color:#e0f2fe;}',
+    '.krito-ly4-hdrtag-v1649{display:flex;align-items:center;justify-content:space-between;font-size:9.2px;font-weight:900;color:#c4b5fd;padding:0 2px 2px 2px;letter-spacing:0.2px;}',
+    '.krito-ly4-hdrtag-v1649.is-full{color:#7dd3fc;}'
   ].join('\n');
 
   var stEl = document.createElement('style');
-  stEl.id = 'kritoV1649Css';
+  stEl.id = 'kritoV1649BCss';
   stEl.textContent = css;
   document.head.appendChild(stEl);
 
-  var HERO_HDR_STATE = {
-    selectedHeader: localStorage.getItem('krito_hero_selected_header_v1649') || 'Master_GROUP NAME5'
-  };
+  var FY_MON_ORDER = ['APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'JAN', 'FEB', 'MAR'];
+  var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var NUM_MON = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  var SHORT_MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+  var STATE = {
+    selectedHeader: localStorage.getItem('krito_hero_ly_header_v1649') || ''
+  };
+  window._kritoHeroLyHeaderStateV1649 = STATE;
+
+  var isRunning = false;
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
   function esc49(s) {
     if (typeof escHtml === 'function') return escHtml(s);
     return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
   }
-
+  function fmtQ49(v) {
+    if (typeof fmtNum === 'function') return fmtNum(Math.round(Number(v) || 0));
+    return Math.round(Number(v) || 0).toLocaleString('en-IN');
+  }
+  function fmtI49(v) {
+    if (typeof fmtINR === 'function') return fmtINR(Math.round(Number(v) || 0));
+    return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN');
+  }
   function normValUp49(v) {
     var s = String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, ' ');
     if (s === '' || s === '(BLANK)' || s === 'BLANK' || s === '(ENTER ATTRIBUTES)' || s === 'ENTER ATTRIBUTES' || s === '⚠️ (ENTER ATTRIBUTES)') {
       return '__BLANK_ATTR__';
     }
     return s;
+  }
+  function getCaseEntry49(obj, key) {
+    if (!obj || typeof obj !== 'object' || !key) return null;
+    if (key in obj) return obj[key];
+    var up = String(key).trim().toUpperCase();
+    var ks = Object.keys(obj);
+    for (var i = 0; i < ks.length; i++) {
+      if (String(ks[i]).trim().toUpperCase() === up) return obj[ks[i]];
+    }
+    return null;
+  }
+  function monthToFy49(mKey) {
+    var m = String(mKey || '').match(/^([A-Z]{3})-(\d{4})$/);
+    if (!m) return '';
+    var y = parseInt(m[2], 10);
+    var sy = (m[1] === 'JAN' || m[1] === 'FEB' || m[1] === 'MAR') ? (y - 1) : y;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function shiftFy49(fyKey, delta) {
+    var m = String(fyKey || '').match(/^(\d{4})-(\d{2})$/);
+    if (!m) return '';
+    var sy = parseInt(m[1], 10) + delta;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function getMonthsForFy49(fyKey) {
+    var m = String(fyKey || '').match(/^(\d{4})-(\d{2})$/);
+    if (!m) return [];
+    var sy = parseInt(m[1], 10);
+    return FY_MON_ORDER.map(function(mon) {
+      var yr = (mon === 'JAN' || mon === 'FEB' || mon === 'MAR') ? (sy + 1) : sy;
+      return mon + '-' + yr;
+    });
+  }
+  function shiftMonthKey49(mKey, deltaYears) {
+    var m = String(mKey || '').match(/^([A-Z]{3})-(\d{4})$/);
+    if (!m) return '';
+    return m[1] + '-' + (parseInt(m[2], 10) + deltaYears);
+  }
+  function shiftIsoYear49(iso, delta) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    return (parseInt(m[1], 10) + delta) + '-' + m[2] + '-' + m[3];
   }
 
   function getActiveType49() {
@@ -22071,220 +22133,686 @@ start30SecCountdownLoop();
   function getActiveBrand49() {
     return (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
   }
+  function getActivePeriod49() {
+    return (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? ACTIVE_MONTH : '';
+  }
 
-  function getAllAvailableHeadersForBrand49() {
-    var set = new Set();
+  function getBrandDataset49() {
     try {
-      var br = getActiveBrand49();
-      if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.datasets) {
-        var ds = LIVE_PAYLOAD.datasets[getActiveType49()] && LIVE_PAYLOAD.datasets[getActiveType49()][br];
-        if (ds) {
-          Object.keys(ds).forEach(function(pk) {
-            var p = ds[pk];
-            if (p && p.attributes) {
-              Object.keys(p.attributes).forEach(function(h) { if (h) set.add(h); });
-            }
-          });
-        }
+      if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return null;
+      var tk = getActiveType49(), br = getActiveBrand49();
+      if (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[tk] && LIVE_PAYLOAD.datasets[tk][br]) {
+        return LIVE_PAYLOAD.datasets[tk][br];
+      }
+      if (tk === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br]) {
+        return LIVE_PAYLOAD.brands[br];
       }
     } catch (e) {}
-    var arr = Array.from(set).sort();
-    // Prioritize Group 5 on top
-    var g5 = arr.find(function(h) { return h.toUpperCase().indexOf('GROUP NAME5') !== -1 || h.toUpperCase() === 'MASTER_GROUP NAME5'; });
-    if (g5) {
-      arr = [g5].concat(arr.filter(function(h) { return h !== g5; }));
+    return null;
+  }
+
+  function getPeriodObj49(pKey) {
+    var ds = getBrandDataset49();
+    return (ds && pKey && ds[pKey]) ? ds[pKey] : null;
+  }
+
+  function isCompareLyOn49() {
+    try { if (typeof COMPARE_LY !== 'undefined') return !!COMPARE_LY; } catch (e) {}
+    var chks = document.querySelectorAll('input[type="checkbox"]');
+    for (var i = 0; i < chks.length; i++) {
+      var lbl = chks[i].closest('label') || chks[i].parentElement;
+      if (lbl && (lbl.textContent || '').toUpperCase().indexOf('COMPARE LY') !== -1) return !!chks[i].checked;
     }
+    return true;
+  }
+
+  function getActiveClusterAndPartyFilter49() {
+    var clusterUp = '', partyLow = '';
+    try {
+      var gf = window._kritoGlobalFilterV1637;
+      if (gf) {
+        if (gf.cluster) clusterUp = String(gf.cluster).trim().toUpperCase();
+        if (gf.party) partyLow = String(gf.party).trim().toLowerCase();
+      }
+    } catch (e) {}
+    if (!clusterUp) {
+      var sels = document.querySelectorAll('select');
+      for (var i = 0; i < sels.length; i++) {
+        var o0 = sels[i].options && sels[i].options[0] ? (sels[i].options[0].textContent || '') : '';
+        if (o0.toUpperCase().indexOf('ALL CLUSTERS') !== -1) {
+          var v = String(sels[i].value || '').trim().toUpperCase();
+          if (v && v !== 'ALL') clusterUp = v;
+          break;
+        }
+      }
+    }
+    if (!partyLow) {
+      var inps = document.querySelectorAll('input[type="text"], input[type="search"]');
+      for (var j = 0; j < inps.length; j++) {
+        var ph = (inps[j].getAttribute('placeholder') || '').toUpperCase();
+        if (ph.indexOf('SEARCH PARTY') !== -1 && inps[j].value) {
+          partyLow = String(inps[j].value).trim().toLowerCase();
+          break;
+        }
+      }
+    }
+    return { clusterUp: clusterUp, partyLow: partyLow };
+  }
+
+  function getAvailableHeaders49() {
+    var set = new Set();
+    var ds = getBrandDataset49();
+    if (ds) {
+      Object.keys(ds).forEach(function(pk) {
+        var p = ds[pk];
+        if (p && p.attributes) {
+          Object.keys(p.attributes).forEach(function(h) { if (h) set.add(h); });
+        }
+      });
+    }
+    var arr = Array.from(set).sort();
+    var g5 = arr.find(function(h) {
+      var u = h.toUpperCase();
+      return u === 'MASTER_GROUP NAME5' || u.indexOf('GROUP NAME5') !== -1 || u === 'GROUP5';
+    });
+    if (g5) arr = [g5].concat(arr.filter(function(h) { return h !== g5; }));
     return arr;
   }
 
-  function mountHeroHeaderDropdownInRedBox49() {
-    // Find the title element: "🔥 Tertiary Data — ARROW (63 Updated Stores | 5 Pending)"
-    var titleEl = null;
-    var allH3H4 = document.querySelectorAll('h3, h4, div');
-    for (var i = 0; i < allH3H4.length; i++) {
-      var el = allH3H4[i];
-      if (el.closest('#kritoReportsPanelV1631') || el.closest('#kritoCalModalRootV1648') || el.closest('.fs-modal-card')) continue;
-      var txt = (el.textContent || '').trim();
-      if (txt.indexOf('Updated Stores') !== -1 && (txt.indexOf('Pending') !== -1 || txt.indexOf('Stores') !== -1)) {
-        titleEl = el;
-        break;
-      }
+  function getEffectiveSelectedHeader49() {
+    var avail = getAvailableHeaders49();
+    if (STATE.selectedHeader === 'ALL_WITH_PROMO') return 'ALL_WITH_PROMO';
+    if (STATE.selectedHeader && avail.indexOf(STATE.selectedHeader) !== -1) return STATE.selectedHeader;
+    if (avail.length > 0) {
+      STATE.selectedHeader = avail[0];
+      return avail[0];
     }
-
-    if (!titleEl || !titleEl.parentElement) return;
-
-    var container = titleEl.parentElement;
-    var wrap = document.getElementById('kritoHeroHdrSelWrapV1649');
-    if (!wrap) {
-      wrap = document.createElement('div');
-      wrap.id = 'kritoHeroHdrSelWrapV1649';
-      wrap.className = 'krito-hero-hdr-sel-v1649';
-    }
-
-    var availHdrs = getAllAvailableHeadersForBrand49();
-    var curSel = HERO_HDR_STATE.selectedHeader;
-    if (curSel !== 'ALL' && availHdrs.indexOf(curSel) === -1 && availHdrs.length > 0) {
-      // Auto-fallback to Master_GROUP NAME5 if present, else first
-      var defG5 = availHdrs.find(function(h) { return h.toUpperCase().indexOf('GROUP NAME5') !== -1; }) || availHdrs[0];
-      curSel = defG5;
-      HERO_HDR_STATE.selectedHeader = curSel;
-    }
-
-    var optsHtml =
-      '<option value="' + esc49(curSel) + '" selected>📌 ' + esc49(curSel) + ' (Without Promo)</option>' +
-      availHdrs.filter(function(h) { return h !== curSel; }).map(function(h) {
-        return '<option value="' + esc49(h) + '">📌 ' + esc49(h) + '</option>';
-      }).join('') +
-      '<option value="ALL"' + (curSel === 'ALL' ? ' selected' : '') + '>🌐 All Items (With Promo)</option>';
-
-    var selectHtml = '<select id="kritoHeroHdrDropdownV1649" onchange="window.onKritoHeroHeaderChangeV1649(this.value)" title="Select Header to Filter Hero Totals & LY Comparison (Without Promo)">' + optsHtml + '</select>';
-
-    if (wrap.innerHTML !== selectHtml) wrap.innerHTML = selectHtml;
-
-    // Place exactly in the RED BOX spot: right after TitleEl and before All Clusters dropdown
-    if (wrap.previousElementSibling !== titleEl) {
-      titleEl.insertAdjacentElement('afterend', wrap);
-    }
+    return 'ALL_WITH_PROMO';
   }
 
-  window.onKritoHeroHeaderChangeV1649 = function(val) {
-    HERO_HDR_STATE.selectedHeader = val || 'Master_GROUP NAME5';
-    try { localStorage.setItem('krito_hero_selected_header_v1649', HERO_HDR_STATE.selectedHeader); } catch (e) {}
-    if (typeof window.runAllV1648 === 'function') window.runAllV1648();
-  };
+  function getHeaderAllowedSet49(headerName) {
+    if (!headerName || headerName === 'ALL_WITH_PROMO') return null;
+
+    if (typeof window.getStrictAllowedHeaderSetV1641 === 'function') {
+      var s = window.getStrictAllowedHeaderSetV1641(headerName);
+      if (s instanceof Set && s.size > 0) return s;
+    }
+
+    try {
+      if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.allowedHeaderValues) {
+        var arr = getCaseEntry49(ACTIVE_LINK.allowedHeaderValues, headerName);
+        if (Array.isArray(arr) && arr.length > 0) {
+          var out = new Set();
+          arr.forEach(function(v) { out.add(normValUp49(v)); });
+          return out;
+        }
+      }
+    } catch (e) {}
+
+    try {
+      if (typeof SELECTED_ATTR_SUBVALS !== 'undefined' && SELECTED_ATTR_SUBVALS) {
+        var selSet = getCaseEntry49(SELECTED_ATTR_SUBVALS, headerName);
+        if (selSet instanceof Set && selSet.size > 0) {
+          var out2 = new Set();
+          selSet.forEach(function(v) { out2.add(normValUp49(v)); });
+          return out2;
+        }
+      }
+    } catch (e) {}
+
+    return null;
+  }
+
+  function isSubValAllowed49(valStr, allowSet) {
+    if (allowSet instanceof Set) {
+      return allowSet.has(normValUp49(valStr));
+    }
+    var u = String(valStr || '').trim().toUpperCase();
+    return u.indexOf('PROMO') === -1;
+  }
 
   // =========================================================================
-  // OVERRIDE v16.48's compute4LyRowsData48 TO FILTER BY SELECTED HEADER (WITHOUT PROMO)
+  // 1. MOUNT HEADER DROPDOWN IN RED BOX (LEFT OF "All Clusters")
   // =========================================================================
-  function getPermittedSubValsForHeader49(headerName) {
-    if (typeof window.getStrictAllowedHeaderSetV1641 === 'function') {
-      return window.getStrictAllowedHeaderSetV1641(headerName);
+  function findAllClustersSelect49() {
+    var sels = document.querySelectorAll('select');
+    for (var i = 0; i < sels.length; i++) {
+      var s = sels[i];
+      if (s.closest('#kritoReportsPanelV1631') || s.closest('#kritoCalModalRootV1648') || s.closest('.fs-modal-card')) continue;
+      var o0 = s.options && s.options[0] ? (s.options[0].textContent || '') : '';
+      if (o0.toUpperCase().indexOf('ALL CLUSTERS') !== -1) return s;
     }
     return null;
   }
 
-  function sumPeriodFilteredByHeader49(pObj, headerName, flt) {
+  function mountHeroHeaderDropdown49() {
+    var oldDraftWrap = document.getElementById('kritoHeroHdrSelWrapV1649');
+    if (oldDraftWrap) oldDraftWrap.remove();
+
+    var clSel = findAllClustersSelect49();
+    if (!clSel || !clSel.parentElement) return;
+
+    var avail = getAvailableHeaders49();
+    if (avail.length === 0) return;
+
+    var curSel = getEffectiveSelectedHeader49();
+    var isFull = (curSel === 'ALL_WITH_PROMO');
+
+    var wrap = document.getElementById('kritoHeroHdrWrapV1649');
+    if (!wrap) {
+      wrap = document.createElement('span');
+      wrap.id = 'kritoHeroHdrWrapV1649';
+      wrap.className = 'krito-hero-hdr-wrap-v1649';
+    }
+
+    var optsHtml = avail.map(function(h) {
+      return '<option value="' + esc49(h) + '"' + (curSel === h ? ' selected' : '') + '>📌 ' + esc49(h) + ' (W/o Promo)</option>';
+    }).join('') +
+      '<option value="ALL_WITH_PROMO"' + (isFull ? ' selected' : '') + '>🌐 Full Total (With Promo)</option>';
+
+    var selHtml = '<select id="kritoHeroHdrSelV1649" class="krito-hero-hdr-sel-v1649' + (isFull ? ' is-with-promo' : '') + '" title="Hero LY Header Filter — Without Promo (connected with Header permissions & chips)">' + optsHtml + '</select>';
+
+    if (wrap.innerHTML !== selHtml) {
+      wrap.innerHTML = selHtml;
+    }
+
+    if (wrap.nextElementSibling !== clSel) {
+      clSel.insertAdjacentElement('beforebegin', wrap);
+    }
+  }
+
+  // =========================================================================
+  // 2. EXACT HEADER-FILTERED (WITHOUT PROMO) METRICS CALCULATOR
+  // =========================================================================
+  function sumPeriodFull49(pObj, flt) {
     var out = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
     if (!pObj) return out;
-
-    // If "All Items (With Promo)" is chosen, use full period total
-    if (!headerName || headerName === 'ALL') {
-      if (typeof sumPeriodFull48 === 'function') return sumPeriodFull48(pObj, flt);
-      return out;
-    }
-
-    var aObj = (pObj.attributes && headerName) ? pObj.attributes[headerName] : null;
-    if (!aObj) {
-      // Fallback if header doesn't exist in older period
-      if (typeof sumPeriodFull48 === 'function') return sumPeriodFull48(pObj, flt);
-      return out;
-    }
-
-    var allowSet = getPermittedSubValsForHeader49(headerName);
     var hasFilter = !!(flt && (flt.clusterUp || flt.partyLow));
+    if (!hasFilter && pObj.grandTotal) {
+      out.qty = Number(pObj.grandTotal.qty) || 0;
+      out.net = Number(pObj.grandTotal.net) || 0;
+      out.mrp = Number(pObj.grandTotal.mrp) || 0;
+      out.disc = Number(pObj.grandTotal.disc) || 0;
+      out.hasData = true;
+      return out;
+    }
+    if (Array.isArray(pObj.stores)) {
+      for (var i = 0; i < pObj.stores.length; i++) {
+        var s = pObj.stores[i];
+        if (!s) continue;
+        if (flt && flt.clusterUp && String(s.manager || '').trim().toUpperCase() !== flt.clusterUp) continue;
+        if (flt && flt.partyLow && String(s.party || '').toLowerCase().indexOf(flt.partyLow) === -1) continue;
+        out.qty += Number(s.qty) || 0; out.net += Number(s.net) || 0;
+        out.mrp += Number(s.mrp) || 0; out.disc += Number(s.disc) || 0;
+        out.hasData = true;
+      }
+    }
+    return out;
+  }
 
-    // Case 1: No cluster/party filter -> sum directly from totalsMetrics!
+  function sumPeriodByHeader49(pObj, headerName, flt) {
+    if (!pObj) return { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    if (!headerName || headerName === 'ALL_WITH_PROMO') return sumPeriodFull49(pObj, flt);
+
+    var aObj = pObj.attributes ? getCaseEntry49(pObj.attributes, headerName) : null;
+    if (!aObj) return sumPeriodFull49(pObj, flt);
+
+    var allowSet = getHeaderAllowedSet49(headerName);
+    var hasFilter = !!(flt && (flt.clusterUp || flt.partyLow));
+    var out = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+
     if (!hasFilter && aObj.totalsMetrics) {
-      Object.keys(aObj.totalsMetrics).forEach(function(v) {
-        if (allowSet !== null && !allowSet.has(normValUp49(v))) return;
+      var ks = Object.keys(aObj.totalsMetrics);
+      for (var i = 0; i < ks.length; i++) {
+        var v = ks[i];
+        if (!isSubValAllowed49(v, allowSet)) continue;
         var m = aObj.totalsMetrics[v];
-        if (m && Array.isArray(m)) {
-          out.qty  += (m[0] || 0);
-          out.net  += (m[1] || 0);
-          out.mrp  += (m[2] || 0);
-          out.disc += (m[3] || 0);
-          out.hasData = true;
-        }
-      });
+        if (!Array.isArray(m)) continue;
+        out.qty  += Number(m[0]) || 0;
+        out.net  += Number(m[1]) || 0;
+        out.mrp  += Number(m[2]) || 0;
+        out.disc += Number(m[3]) || 0;
+        out.hasData = true;
+      }
       return out;
     }
 
-    // Case 2: Cluster or Party filter active -> compute through stores
     if (Array.isArray(pObj.stores)) {
-      var storesList = pObj.stores;
-      for (var i = 0; i < storesList.length; i++) {
-        var st = storesList[i];
+      for (var sIdx = 0; sIdx < pObj.stores.length; sIdx++) {
+        var st = pObj.stores[sIdx];
         if (!st) continue;
         if (flt && flt.clusterUp && String(st.manager || '').trim().toUpperCase() !== flt.clusterUp) continue;
         if (flt && flt.partyLow && String(st.party || '').toLowerCase().indexOf(flt.partyLow) === -1) continue;
 
-        // Sum store's permitted sub-values
-        var storeSubMap = aObj.byStore ? aObj.byStore[st.party] : null;
-        if (!storeSubMap && Array.isArray(st.subStores)) {
-          st.subStores.forEach(function(su) {
-            var subAttrs = su.attrs ? su.attrs[headerName] : null;
-            if (subAttrs) {
-              Object.keys(subAttrs).forEach(function(v) {
-                if (allowSet !== null && !allowSet.has(normValUp49(v))) return;
-                var q = Number(subAttrs[v]) || 0;
-                out.qty += q;
-                out.hasData = true;
-              });
-            }
-          });
-        } else if (storeSubMap) {
-          Object.keys(storeSubMap).forEach(function(v) {
-            if (allowSet !== null && !allowSet.has(normValUp49(v))) return;
-            var q = Number(storeSubMap[v]) || 0;
-            out.qty += q;
-            out.hasData = true;
-          });
+        var stAttrMap = aObj.byStore ? getCaseEntry49(aObj.byStore, st.party) : null;
+        if (!stAttrMap) continue;
+
+        var stPermQty = 0;
+        var vks = Object.keys(stAttrMap);
+        for (var j = 0; j < vks.length; j++) {
+          if (!isSubValAllowed49(vks[j], allowSet)) continue;
+          stPermQty += Number(stAttrMap[vks[j]]) || 0;
         }
-        // Net/MRP/Disc ratio proportional to permitted qty vs store qty
-        if (st.qty > 0 && out.qty > 0) {
-          var ratio = Math.min(1, out.qty / st.qty);
-          out.net  = Math.round(st.net * ratio);
-          out.mrp  = Math.round(st.mrp * ratio);
-          out.disc = Math.round(st.disc * ratio);
+        out.qty += stPermQty;
+        out.hasData = true;
+        var stTotQ = Number(st.qty) || 0;
+        if (stTotQ > 0) {
+          var ratio = Math.min(1, Math.max(0, stPermQty / stTotQ));
+          out.net  += (Number(st.net) || 0) * ratio;
+          out.mrp  += (Number(st.mrp) || 0) * ratio;
+          out.disc += (Number(st.disc) || 0) * ratio;
+        }
+      }
+      out.qty = Math.round(out.qty); out.net = Math.round(out.net);
+      out.mrp = Math.round(out.mrp); out.disc = Math.round(out.disc);
+      return out;
+    }
+
+    return sumPeriodFull49(pObj, flt);
+  }
+
+  function sumPeriodDailyByDayRange49(pObj, minDay, maxDay, flt) {
+    var out = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    if (!pObj || !pObj.daily || !Array.isArray(pObj.daily.r)) return out;
+    var hasFilter = !!(flt && (flt.clusterUp || flt.partyLow));
+    var pList = pObj.daily.p || [], cList = pObj.daily.c || [];
+
+    for (var i = 0; i < pObj.daily.r.length; i++) {
+      var dr = pObj.daily.r[i];
+      if (!dr) continue;
+      var iso = String(dr[0] || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso === '9999-99-99') continue;
+      var day = parseInt(iso.slice(8, 10), 10);
+      if (day < minDay || day > maxDay) continue;
+
+      if (!hasFilter) {
+        out.qty += Number(dr[2]) || 0; out.net += Number(dr[3]) || 0;
+        out.mrp += Number(dr[4]) || 0; out.disc += Number(dr[5]) || 0;
+        out.hasData = true;
+      } else {
+        var ents = Array.isArray(dr[6]) ? dr[6] : [];
+        for (var j = 0; j < ents.length; j++) {
+          var e = ents[j];
+          if (flt.clusterUp && String(cList[e[1]] || '').trim().toUpperCase() !== flt.clusterUp) continue;
+          if (flt.partyLow && String(pList[e[0]] || '').toLowerCase().indexOf(flt.partyLow) === -1) continue;
+          out.qty += Number(e[2]) || 0; out.net += Number(e[3]) || 0;
+          out.mrp += Number(e[4]) || 0; out.disc += Number(e[5]) || 0;
+          out.hasData = true;
         }
       }
     }
     return out;
   }
 
-  // Hook v16.48's compute4LyRowsData48 cleanly to use Header (Without Promo) aggregation
-  if (typeof window.runAllV1648 === 'function' && !window.runAllV1648._v1649) {
-    var origRun48 = window.runAllV1648;
-    window.runAllV1648 = function() {
-      mountHeroHeaderDropdownInRedBox49();
-      return origRun48.apply(this, arguments);
+  function scaleDailyByHeaderRatio49(dailyObj, pObj, headerName, flt) {
+    if (!dailyObj || !dailyObj.hasData) return dailyObj;
+    if (!headerName || headerName === 'ALL_WITH_PROMO' || !pObj) return dailyObj;
+    var fullM = sumPeriodFull49(pObj, flt);
+    var hdrM  = sumPeriodByHeader49(pObj, headerName, flt);
+    if (!hdrM.hasData) return dailyObj;
+
+    function scaleMetric(k) {
+      if (fullM[k] <= 0) return dailyObj[k];
+      var ratio = Math.min(1, Math.max(0, hdrM[k] / fullM[k]));
+      return Math.round(dailyObj[k] * ratio);
+    }
+    return {
+      qty: scaleMetric('qty'),
+      net: scaleMetric('net'),
+      mrp: scaleMetric('mrp'),
+      disc: scaleMetric('disc'),
+      hasData: true
     };
-    window.runAllV1648._v1649 = true;
   }
 
-  // Intercept Hero 4-box LY cards render to reflect Without Promo selected header!
-  function patchHeroBoxesWithHeaderLyData49() {
-    mountHeroHeaderDropdownInRedBox49();
-    var selHdr = HERO_HDR_STATE.selectedHeader;
-    if (!selHdr || selHdr === 'ALL') return;
+  function sumIsoDateRangeFiltered49(fromIso, toIso, headerName, flt) {
+    var out = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    var ds = getBrandDataset49();
+    if (!ds || !fromIso || !toIso) return out;
 
-    var wraps = document.querySelectorAll('.krito-ly4-wrap-v1648');
-    if (wraps.length === 0) return;
+    var pKeys = Object.keys(ds).filter(function(pk) {
+      var m = pk.match(/^([A-Z]{3})-(\d{4})$/);
+      if (!m) return false;
+      var ym = m[2] + '-' + pad2(MON_NUM[m[1]]);
+      return ym >= fromIso.slice(0, 7) && ym <= toIso.slice(0, 7);
+    });
 
-    // Change title label in each box to highlight that Without Promo Header filter is active
-    var headLabels = document.querySelectorAll('.krito-ly4-lbl-v1648');
-    for (var i = 0; i < headLabels.length; i++) {
-      var txt = headLabels[i].innerHTML;
-      if (txt.indexOf('Without Promo') === -1 && txt.indexOf('(') !== -1) {
-        headLabels[i].title = 'Filtered by ' + selHdr + ' (Without Promo)';
+    for (var i = 0; i < pKeys.length; i++) {
+      var pk = pKeys[i];
+      var pObj = ds[pk];
+      if (!pObj) continue;
+      var m = pk.match(/^([A-Z]{3})-(\d{4})$/);
+      var ym = m[2] + '-' + pad2(MON_NUM[m[1]]);
+      var minD = (ym === fromIso.slice(0, 7)) ? parseInt(fromIso.slice(8, 10), 10) : 1;
+      var maxD = (ym === toIso.slice(0, 7)) ? parseInt(toIso.slice(8, 10), 10) : 31;
+      var rawDaily = sumPeriodDailyByDayRange49(pObj, minD, maxD, flt);
+      var scaled = scaleDailyByHeaderRatio49(rawDaily, pObj, headerName, flt);
+      if (scaled.hasData) {
+        out.qty += scaled.qty; out.net += scaled.net;
+        out.mrp += scaled.mrp; out.disc += scaled.disc;
+        out.hasData = true;
       }
     }
+    return out;
   }
 
-  ['renderApp', 'updateStoreTableBodyOnly', 'runAllV1648'].forEach(function(fn) {
-    if (typeof window[fn] === 'function' && !window[fn]._v1649Hook) {
-      var orig = window[fn];
-      window[fn] = function() {
-        var res = orig.apply(this, arguments);
-        patchHeroBoxesWithHeaderLyData49();
-        return res;
-      };
-      window[fn]._v1649Hook = true;
+  function findLatestDateInMonthObj49(pObj) {
+    if (!pObj || !pObj.daily || !Array.isArray(pObj.daily.r)) return null;
+    var maxIso = '';
+    for (var i = 0; i < pObj.daily.r.length; i++) {
+      var iso = String(pObj.daily.r[i][0] || '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso) && iso !== '9999-99-99' && iso > maxIso) maxIso = iso;
+    }
+    return maxIso ? { iso: maxIso, day: parseInt(maxIso.slice(8, 10), 10) } : null;
+  }
+
+  function getLatestMonthInFy49(fyKey) {
+    var ds = getBrandDataset49();
+    if (!ds) return '';
+    var ms = getMonthsForFy49(fyKey);
+    for (var i = ms.length - 1; i >= 0; i--) {
+      if (ds[ms[i]]) return ms[i];
+    }
+    return ms[0] || '';
+  }
+
+  function computeHeaderConnected4LyData49(headerName) {
+    var flt = getActiveClusterAndPartyFilter49();
+    var activeP = getActivePeriod49();
+    var cal = window._kritoTopCalendarStateV1648 || { active: false };
+
+    var refMonth = '', refFy = '';
+    var fromDay = 1, cutoffDay = 31;
+
+    if (cal.active && cal.fromIso && cal.toIso) {
+      var mTo = cal.toIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      var mFr = cal.fromIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (mTo && mFr) {
+        refMonth = NUM_MON[parseInt(mTo[2], 10)] + '-' + mTo[1];
+        refFy = monthToFy49(refMonth);
+        cutoffDay = parseInt(mTo[3], 10);
+        fromDay = (cal.fromIso.slice(0, 7) === cal.toIso.slice(0, 7)) ? parseInt(mFr[3], 10) : 1;
+      }
+    } else if (/^[A-Z]{3}-\d{4}$/.test(activeP)) {
+      refMonth = activeP;
+      refFy = monthToFy49(activeP);
+    } else if (activeP.indexOf('FULL_FY::') === 0) {
+      refFy = activeP.replace('FULL_FY::', '');
+      refMonth = getLatestMonthInFy49(refFy);
+    }
+
+    if (!refMonth) return null;
+
+    var curMonthObj = getPeriodObj49(refMonth);
+    var lyMonth = shiftMonthKey49(refMonth, -1);
+    var lyMonthObj = getPeriodObj49(lyMonth);
+    var lyFy = shiftFy49(refFy, -1);
+
+    if (!cal.active) {
+      var latestDt = findLatestDateInMonthObj49(curMonthObj);
+      if (latestDt) {
+        cutoffDay = latestDt.day;
+      } else {
+        var now = new Date();
+        var curCalM = NUM_MON[now.getMonth() + 1] + '-' + now.getFullYear();
+        cutoffDay = (refMonth === curCalM) ? now.getDate() : 31;
+      }
+    }
+
+    var refMonShort = SHORT_MON[MON_NUM[refMonth.slice(0, 3)] || 1] || refMonth.slice(0, 3);
+    var tillDateTag = (cal.active && fromDay > 1) ? (fromDay + '–' + cutoffDay + ' ' + refMonShort) : ('Till ' + cutoffDay + ' ' + refMonShort);
+
+    // 1. Curr Month LY (Till Current Date) — Header Filtered (Without Promo)
+    var curMthTill = (cal.active && cal.fromIso && cal.toIso)
+      ? sumIsoDateRangeFiltered49(cal.fromIso, cal.toIso, headerName, flt)
+      : sumPeriodByHeader49(curMonthObj, headerName, flt);
+
+    var lyMthTill = (cal.active && cal.fromIso && cal.toIso)
+      ? sumIsoDateRangeFiltered49(shiftIsoYear49(cal.fromIso, -1), shiftIsoYear49(cal.toIso, -1), headerName, flt)
+      : scaleDailyByHeaderRatio49(sumPeriodDailyByDayRange49(lyMonthObj, 1, cutoffDay, flt), lyMonthObj, headerName, flt);
+
+    // 2. Curr Month LY (Full Month) — Header Filtered (Without Promo)
+    var curMthFull = sumPeriodByHeader49(curMonthObj, headerName, flt);
+    var lyMthFull  = sumPeriodByHeader49(lyMonthObj, headerName, flt);
+
+    // 3. Curr Year LY (Till Current Date) — Header Filtered (Without Promo)
+    var curFyMonths = getMonthsForFy49(refFy);
+    var lyFyMonths  = getMonthsForFy49(lyFy);
+    var refIdxInFy = curFyMonths.indexOf(refMonth);
+    if (refIdxInFy < 0) refIdxInFy = curFyMonths.length - 1;
+
+    var curYrTill = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    var lyYrTill  = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+
+    for (var i = 0; i <= refIdxInFy; i++) {
+      var cmObj = getPeriodObj49(curFyMonths[i]);
+      var lmObj = getPeriodObj49(lyFyMonths[i]);
+
+      var cPart = (i === refIdxInFy && cal.active)
+        ? scaleDailyByHeaderRatio49(sumPeriodDailyByDayRange49(cmObj, 1, cutoffDay, flt), cmObj, headerName, flt)
+        : sumPeriodByHeader49(cmObj, headerName, flt);
+      if (cPart.hasData) {
+        curYrTill.qty += cPart.qty; curYrTill.net += cPart.net;
+        curYrTill.mrp += cPart.mrp; curYrTill.disc += cPart.disc;
+        curYrTill.hasData = true;
+      }
+
+      var lPart = (i === refIdxInFy)
+        ? scaleDailyByHeaderRatio49(sumPeriodDailyByDayRange49(lmObj, 1, cutoffDay, flt), lmObj, headerName, flt)
+        : sumPeriodByHeader49(lmObj, headerName, flt);
+      if (lPart.hasData) {
+        lyYrTill.qty += lPart.qty; lyYrTill.net += lPart.net;
+        lyYrTill.mrp += lPart.mrp; lyYrTill.disc += lPart.disc;
+        lyYrTill.hasData = true;
+      }
+    }
+
+    // 4. Curr Year LY (Full Year) — Header Filtered (Without Promo)
+    var curYrFullObj = getPeriodObj49('FULL_FY::' + refFy);
+    var curYrFull = curYrFullObj ? sumPeriodByHeader49(curYrFullObj, headerName, flt) : curYrTill;
+
+    var lyYrFullObj = getPeriodObj49('FULL_FY::' + lyFy);
+    var lyYrFull = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    if (lyYrFullObj) {
+      lyYrFull = sumPeriodByHeader49(lyYrFullObj, headerName, flt);
+    } else {
+      for (var j = 0; j < lyFyMonths.length; j++) {
+        var p = sumPeriodByHeader49(getPeriodObj49(lyFyMonths[j]), headerName, flt);
+        if (p.hasData) {
+          lyYrFull.qty += p.qty; lyYrFull.net += p.net;
+          lyYrFull.mrp += p.mrp; lyYrFull.disc += p.disc;
+          lyYrFull.hasData = true;
+        }
+      }
+    }
+
+    return {
+      headerName: headerName,
+      refMonth: refMonth, lyMonth: lyMonth,
+      refFy: refFy, lyFy: lyFy,
+      tillDateTag: tillDateTag,
+      curMthTill: curMthTill, lyMthTill: lyMthTill,
+      curMthFull: curMthFull, lyMthFull: lyMthFull,
+      curYrTill: curYrTill, lyYrTill: lyYrTill,
+      curYrFull: curYrFull, lyYrFull: lyYrFull
+    };
+  }
+
+  function pctBadge49(curV, lyV, lyHasData) {
+    if (!lyHasData || !lyV) {
+      if (curV > 0) return '<span class="krito-ly4-pct-v1648 is-new">★ NEW</span>';
+      return '<span class="krito-ly4-pct-v1648 is-na">-</span>';
+    }
+    var p = ((curV - lyV) / Math.abs(lyV)) * 100;
+    var cls = p >= 0 ? 'is-up' : 'is-dn';
+    var arrow = p >= 0 ? '▲ +' : '▼ ';
+    return '<span class="krito-ly4-pct-v1648 ' + cls + '">' + arrow + p.toFixed(1) + '%</span>';
+  }
+
+  function buildConnected4LyHtml49(data, metricKey) {
+    var isQty = (metricKey === 'qty');
+    var fmt = isQty ? fmtQ49 : fmtI49;
+    var isFullMode = (data.headerName === 'ALL_WITH_PROMO');
+    var tagText = isFullMode
+      ? '🌐 FULL TOTAL (WITH PROMO)'
+      : ('📌 ' + data.headerName + ' (WITHOUT PROMO)');
+
+    function rowHtml(label, curSub, lyVal, curVal, lyHasData, tipText) {
+      var valTxt = lyHasData ? fmt(lyVal) : '-';
+      return '<div class="krito-ly4-row-v1648" title="' + esc49(tipText) + '">' +
+        '<div class="krito-ly4-lbl-v1648">' + label + (curSub ? ('<span class="krito-ly4-subcur-v1648">' + curSub + '</span>') : '') + '</div>' +
+        '<div class="krito-ly4-right-v1648">' +
+          '<span class="krito-ly4-val-v1648">' + valTxt + '</span>' +
+          pctBadge49(curVal, lyVal, lyHasData) +
+        '</div>' +
+      '</div>';
+    }
+
+    var mCurTill = data.curMthTill[metricKey] || 0, mLyTill = data.lyMthTill[metricKey] || 0;
+    var mCurFull = data.curMthFull[metricKey] || 0, mLyFull = data.lyMthFull[metricKey] || 0;
+    var yCurTill = data.curYrTill[metricKey] || 0,  yLyTill = data.lyYrTill[metricKey] || 0;
+    var yCurFull = data.curYrFull[metricKey] || 0,  yLyFull = data.lyYrFull[metricKey] || 0;
+
+    return '<div class="krito-ly4-wrap-v1648" data-ly4-hdr-v1649="' + esc49(data.headerName) + '">' +
+      '<div class="krito-ly4-hdrtag-v1649' + (isFullMode ? ' is-full' : '') + '"><span>' + esc49(tagText) + '</span></div>' +
+      rowHtml(
+        'Curr Mth LY <b>(' + esc49(data.tillDateTag) + ')</b>',
+        '',
+        mLyTill, mCurTill, data.lyMthTill.hasData,
+        tagText + ' | Curr (' + data.tillDateTag + '): ' + fmt(mCurTill) + ' vs LY (' + data.lyMonth + ' ' + data.tillDateTag + '): ' + fmt(mLyTill)
+      ) +
+      rowHtml(
+        'Curr Mth LY <b>(Full ' + esc49(data.lyMonth) + ')</b>',
+        '',
+        mLyFull, mCurFull, data.lyMthFull.hasData,
+        tagText + ' | Curr (' + data.refMonth + '): ' + fmt(mCurFull) + ' vs LY Full (' + data.lyMonth + '): ' + fmt(mLyFull)
+      ) +
+      rowHtml(
+        'Curr Yr LY <b>(' + esc49(data.tillDateTag) + ')</b>',
+        'YTD ' + esc49(data.refFy) + ': ' + fmt(yCurTill),
+        yLyTill, yCurTill, data.lyYrTill.hasData,
+        tagText + ' | Curr FY ' + data.refFy + ' (' + data.tillDateTag + '): ' + fmt(yCurTill) + ' vs LY FY ' + data.lyFy + ' (' + data.tillDateTag + '): ' + fmt(yLyTill)
+      ) +
+      rowHtml(
+        'Curr Yr LY <b>(Full ' + esc49(data.lyFy) + ')</b>',
+        '',
+        yLyFull, yCurFull, data.lyYrFull.hasData,
+        tagText + ' | Curr FY ' + data.refFy + ': ' + fmt(yCurFull) + ' vs LY Full FY ' + data.lyFy + ': ' + fmt(yLyFull)
+      ) +
+    '</div>';
+  }
+
+  function findHeroKpiCards49() {
+    var result = [];
+    var grids = document.querySelectorAll('div');
+    for (var i = 0; i < grids.length; i++) {
+      var el = grids[i];
+      if (el.closest('#kritoCalModalRootV1648') || el.closest('#kritoReportsPanelV1631') || el.closest('.fs-modal-card')) continue;
+      var kids = el.children;
+      if (kids.length < 2 || kids.length > 5) continue;
+      var txt0 = (kids[0].textContent || '').toUpperCase();
+      var txtAll = (el.textContent || '').toUpperCase();
+      if (txt0.indexOf('TOTAL QTY') !== -1 && (txtAll.indexOf('NET VALUE') !== -1 || txtAll.indexOf('SELL-OUT VALUE') !== -1 || txtAll.indexOf('VALUE') !== -1) && txtAll.indexOf('PER DAY SALE') === -1) {
+        for (var k = 0; k < kids.length; k++) {
+          var kt = (kids[k].textContent || '').toUpperCase();
+          var mKey = '';
+          if (kt.indexOf('DISCOUNT') !== -1) mKey = 'disc';
+          else if (kt.indexOf('TOTAL MRP') !== -1) mKey = 'mrp';
+          else if (kt.indexOf('VALUE') !== -1) mKey = 'net';
+          else if (kt.indexOf('QTY') !== -1) mKey = 'qty';
+          if (mKey) result.push({ el: kids[k], metric: mKey });
+        }
+        if (result.length >= 2) break;
+        result = [];
+      }
+    }
+    return result;
+  }
+
+  function applyHeroHeaderConnectedLy49() {
+    if (isRunning) return;
+    isRunning = true;
+    try {
+      mountHeroHeaderDropdown49();
+      var cards = findHeroKpiCards49();
+      if (cards.length === 0) return;
+
+      if (!isCompareLyOn49()) {
+        cards.forEach(function(c) {
+          var old = c.el.querySelector('.krito-ly4-wrap-v1648');
+          if (old) old.remove();
+        });
+        return;
+      }
+
+      var selHdr = getEffectiveSelectedHeader49();
+      var data = computeHeaderConnected4LyData49(selHdr);
+      if (!data) return;
+
+      cards.forEach(function(c) {
+        var html = buildConnected4LyHtml49(data, c.metric);
+        var old = c.el.querySelector('.krito-ly4-wrap-v1648');
+        if (old) {
+          if (old.outerHTML !== html) old.outerHTML = html;
+        } else {
+          c.el.insertAdjacentHTML('beforeend', html);
+        }
+      });
+    } finally {
+      isRunning = false;
+    }
+  }
+  window.applyHeroHeaderConnectedLyV1649 = applyHeroHeaderConnectedLy49;
+
+  // =========================================================================
+  // 3. EVENT LISTENERS & HOOKS
+  // =========================================================================
+  window.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.id === 'kritoHeroHdrSelV1649') {
+      ev.stopPropagation();
+      STATE.selectedHeader = el.value || 'ALL_WITH_PROMO';
+      try { localStorage.setItem('krito_hero_ly_header_v1649', STATE.selectedHeader); } catch (e) {}
+      applyHeroHeaderConnectedLy49();
+      return;
+    }
+    setTimeout(applyHeroHeaderConnectedLy49, 45);
+    setTimeout(applyHeroHeaderConnectedLy49, 140);
+  }, true);
+
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.attr-bar') || t.closest('#kritoHeaderDataModeBtnV1647') || t.closest('[data-hdrmode-v1647]') || t.closest('[data-cal48-action]') || t.closest('#kritoTopCalendarClrV1648') || t.closest('#kritoCalStripClrBtnV1648')) {
+      setTimeout(applyHeroHeaderConnectedLy49, 45);
+      setTimeout(applyHeroHeaderConnectedLy49, 180);
+    }
+  }, true);
+
+  window.addEventListener('input', function(ev) {
+    var el = ev.target;
+    if (el && el.getAttribute && (el.getAttribute('placeholder') || '').toUpperCase().indexOf('SEARCH PARTY') !== -1) {
+      setTimeout(applyHeroHeaderConnectedLy49, 60);
     }
   });
 
-  setTimeout(patchHeroBoxesWithHeaderLyData49, 400);
-  setInterval(mountHeroHeaderDropdownInRedBox49, 1500);
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyGlobalFilterEverywhereV1637', 'enforceLinkDefaultEverywhereV1647', 'runAllV1648'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1649) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        applyHeroHeaderConnectedLy49();
+        return res;
+      };
+      window[fn]._v1649 = true;
+    }
+  });
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    applyHeroHeaderConnectedLy49();
+    setTimeout(applyHeroHeaderConnectedLy49, 250);
+  }
 
 })();
 </script>
