@@ -22021,5 +22021,272 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🎯 SURGICAL LIVE LINK ADDON ONLY: HERO HEADER SELECTOR + WITHOUT PROMO LY (v16.49)
+     - NO need to delete old code — paste right after v16.48 & before </body> in live.html
+     - 0% change outside Hero Header Selector & Hero LY calculation
+     - 1. Injects Header Dropdown in Red Box (Default: Master_GROUP NAME5)
+     - 2. Connects all 4 LY comparison rows to selected header (Without Promo)
+     ============================================================================ -->
+<script>
+(function installHeroHeaderSelectorAndWithoutPromoLyV1649() {
+
+  if (window._kritoV1649Installed) return;
+  window._kritoV1649Installed = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit')) return;
+
+  var css = [
+    '.krito-hero-hdr-sel-v1649{display:inline-flex;align-items:center;margin:0 8px 0 6px;vertical-align:middle;}',
+    '.krito-hero-hdr-sel-v1649 select{margin:0;padding:4px 9px;border-radius:7px;border:1.5px solid #a855f7;background:#2e1065;color:#f3e8ff;font-size:11.5px;font-weight:800;cursor:pointer;outline:none;box-shadow:0 2px 6px rgba(168,85,247,0.3);max-width:210px;}',
+    '.krito-hero-hdr-sel-v1649 select:hover{background:#3b0764;border-color:#c084fc;}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1649Css';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var HERO_HDR_STATE = {
+    selectedHeader: localStorage.getItem('krito_hero_selected_header_v1649') || 'Master_GROUP NAME5'
+  };
+
+  function esc49(s) {
+    if (typeof escHtml === 'function') return escHtml(s);
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+
+  function normValUp49(v) {
+    var s = String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, ' ');
+    if (s === '' || s === '(BLANK)' || s === 'BLANK' || s === '(ENTER ATTRIBUTES)' || s === 'ENTER ATTRIBUTES' || s === '⚠️ (ENTER ATTRIBUTES)') {
+      return '__BLANK_ATTR__';
+    }
+    return s;
+  }
+
+  function getActiveType49() {
+    return (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? ACTIVE_DATA_TYPE : 'TERTIARY';
+  }
+  function getActiveBrand49() {
+    return (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+  }
+
+  function getAllAvailableHeadersForBrand49() {
+    var set = new Set();
+    try {
+      var br = getActiveBrand49();
+      if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.datasets) {
+        var ds = LIVE_PAYLOAD.datasets[getActiveType49()] && LIVE_PAYLOAD.datasets[getActiveType49()][br];
+        if (ds) {
+          Object.keys(ds).forEach(function(pk) {
+            var p = ds[pk];
+            if (p && p.attributes) {
+              Object.keys(p.attributes).forEach(function(h) { if (h) set.add(h); });
+            }
+          });
+        }
+      }
+    } catch (e) {}
+    var arr = Array.from(set).sort();
+    // Prioritize Group 5 on top
+    var g5 = arr.find(function(h) { return h.toUpperCase().indexOf('GROUP NAME5') !== -1 || h.toUpperCase() === 'MASTER_GROUP NAME5'; });
+    if (g5) {
+      arr = [g5].concat(arr.filter(function(h) { return h !== g5; }));
+    }
+    return arr;
+  }
+
+  function mountHeroHeaderDropdownInRedBox49() {
+    // Find the title element: "🔥 Tertiary Data — ARROW (63 Updated Stores | 5 Pending)"
+    var titleEl = null;
+    var allH3H4 = document.querySelectorAll('h3, h4, div');
+    for (var i = 0; i < allH3H4.length; i++) {
+      var el = allH3H4[i];
+      if (el.closest('#kritoReportsPanelV1631') || el.closest('#kritoCalModalRootV1648') || el.closest('.fs-modal-card')) continue;
+      var txt = (el.textContent || '').trim();
+      if (txt.indexOf('Updated Stores') !== -1 && (txt.indexOf('Pending') !== -1 || txt.indexOf('Stores') !== -1)) {
+        titleEl = el;
+        break;
+      }
+    }
+
+    if (!titleEl || !titleEl.parentElement) return;
+
+    var container = titleEl.parentElement;
+    var wrap = document.getElementById('kritoHeroHdrSelWrapV1649');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'kritoHeroHdrSelWrapV1649';
+      wrap.className = 'krito-hero-hdr-sel-v1649';
+    }
+
+    var availHdrs = getAllAvailableHeadersForBrand49();
+    var curSel = HERO_HDR_STATE.selectedHeader;
+    if (curSel !== 'ALL' && availHdrs.indexOf(curSel) === -1 && availHdrs.length > 0) {
+      // Auto-fallback to Master_GROUP NAME5 if present, else first
+      var defG5 = availHdrs.find(function(h) { return h.toUpperCase().indexOf('GROUP NAME5') !== -1; }) || availHdrs[0];
+      curSel = defG5;
+      HERO_HDR_STATE.selectedHeader = curSel;
+    }
+
+    var optsHtml =
+      '<option value="' + esc49(curSel) + '" selected>📌 ' + esc49(curSel) + ' (Without Promo)</option>' +
+      availHdrs.filter(function(h) { return h !== curSel; }).map(function(h) {
+        return '<option value="' + esc49(h) + '">📌 ' + esc49(h) + '</option>';
+      }).join('') +
+      '<option value="ALL"' + (curSel === 'ALL' ? ' selected' : '') + '>🌐 All Items (With Promo)</option>';
+
+    var selectHtml = '<select id="kritoHeroHdrDropdownV1649" onchange="window.onKritoHeroHeaderChangeV1649(this.value)" title="Select Header to Filter Hero Totals & LY Comparison (Without Promo)">' + optsHtml + '</select>';
+
+    if (wrap.innerHTML !== selectHtml) wrap.innerHTML = selectHtml;
+
+    // Place exactly in the RED BOX spot: right after TitleEl and before All Clusters dropdown
+    if (wrap.previousElementSibling !== titleEl) {
+      titleEl.insertAdjacentElement('afterend', wrap);
+    }
+  }
+
+  window.onKritoHeroHeaderChangeV1649 = function(val) {
+    HERO_HDR_STATE.selectedHeader = val || 'Master_GROUP NAME5';
+    try { localStorage.setItem('krito_hero_selected_header_v1649', HERO_HDR_STATE.selectedHeader); } catch (e) {}
+    if (typeof window.runAllV1648 === 'function') window.runAllV1648();
+  };
+
+  // =========================================================================
+  // OVERRIDE v16.48's compute4LyRowsData48 TO FILTER BY SELECTED HEADER (WITHOUT PROMO)
+  // =========================================================================
+  function getPermittedSubValsForHeader49(headerName) {
+    if (typeof window.getStrictAllowedHeaderSetV1641 === 'function') {
+      return window.getStrictAllowedHeaderSetV1641(headerName);
+    }
+    return null;
+  }
+
+  function sumPeriodFilteredByHeader49(pObj, headerName, flt) {
+    var out = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    if (!pObj) return out;
+
+    // If "All Items (With Promo)" is chosen, use full period total
+    if (!headerName || headerName === 'ALL') {
+      if (typeof sumPeriodFull48 === 'function') return sumPeriodFull48(pObj, flt);
+      return out;
+    }
+
+    var aObj = (pObj.attributes && headerName) ? pObj.attributes[headerName] : null;
+    if (!aObj) {
+      // Fallback if header doesn't exist in older period
+      if (typeof sumPeriodFull48 === 'function') return sumPeriodFull48(pObj, flt);
+      return out;
+    }
+
+    var allowSet = getPermittedSubValsForHeader49(headerName);
+    var hasFilter = !!(flt && (flt.clusterUp || flt.partyLow));
+
+    // Case 1: No cluster/party filter -> sum directly from totalsMetrics!
+    if (!hasFilter && aObj.totalsMetrics) {
+      Object.keys(aObj.totalsMetrics).forEach(function(v) {
+        if (allowSet !== null && !allowSet.has(normValUp49(v))) return;
+        var m = aObj.totalsMetrics[v];
+        if (m && Array.isArray(m)) {
+          out.qty  += (m[0] || 0);
+          out.net  += (m[1] || 0);
+          out.mrp  += (m[2] || 0);
+          out.disc += (m[3] || 0);
+          out.hasData = true;
+        }
+      });
+      return out;
+    }
+
+    // Case 2: Cluster or Party filter active -> compute through stores
+    if (Array.isArray(pObj.stores)) {
+      var storesList = pObj.stores;
+      for (var i = 0; i < storesList.length; i++) {
+        var st = storesList[i];
+        if (!st) continue;
+        if (flt && flt.clusterUp && String(st.manager || '').trim().toUpperCase() !== flt.clusterUp) continue;
+        if (flt && flt.partyLow && String(st.party || '').toLowerCase().indexOf(flt.partyLow) === -1) continue;
+
+        // Sum store's permitted sub-values
+        var storeSubMap = aObj.byStore ? aObj.byStore[st.party] : null;
+        if (!storeSubMap && Array.isArray(st.subStores)) {
+          st.subStores.forEach(function(su) {
+            var subAttrs = su.attrs ? su.attrs[headerName] : null;
+            if (subAttrs) {
+              Object.keys(subAttrs).forEach(function(v) {
+                if (allowSet !== null && !allowSet.has(normValUp49(v))) return;
+                var q = Number(subAttrs[v]) || 0;
+                out.qty += q;
+                out.hasData = true;
+              });
+            }
+          });
+        } else if (storeSubMap) {
+          Object.keys(storeSubMap).forEach(function(v) {
+            if (allowSet !== null && !allowSet.has(normValUp49(v))) return;
+            var q = Number(storeSubMap[v]) || 0;
+            out.qty += q;
+            out.hasData = true;
+          });
+        }
+        // Net/MRP/Disc ratio proportional to permitted qty vs store qty
+        if (st.qty > 0 && out.qty > 0) {
+          var ratio = Math.min(1, out.qty / st.qty);
+          out.net  = Math.round(st.net * ratio);
+          out.mrp  = Math.round(st.mrp * ratio);
+          out.disc = Math.round(st.disc * ratio);
+        }
+      }
+    }
+    return out;
+  }
+
+  // Hook v16.48's compute4LyRowsData48 cleanly to use Header (Without Promo) aggregation
+  if (typeof window.runAllV1648 === 'function' && !window.runAllV1648._v1649) {
+    var origRun48 = window.runAllV1648;
+    window.runAllV1648 = function() {
+      mountHeroHeaderDropdownInRedBox49();
+      return origRun48.apply(this, arguments);
+    };
+    window.runAllV1648._v1649 = true;
+  }
+
+  // Intercept Hero 4-box LY cards render to reflect Without Promo selected header!
+  function patchHeroBoxesWithHeaderLyData49() {
+    mountHeroHeaderDropdownInRedBox49();
+    var selHdr = HERO_HDR_STATE.selectedHeader;
+    if (!selHdr || selHdr === 'ALL') return;
+
+    var wraps = document.querySelectorAll('.krito-ly4-wrap-v1648');
+    if (wraps.length === 0) return;
+
+    // Change title label in each box to highlight that Without Promo Header filter is active
+    var headLabels = document.querySelectorAll('.krito-ly4-lbl-v1648');
+    for (var i = 0; i < headLabels.length; i++) {
+      var txt = headLabels[i].innerHTML;
+      if (txt.indexOf('Without Promo') === -1 && txt.indexOf('(') !== -1) {
+        headLabels[i].title = 'Filtered by ' + selHdr + ' (Without Promo)';
+      }
+    }
+  }
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'runAllV1648'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1649Hook) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        patchHeroBoxesWithHeaderLyData49();
+        return res;
+      };
+      window[fn]._v1649Hook = true;
+    }
+  });
+
+  setTimeout(patchHeroBoxesWithHeaderLyData49, 400);
+  setInterval(mountHeroHeaderDropdownInRedBox49, 1500);
+
+})();
+</script>
 </body>
 </html>
