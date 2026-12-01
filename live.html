@@ -29503,5 +29503,128 @@ start30SecCountdownLoop();
   table:has(#liveStoreTbody) thead > tr:nth-child(2) > th { top: 35px !important; transition: none !important; }
   table:has(#liveStoreTbody) tfoot > tr:nth-child(n+2) { display: none !important; }
 </style>
+ <!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: ROOT-CAUSE HEADER BLINK FIX (v16.62)
+     - Replace the bottom 7-line <style> block (or paste right before </body> in live.html)
+     - 0% change to PIN unlock, totals, LY-only rows, BA portal, or index.html
+     - Copies active Type pill (TERTIARY) into LY-ONLY rows so v16.39 never creates a
+       2nd TOTAL (8) row or 70px header jump on click
+     ============================================================================ -->
+<script>
+(function fixHeaderBlinkRootCauseOnLyOnlyRowsV1662() {
+
+  if (window._kritoV1662LiveInstalled) return;
+  window._kritoV1662LiveInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  var watchedTbody62 = null;
+  var tbodyObs62 = null;
+
+  function syncLyOnlyTypeCellAndHeaderTop62() {
+    var tbody = document.getElementById('liveStoreTbody');
+    if (!tbody) return;
+    var table = tbody.closest('table');
+    if (!table) return;
+
+    var theadRow = table.querySelector('thead tr');
+    if (!theadRow) return;
+
+    // 1. Locate exact "Type" column index in Individual Store Data
+    var ths = Array.from(theadRow.children);
+    var typeColIdx = -1;
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (th.classList.contains('krito-th-type-v1631')) { typeColIdx = i; break; }
+      var raw = (th.getAttribute('data-orig-title-v1626') || th.getAttribute('data-orig-title-v1624') || th.textContent || '')
+        .replace(/❄️|Frozen|Freeze/g, '').trim().toUpperCase();
+      if (raw === 'TYPE') { typeColIdx = i; break; }
+    }
+
+    // 2. Copy active CY row's Type pill (e.g. TERTIARY) into every LY-ONLY row
+    if (typeColIdx >= 0) {
+      var typeHidden = ths[typeColIdx].classList.contains('krito-col-hidden-v1626');
+      var rows = Array.from(tbody.children);
+      var templateTypeHtml = '';
+
+      for (var r = 0; r < rows.length; r++) {
+        var tr = rows[r];
+        if (!tr || tr.tagName !== 'TR') continue;
+        if (tr.classList.contains('total-row') || tr.classList.contains('krito-lyonly-row-v1660') || tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('expand-drawer-row')) continue;
+        var tdT = tr.children[typeColIdx];
+        if (tdT && tdT.querySelector('.krito-type-pill-v1631')) {
+          templateTypeHtml = tdT.innerHTML;
+          break;
+        }
+      }
+
+      if (!templateTypeHtml) {
+        var tKey = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? ACTIVE_DATA_TYPE : 'TERTIARY';
+        templateTypeHtml = '<span class="krito-type-pill-v1631 krito-tp-' + tKey + '">' + String(tKey).replace('_', ' ') + '</span>';
+      }
+
+      for (var j = 0; j < rows.length; j++) {
+        var lTr = rows[j];
+        if (!lTr || !lTr.classList.contains('krito-lyonly-row-v1660')) continue;
+        var lTd = lTr.children[typeColIdx];
+        if (!lTd) continue;
+        if (!lTd.querySelector('.krito-type-pill-v1631')) {
+          lTd.className = 'krito-td-type-v1631' + (typeHidden ? ' krito-col-hidden-v1626' : '');
+          lTd.innerHTML = templateTypeHtml;
+        }
+      }
+    }
+
+    // 3. Keep thead th sticky top synced to actual tfoot height
+    var tfoot = table.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    if (tfoot && tfoot.children.length > 0) {
+      var tfH = 0;
+      for (var k = 0; k < tfoot.children.length; k++) {
+        var rowH = Math.round(tfoot.children[k].getBoundingClientRect().height || tfoot.children[k].offsetHeight || 35);
+        if (rowH > 0) tfH += rowH;
+      }
+      if (tfH > 0) {
+        var targetTop = tfH + 'px';
+        for (var h = 0; h < ths.length; h++) {
+          if (ths[h].style.top !== targetTop) {
+            ths[h].style.setProperty('top', targetTop, 'important');
+          }
+        }
+      }
+    }
+
+    // 4. Observe ONLY #liveStoreTbody childList (0% interference with PIN screen or thead styles)
+    if (watchedTbody62 !== tbody) {
+      if (tbodyObs62) { try { tbodyObs62.disconnect(); } catch (e) {} }
+      watchedTbody62 = tbody;
+      tbodyObs62 = new MutationObserver(function() {
+        syncLyOnlyTypeCellAndHeaderTop62();
+      });
+      tbodyObs62.observe(tbody, { childList: true });
+    }
+  }
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyAllMultiTypeTablesV1631', 'runFullLyPartiesAndSingleTotalV1660'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1662) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        syncLyOnlyTypeCellAndHeaderTop62();
+        setTimeout(syncLyOnlyTypeCellAndHeaderTop62, 160);
+        return res;
+      };
+      window[fn]._v1662 = true;
+    }
+  });
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    syncLyOnlyTypeCellAndHeaderTop62();
+    setTimeout(syncLyOnlyTypeCellAndHeaderTop62, 260);
+    setTimeout(syncLyOnlyTypeCellAndHeaderTop62, 950);
+  }
+
+})();
+</script>
 </body>
 </html>
