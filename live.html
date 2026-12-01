@@ -30239,5 +30239,651 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🔀 SURGICAL LIVE LINK ADDON — PART 2 OF 2: MANAGER MIX + BY DEFAULT (v16.63B)
+     - Paste right after PART 1 (v16.63A) & before </body> in live.html
+     - 0% change to index.html, BA Portal, PIN unlock, or any unrequested section
+     - 1. Adds strictly 2 buttons right after "📈 KPI's": "🔀 Mix Manager" & "⭐ By Default"
+     - 2. Merges 2 managers' CY + LY data cleanly under combined name (e.g. "MUNIT / Pankaj")
+          with 100% accurate Growth %, Header breakdown, Sell Thru, KPI's & Totals
+     - 3. "⭐ By Default" saves to localStorage + Firestore Cloud so it auto-applies every time
+     ============================================================================ -->
+<script>
+(function installManagerMergeAndByDefaultV1663B() {
+
+  if (window._kritoV1663BMgrMergeInstalled) return;
+  window._kritoV1663BMgrMergeInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  var FB_PROJECT = 'krito-8feb5';
+  var FB_KEY     = 'AIzaSyA6mTlRGDuCcAYhxe10XzfXhv3JzETAxSw';
+  var FS_COL     = 'krito_ba_sales';
+  var DOC_ID     = '__CFG_MGR_MERGE_V1663__';
+  var LS_KEY     = 'krito_mgr_merge_v1663';
+
+  // =========================================================================
+  // 1. MINIMAL CSS STRICTLY FOR THE 2 BUTTONS BESIDE KPI's & MERGE POPUP
+  // =========================================================================
+  var css = [
+    '.kmg63-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:7px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;line-height:1.2;}',
+    '.kmg63-btn:hover{background:#e0f2fe;}',
+    '.kmg63-btn.is-on{background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;border-color:#1d4ed8;box-shadow:0 2px 6px rgba(37,99,235,0.3);}',
+    '.kmg63-def-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:7px;border:1.5px solid #d97706;background:#fffbeb;color:#92400e;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;line-height:1.2;}',
+    '.kmg63-def-btn:hover{background:#fef3c7;}',
+    '.kmg63-def-btn.is-on{background:linear-gradient(135deg,#059669,#10b981);color:#ffffff;border-color:#047857;box-shadow:0 2px 6px rgba(16,185,129,0.3);}',
+
+    '#kritoMgrMergeModalRootV1663{position:fixed;inset:0;z-index:100070;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.72);backdrop-filter:blur(3px);padding:14px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}',
+    '#kritoMgrMergeModalRootV1663.is-open{display:flex;}',
+    '.kmg63-card{width:100%;max-width:580px;background:#ffffff;border:2px solid #4f46e5;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,0.4);}',
+    '.kmg63-head{background:linear-gradient(135deg,#0f172a,#1e1b4b);color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;}',
+    '.kmg63-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px;max-height:78vh;overflow-y:auto;}',
+    '.kmg63-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;}',
+    '.kmg63-sel{width:100%;padding:8px 10px;border-radius:8px;border:1.5px solid #cbd5e1;font-size:12.5px;font-weight:700;color:#0f172a;background:#f8fafc;}',
+    '.kmg63-pair{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:9px;background:#f0f9ff;border:1.5px solid #7dd3fc;}',
+    '.kmg63-foot{padding:12px 18px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}'
+  ].join('\n');
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1663BCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var modalRoot = document.getElementById('kritoMgrMergeModalRootV1663');
+  if (!modalRoot) {
+    modalRoot = document.createElement('div');
+    modalRoot.id = 'kritoMgrMergeModalRootV1663';
+    document.body.appendChild(modalRoot);
+  }
+
+  function esc63B(s) {
+    if (typeof escHtml === 'function') return escHtml(s);
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp63B(s) {
+    return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+
+  // =========================================================================
+  // 2. MERGE STATE + LOCALSTORAGE & FIRESTORE BY-DEFAULT PERSISTENCE
+  // =========================================================================
+  var MERGE_STATE = {
+    active: false,
+    isDefaultOn: false,
+    updatedAtMs: 0,
+    rules: [],
+    modalOpen: false,
+    savingCloud: false,
+    statusMsg: ''
+  };
+
+  function loadMergeLocal63B() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (raw && Array.isArray(raw.rules)) {
+        MERGE_STATE.rules = raw.rules;
+        MERGE_STATE.isDefaultOn = !!raw.isDefaultOn;
+        MERGE_STATE.updatedAtMs = Number(raw.updatedAtMs) || 0;
+        MERGE_STATE.active = MERGE_STATE.isDefaultOn && MERGE_STATE.rules.length > 0;
+      }
+    } catch (e) {}
+  }
+
+  function saveMergeLocal63B() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        isDefaultOn: MERGE_STATE.isDefaultOn,
+        updatedAtMs: MERGE_STATE.updatedAtMs,
+        rules: MERGE_STATE.rules
+      }));
+    } catch (e) {}
+  }
+
+  async function fetchMergeFromCloud63B() {
+    try {
+      var url = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT +
+        '/databases/(default)/documents/' + FS_COL + '/' + encodeURIComponent(DOC_ID) +
+        '?key=' + encodeURIComponent(FB_KEY) + '&_t=' + Date.now();
+      var res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return false;
+      var doc = await res.json();
+      if (!doc || !doc.fields || !doc.fields.payloadJson || !doc.fields.payloadJson.stringValue) return false;
+      var parsed = JSON.parse(doc.fields.payloadJson.stringValue);
+      if (parsed && Array.isArray(parsed.rules)) {
+        var cloudTs = Number(parsed.updatedAtMs) || 0;
+        if (cloudTs > MERGE_STATE.updatedAtMs || (MERGE_STATE.rules.length === 0 && parsed.rules.length > 0)) {
+          MERGE_STATE.updatedAtMs = cloudTs;
+          MERGE_STATE.rules = parsed.rules;
+          MERGE_STATE.isDefaultOn = !!parsed.isDefaultOn;
+          MERGE_STATE.active = MERGE_STATE.isDefaultOn && MERGE_STATE.rules.length > 0;
+          saveMergeLocal63B();
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  async function saveMergeToCloud63B() {
+    MERGE_STATE.updatedAtMs = Date.now();
+    saveMergeLocal63B();
+    try {
+      var url = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT +
+        '/databases/(default)/documents/' + FS_COL + '/' + encodeURIComponent(DOC_ID) +
+        '?key=' + encodeURIComponent(FB_KEY);
+      var body = {
+        fields: {
+          brand: { stringValue: '__CONFIG__' },
+          configType: { stringValue: 'MANAGER_MERGE_DEFAULT_V1663' },
+          updatedAtMs: { integerValue: String(MERGE_STATE.updatedAtMs) },
+          payloadJson: { stringValue: JSON.stringify({ isDefaultOn: MERGE_STATE.isDefaultOn, updatedAtMs: MERGE_STATE.updatedAtMs, rules: MERGE_STATE.rules }) }
+        }
+      };
+      var res = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  loadMergeLocal63B();
+
+  // =========================================================================
+  // 3. NON-DESTRUCTIVE DATA-LAYER PROJECTION (100% REVERSIBLE, ZERO DRIFT)
+  // =========================================================================
+  function getActiveRulesSig63B() {
+    if (!MERGE_STATE.active || MERGE_STATE.rules.length === 0) return 'OFF';
+    return 'ON|' + MERGE_STATE.rules.map(function(r) {
+      return normUp63B(r.target) + '+' + normUp63B(r.source) + '=' + (r.display || '');
+    }).join(';');
+  }
+
+  function buildMgrRenameMap63B() {
+    var map = {};
+    if (!MERGE_STATE.active || !Array.isArray(MERGE_STATE.rules)) return map;
+    for (var i = 0; i < MERGE_STATE.rules.length; i++) {
+      var r = MERGE_STATE.rules[i];
+      if (!r || !r.target || !r.source) continue;
+      var tUp = normUp63B(r.target);
+      var sUp = normUp63B(r.source);
+      if (!tUp || !sUp || tUp === sUp) continue;
+      var disp = String(r.display || (r.target + ' / ' + r.source)).trim();
+      map[tUp] = disp;
+      map[sUp] = disp;
+    }
+    return map;
+  }
+
+  function collectUniquePeriodObjects63B(payload) {
+    var list = [];
+    var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
+    function visitBrandMap(brandMap) {
+      if (!brandMap || typeof brandMap !== 'object') return;
+      Object.keys(brandMap).forEach(function(br) {
+        var periods = brandMap[br];
+        if (!periods || typeof periods !== 'object') return;
+        Object.keys(periods).forEach(function(pk) {
+          var pObj = periods[pk];
+          if (!pObj || typeof pObj !== 'object') return;
+          if (seen) {
+            if (seen.has(pObj)) return;
+            seen.add(pObj);
+          }
+          list.push(pObj);
+        });
+      });
+    }
+    if (payload && payload.datasets) {
+      Object.keys(payload.datasets).forEach(function(tk) { visitBrandMap(payload.datasets[tk]); });
+    }
+    if (payload && payload.brands) {
+      visitBrandMap(payload.brands);
+    }
+    return list;
+  }
+
+  function backupPeriodOriginals63B(pObj) {
+    if (!pObj || pObj._kritoOrigMgrSnapV1663) return;
+    var snap = {
+      managers: Array.isArray(pObj.managers) ? pObj.managers.map(function(m) { return Object.assign({}, m); }) : null,
+      storeMgrs: Array.isArray(pObj.stores) ? pObj.stores.map(function(s) {
+        return {
+          mgr: s ? s.manager : '',
+          subMgrs: (s && Array.isArray(s.subStores)) ? s.subStores.map(function(su) { return su ? su.manager : ''; }) : null
+        };
+      }) : null,
+      pendingMgrs: Array.isArray(pObj.pending) ? pObj.pending.map(function(p) { return p ? p.manager : ''; }) : null,
+      dailyClusters: (pObj.daily && Array.isArray(pObj.daily.c)) ? pObj.daily.c.slice() : null,
+      sellOutByMgr: (pObj.sellOutSplit && pObj.sellOutSplit.byMgr) ? JSON.parse(JSON.stringify(pObj.sellOutSplit.byMgr)) : null,
+      billsByMgr: (pObj.bills && pObj.bills.byMgr) ? Object.assign({}, pObj.bills.byMgr) : null,
+      attrByMgr: {}
+    };
+    var rawAttrs = pObj._rawAttrsV1617 || pObj.attributes;
+    if (rawAttrs && typeof rawAttrs === 'object') {
+      Object.keys(rawAttrs).forEach(function(h) {
+        if (rawAttrs[h] && rawAttrs[h].byManager) {
+          snap.attrByMgr[h] = JSON.parse(JSON.stringify(rawAttrs[h].byManager));
+        }
+      });
+    }
+    pObj._kritoOrigMgrSnapV1663 = snap;
+  }
+
+  function projectPeriodWithMerge63B(pObj, renameMap) {
+    backupPeriodOriginals63B(pObj);
+    var snap = pObj._kritoOrigMgrSnapV1663;
+    if (!snap) return;
+
+    var hasMap = Object.keys(renameMap).length > 0;
+    function mapMgr(name) {
+      var orig = String(name || 'Unassigned').trim() || 'Unassigned';
+      if (!hasMap) return orig;
+      return renameMap[normUp63B(orig)] || orig;
+    }
+
+    if (snap.managers) {
+      if (!hasMap) {
+        pObj.managers = snap.managers.map(function(m) { return Object.assign({}, m); });
+      } else {
+        var mAgg = {};
+        for (var i = 0; i < snap.managers.length; i++) {
+          var m = snap.managers[i];
+          if (!m) continue;
+          var newName = mapMgr(m.manager);
+          var key = normUp63B(newName);
+          if (!mAgg[key]) {
+            mAgg[key] = { manager: newName, stores: 0, qty: 0, mrp: 0, net: 0, disc: 0, discPct: 0 };
+          }
+          mAgg[key].stores += Number(m.stores) || 0;
+          mAgg[key].qty    += Number(m.qty) || 0;
+          mAgg[key].mrp    += Number(m.mrp) || 0;
+          mAgg[key].net    += Number(m.net) || 0;
+          mAgg[key].disc   += Number(m.disc) || 0;
+        }
+        pObj.managers = Object.values(mAgg).map(function(x) {
+          x.discPct = x.mrp > 0 ? Number(((x.disc / x.mrp) * 100).toFixed(2)) : 0;
+          return x;
+        }).sort(function(a, b) { return (b.net || b.mrp) - (a.net || a.mrp); });
+      }
+    }
+
+    if (snap.storeMgrs && Array.isArray(pObj.stores)) {
+      for (var s = 0; s < pObj.stores.length && s < snap.storeMgrs.length; s++) {
+        var st = pObj.stores[s];
+        var sm = snap.storeMgrs[s];
+        if (!st || !sm) continue;
+        st.manager = mapMgr(sm.mgr);
+        if (sm.subMgrs && Array.isArray(st.subStores)) {
+          for (var u = 0; u < st.subStores.length && u < sm.subMgrs.length; u++) {
+            if (st.subStores[u]) st.subStores[u].manager = mapMgr(sm.subMgrs[u]);
+          }
+        }
+      }
+    }
+
+    if (snap.pendingMgrs && Array.isArray(pObj.pending)) {
+      for (var p = 0; p < pObj.pending.length && p < snap.pendingMgrs.length; p++) {
+        if (pObj.pending[p]) pObj.pending[p].manager = mapMgr(snap.pendingMgrs[p]);
+      }
+    }
+
+    if (snap.dailyClusters && pObj.daily && Array.isArray(pObj.daily.c)) {
+      pObj.daily.c = snap.dailyClusters.map(mapMgr);
+    }
+
+    function applyAttrByMgr(attrBag) {
+      if (!attrBag || typeof attrBag !== 'object') return;
+      Object.keys(snap.attrByMgr).forEach(function(h) {
+        if (!attrBag[h]) return;
+        var origByM = snap.attrByMgr[h];
+        if (!hasMap) {
+          attrBag[h].byManager = JSON.parse(JSON.stringify(origByM));
+          return;
+        }
+        var merged = {};
+        Object.keys(origByM).forEach(function(mName) {
+          var targetM = mapMgr(mName);
+          if (!merged[targetM]) merged[targetM] = {};
+          var valsMap = origByM[mName] || {};
+          Object.keys(valsMap).forEach(function(v) {
+            merged[targetM][v] = (merged[targetM][v] || 0) + (Number(valsMap[v]) || 0);
+          });
+        });
+        attrBag[h].byManager = merged;
+      });
+    }
+    applyAttrByMgr(pObj._rawAttrsV1617);
+    applyAttrByMgr(pObj.attributes);
+
+    if (snap.sellOutByMgr && pObj.sellOutSplit) {
+      if (!hasMap) {
+        pObj.sellOutSplit.byMgr = JSON.parse(JSON.stringify(snap.sellOutByMgr));
+      } else {
+        var soM = {};
+        Object.keys(snap.sellOutByMgr).forEach(function(mName) {
+          var tm = mapMgr(mName);
+          var tup = snap.sellOutByMgr[mName] || [0, 0, 0, 0];
+          if (!soM[tm]) soM[tm] = [0, 0, 0, 0];
+          for (var x = 0; x < 4; x++) soM[tm][x] += Number(tup[x]) || 0;
+        });
+        pObj.sellOutSplit.byMgr = soM;
+      }
+    }
+
+    if (snap.billsByMgr && pObj.bills) {
+      if (!hasMap) {
+        pObj.bills.byMgr = Object.assign({}, snap.billsByMgr);
+      } else {
+        var bM = {};
+        Object.keys(snap.billsByMgr).forEach(function(mName) {
+          var tm = mapMgr(mName);
+          bM[tm] = (bM[tm] || 0) + (Number(snap.billsByMgr[mName]) || 0);
+        });
+        pObj.bills.byMgr = bM;
+      }
+    }
+  }
+
+  function applyManagerMergeToLivePayload63B() {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return;
+    var sig = getActiveRulesSig63B();
+    if (LIVE_PAYLOAD._v1663MergeAppliedSig === sig) return;
+
+    var renameMap = buildMgrRenameMap63B();
+    var periods = collectUniquePeriodObjects63B(LIVE_PAYLOAD);
+    for (var i = 0; i < periods.length; i++) {
+      projectPeriodWithMerge63B(periods[i], renameMap);
+    }
+    LIVE_PAYLOAD._v1663MergeAppliedSig = sig;
+  }
+
+  function getAllOriginalManagersList63B() {
+    var set = {};
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+      var periods = collectUniquePeriodObjects63B(LIVE_PAYLOAD);
+      for (var i = 0; i < periods.length; i++) {
+        var p = periods[i];
+        var snap = p._kritoOrigMgrSnapV1663;
+        var mgrs = snap ? snap.managers : p.managers;
+        if (Array.isArray(mgrs)) {
+          for (var j = 0; j < mgrs.length; j++) {
+            var nm = String((mgrs[j] && mgrs[j].manager) || '').trim();
+            if (nm && !set[normUp63B(nm)]) set[normUp63B(nm)] = nm;
+          }
+        }
+      }
+    }
+    return Object.values(set).sort(function(a, b) { return a.localeCompare(b); });
+  }
+
+  // =========================================================================
+  // 4. MOUNT STRICTLY 2 BUTTONS RIGHT AFTER "📈 KPI's" IN MANAGER-WISE SUMMARY
+  // =========================================================================
+  function mountTwoManagerButtons63B() {
+    var bar = document.getElementById('kritoMultiTypeBtnBarV1631');
+    if (!bar) return;
+
+    var mixBtn = bar.querySelector('#kritoMixMgrBtnV1663');
+    if (!mixBtn) {
+      mixBtn = document.createElement('button');
+      mixBtn.type = 'button';
+      mixBtn.id = 'kritoMixMgrBtnV1663';
+      mixBtn.className = 'kmg63-btn';
+      bar.appendChild(mixBtn);
+    }
+
+    var defBtn = bar.querySelector('#kritoMixMgrDefaultBtnV1663');
+    if (!defBtn) {
+      defBtn = document.createElement('button');
+      defBtn.type = 'button';
+      defBtn.id = 'kritoMixMgrDefaultBtnV1663';
+      defBtn.className = 'kmg63-def-btn';
+      bar.appendChild(defBtn);
+    }
+
+    var rCount = MERGE_STATE.rules.length;
+    mixBtn.classList.toggle('is-on', MERGE_STATE.active && rCount > 0);
+    var mixTxt = (MERGE_STATE.active && rCount > 0)
+      ? ('🔀 Mix Manager (' + rCount + ' ON)')
+      : (rCount > 0 ? ('🔀 Mix Manager (' + rCount + ')') : '🔀 Mix Manager');
+    if (mixBtn.textContent !== mixTxt) mixBtn.textContent = mixTxt;
+    mixBtn.title = 'Ek Manager ka data doosre Manager ke saath mix karein (dono naam ke saath)';
+
+    var defOn = MERGE_STATE.isDefaultOn && rCount > 0;
+    defBtn.classList.toggle('is-on', defOn);
+    var defTxt = defOn ? '⭐ By Default: ON' : '⭐ By Default: OFF';
+    if (defBtn.textContent !== defTxt) defBtn.textContent = defTxt;
+    defBtn.title = defOn
+      ? 'By Default ON hai — Har baar open karne par Manager Merge auto-apply hoga (Click to turn OFF)'
+      : 'Click karke current Manager Merge ko By Default save karein';
+
+    if (!bar._v1663Obs) {
+      bar._v1663Obs = true;
+      var barObs = new MutationObserver(function() {
+        if (!bar.querySelector('#kritoMixMgrBtnV1663')) {
+          mountTwoManagerButtons63B();
+        }
+      });
+      barObs.observe(bar, { childList: true });
+    }
+  }
+
+  // =========================================================================
+  // 5. MIX MANAGER MODAL UI
+  // =========================================================================
+  function renderMixManagerModal63B() {
+    modalRoot.classList.toggle('is-open', MERGE_STATE.modalOpen);
+    if (!MERGE_STATE.modalOpen) {
+      modalRoot.innerHTML = '';
+      return;
+    }
+
+    var allMgrs = getAllOriginalManagersList63B();
+    var optsHtml = '<option value="">-- Select Manager --</option>' +
+      allMgrs.map(function(m) { return '<option value="' + esc63B(m) + '">' + esc63B(m) + '</option>'; }).join('');
+
+    var pairsHtml = MERGE_STATE.rules.map(function(r, idx) {
+      return '<div class="kmg63-pair">' +
+        '<div>' +
+          '<div style="font-size:12.5px;font-weight:900;color:#0c4a6e;">🔗 ' + esc63B(r.display || (r.target + ' / ' + r.source)) + '</div>' +
+          '<div style="font-size:11px;color:#475569;margin-top:2px;"><b>' + esc63B(r.target) + '</b> + <b>' + esc63B(r.source) + '</b> (CY + LY Sale, Qty, Value &amp; Growth % Mix)</div>' +
+        '</div>' +
+        '<button type="button" data-kmg63-del="' + idx + '" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;">✖ Remove</button>' +
+      '</div>';
+    }).join('') || '<div style="text-align:center;padding:16px;color:#64748b;font-size:12px;font-weight:700;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:9px;">Abhi koi Manager pair add nahi hai.<br>Upar se 2 Managers select karke <b>➕ Add Pair</b> dabayein (e.g. MUNIT + Pankaj).</div>';
+
+    modalRoot.innerHTML =
+      '<div class="kmg63-card">' +
+        '<div class="kmg63-head">' +
+          '<div>' +
+            '<div style="font-size:16px;font-weight:900;">🔀 Mix / Merge Manager Sale</div>' +
+            '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Old aur New Manager ka CY + LY data combine karein (dono naam ek saath dikhenge)</div>' +
+          '</div>' +
+          '<button type="button" data-kmg63-act="CLOSE" style="background:#ef4444;color:#fff;border:none;padding:6px 12px;border-radius:7px;font-size:12px;font-weight:800;cursor:pointer;">✖</button>' +
+        '</div>' +
+        '<div class="kmg63-body">' +
+          '<div class="kmg63-row">' +
+            '<div>' +
+              '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px;">1st Manager (Current / New)</label>' +
+              '<select id="kmg63TargetSel" class="kmg63-sel">' + optsHtml + '</select>' +
+            '</div>' +
+            '<div>' +
+              '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px;">2nd Manager (Old / Mix With)</label>' +
+              '<select id="kmg63SourceSel" class="kmg63-sel">' + optsHtml + '</select>' +
+            '</div>' +
+            '<button type="button" data-kmg63-act="ADD" style="padding:8px 13px;border-radius:8px;border:none;background:#4f46e5;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">➕ Add Pair</button>' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:7px;">' + pairsHtml + '</div>' +
+          (MERGE_STATE.statusMsg ? ('<div style="font-size:11.5px;font-weight:800;color:#047857;background:#ecfdf5;border:1px solid #6ee7b7;padding:7px 10px;border-radius:8px;">' + esc63B(MERGE_STATE.statusMsg) + '</div>') : '') +
+        '</div>' +
+        '<div class="kmg63-foot">' +
+          '<button type="button" data-kmg63-act="TOGGLE_ACTIVE" style="padding:7px 12px;border-radius:8px;border:1.5px solid ' + (MERGE_STATE.active ? '#dc2626' : '#0284c7') + ';background:' + (MERGE_STATE.active ? '#fef2f2' : '#f0f9ff') + ';color:' + (MERGE_STATE.active ? '#b91c1c' : '#0369a1') + ';font-size:11.5px;font-weight:800;cursor:pointer;">' + (MERGE_STATE.active ? '⏸️ Turn Mix OFF' : '▶️ Apply Mix Now') + '</button>' +
+          '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
+            '<button type="button" data-kmg63-act="SAVE_DEFAULT" style="padding:7px 14px;border-radius:8px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">' + (MERGE_STATE.savingCloud ? '⏳ Saving...' : '⭐ Save & Set By Default') + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function triggerFullReRender63B() {
+    applyManagerMergeToLivePayload63B();
+    if (typeof window.renderApp === 'function') {
+      window.renderApp();
+    }
+    mountTwoManagerButtons63B();
+  }
+
+  // =========================================================================
+  // 6. EVENT HANDLERS & HOOKS
+  // =========================================================================
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest('#kritoMixMgrBtnV1663')) {
+      ev.preventDefault(); ev.stopPropagation();
+      MERGE_STATE.statusMsg = '';
+      MERGE_STATE.modalOpen = true;
+      renderMixManagerModal63B();
+      return;
+    }
+
+    if (t.closest('#kritoMixMgrDefaultBtnV1663')) {
+      ev.preventDefault(); ev.stopPropagation();
+      if (MERGE_STATE.rules.length === 0) {
+        MERGE_STATE.statusMsg = '';
+        MERGE_STATE.modalOpen = true;
+        renderMixManagerModal63B();
+        return;
+      }
+      MERGE_STATE.isDefaultOn = !MERGE_STATE.isDefaultOn;
+      MERGE_STATE.active = MERGE_STATE.isDefaultOn;
+      saveMergeToCloud63B();
+      triggerFullReRender63B();
+      return;
+    }
+
+    if (!MERGE_STATE.modalOpen) return;
+
+    if (t === modalRoot) {
+      MERGE_STATE.modalOpen = false;
+      renderMixManagerModal63B();
+      return;
+    }
+
+    var delBtn = t.closest('[data-kmg63-del]');
+    if (delBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var idx = parseInt(delBtn.getAttribute('data-kmg63-del'), 10);
+      if (idx >= 0 && idx < MERGE_STATE.rules.length) {
+        MERGE_STATE.rules.splice(idx, 1);
+        if (MERGE_STATE.rules.length === 0) {
+          MERGE_STATE.active = false;
+          MERGE_STATE.isDefaultOn = false;
+        }
+        saveMergeLocal63B();
+        triggerFullReRender63B();
+        MERGE_STATE.statusMsg = 'Pair removed. Click "Save & Set By Default" to sync Cloud.';
+        renderMixManagerModal63B();
+      }
+      return;
+    }
+
+    var actBtn = t.closest('[data-kmg63-act]');
+    if (actBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var act = actBtn.getAttribute('data-kmg63-act');
+      if (act === 'CLOSE') {
+        MERGE_STATE.modalOpen = false;
+        renderMixManagerModal63B();
+      } else if (act === 'ADD') {
+        var tVal = document.getElementById('kmg63TargetSel') ? document.getElementById('kmg63TargetSel').value.trim() : '';
+        var sVal = document.getElementById('kmg63SourceSel') ? document.getElementById('kmg63SourceSel').value.trim() : '';
+        if (!tVal || !sVal) { alert('⚠️ Dono Managers select karein.'); return; }
+        if (normUp63B(tVal) === normUp63B(sVal)) { alert('⚠️ Dono alag Managers select karein.'); return; }
+        var dup = MERGE_STATE.rules.some(function(r) {
+          return (normUp63B(r.target) === normUp63B(tVal) && normUp63B(r.source) === normUp63B(sVal))
+              || (normUp63B(r.target) === normUp63B(sVal) && normUp63B(r.source) === normUp63B(tVal));
+        });
+        if (!dup) {
+          MERGE_STATE.rules.push({ target: tVal, source: sVal, display: tVal + ' / ' + sVal });
+        }
+        MERGE_STATE.active = true;
+        saveMergeLocal63B();
+        triggerFullReRender63B();
+        MERGE_STATE.statusMsg = '✅ "' + tVal + ' / ' + sVal + '" mixed live! Permanent rakhne ke liye "⭐ Save & Set By Default" dabayein.';
+        renderMixManagerModal63B();
+      } else if (act === 'TOGGLE_ACTIVE') {
+        if (!MERGE_STATE.active && MERGE_STATE.rules.length === 0) {
+          alert('⚠️ Pehle kam se kam 1 Manager pair add karein.');
+          return;
+        }
+        MERGE_STATE.active = !MERGE_STATE.active;
+        triggerFullReRender63B();
+        MERGE_STATE.statusMsg = MERGE_STATE.active ? '✅ Manager Mix ON!' : '⏸️ Manager Mix temporarily OFF.';
+        renderMixManagerModal63B();
+      } else if (act === 'SAVE_DEFAULT') {
+        MERGE_STATE.isDefaultOn = MERGE_STATE.rules.length > 0;
+        MERGE_STATE.active = MERGE_STATE.isDefaultOn;
+        MERGE_STATE.savingCloud = true;
+        renderMixManagerModal63B();
+        saveMergeToCloud63B().then(function(ok) {
+          MERGE_STATE.savingCloud = false;
+          triggerFullReRender63B();
+          MERGE_STATE.statusMsg = ok
+            ? (MERGE_STATE.isDefaultOn ? '⭐ By Default Saved Live (Har device par auto-apply hoga)!' : '✅ Default cleared & synced!')
+            : '⚠️ Saved in browser (Cloud sync warning)';
+          renderMixManagerModal63B();
+        });
+      }
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape' && MERGE_STATE.modalOpen) {
+      MERGE_STATE.modalOpen = false;
+      renderMixManagerModal63B();
+    }
+  });
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v1663B) {
+    var origRender63B = window.renderApp;
+    window.renderApp = function() {
+      applyManagerMergeToLivePayload63B();
+      var res = origRender63B.apply(this, arguments);
+      mountTwoManagerButtons63B();
+      return res;
+    };
+    window.renderApp._v1663B = true;
+  }
+
+  if (typeof window.applyAllMultiTypeTablesV1631 === 'function' && !window.applyAllMultiTypeTablesV1631._v1663B) {
+    var origMT63B = window.applyAllMultiTypeTablesV1631;
+    window.applyAllMultiTypeTablesV1631 = function() {
+      var res = origMT63B.apply(this, arguments);
+      mountTwoManagerButtons63B();
+      return res;
+    };
+    window.applyAllMultiTypeTablesV1631._v1663B = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    if (MERGE_STATE.active) triggerFullReRender63B();
+    else mountTwoManagerButtons63B();
+  }
+  fetchMergeFromCloud63B().then(function(changed) {
+    if (changed && typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+      triggerFullReRender63B();
+    } else {
+      mountTwoManagerButtons63B();
+    }
+  });
+
+})();
+</script>
 </body>
 </html>
