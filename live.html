@@ -28342,5 +28342,287 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🎯 SURGICAL LIVE LINK ADDON ONLY: BA BOX 2:00 PM AUTO DATE + DATE PICKER (v16.56)
+     - NO need to delete old code — paste right after v16.55 & before </body> in live.html
+     - 0% change outside the Red Box Date Area & its BA QTY / BA VALUE calculation
+     - 1. Automatically shows current date until next day 2:00 PM (before 2:00 PM = prev day)
+     - 2. Adds inline Date Picker right beside the Date label to check any custom date
+     ============================================================================ -->
+<script>
+(function upgradeBaBoxAutoDate2PmCutoffAndDatePickerV1656() {
+
+  if (window._kritoV1656LiveInstalled) return;
+  window._kritoV1656LiveInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  // =========================================================================
+  // 1. CSS FOR DATE PICKER INSIDE RED BOX AREA
+  // =========================================================================
+  var css = [
+    '.kba56-date-wrap{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}',
+    '.kba56-date-inp{margin:0;padding:4px 9px;border-radius:8px;border:1.5px solid #38bdf8;background:#0f172a;color:#f8fafc;font-size:11.5px;font-weight:800;cursor:pointer;outline:none;height:30px;box-sizing:border-box;color-scheme:dark;}',
+    '.kba56-date-inp:hover,.kba56-date-inp:focus{border-color:#7dd3fc;background:#1e293b;}'
+  ].join('\n');
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1656LiveCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var SHORT_MON_56 = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  var STATE56 = {
+    manualDateIso: '',
+    lastAutoDateIso: '',
+    isApplying: false
+  };
+  window._kritoBaDate2PmStateV1656 = STATE56;
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function normUp56(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function compactKey56(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function canonBrand56(s) {
+    var u = normUp56(s);
+    if (!u) return '';
+    if (u === 'FM' || u.indexOf('FLYING') !== -1) return 'FLYING MACHINE';
+    if (u === 'ARW' || u.indexOf('ARROW') !== -1) return 'ARROW';
+    if (u === 'BS' || u.indexOf('BEN') !== -1) return 'BENSHERMAN';
+    return u;
+  }
+  function fmtQ56(v) {
+    if (typeof fmtNum === 'function') return fmtNum(Math.round(Number(v) || 0));
+    return Math.round(Number(v) || 0).toLocaleString('en-IN');
+  }
+  function fmtI56(v) {
+    if (typeof fmtINR === 'function') return fmtINR(Math.round(Number(v) || 0));
+    return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN');
+  }
+  function fmtIsoNice56(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return iso || '';
+    return m[3] + ' ' + (SHORT_MON_56[parseInt(m[2], 10)] || m[2]) + ' ' + m[1];
+  }
+
+  // =========================================================================
+  // 2. EXACT 2:00 PM CUTOFF RULE:
+  //    - Before 2:00 PM (hour < 14) -> Previous Day's Date
+  //    - 2:00 PM onwards (hour >= 14) -> Current Date (stays till next day 2:00 PM)
+  // =========================================================================
+  function getAutoDateIso2PmCutoff56(nowDt) {
+    var d = nowDt ? new Date(nowDt.getTime()) : new Date();
+    if (d.getHours() < 14) {
+      d.setDate(d.getDate() - 1);
+    }
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function getActiveDateIso56() {
+    if (STATE56.manualDateIso && /^\d{4}-\d{2}-\d{2}$/.test(STATE56.manualDateIso)) {
+      return STATE56.manualDateIso;
+    }
+    var autoIso = getAutoDateIso2PmCutoff56();
+    STATE56.lastAutoDateIso = autoIso;
+    return autoIso;
+  }
+
+  function buildManagerLookup56(brand) {
+    var unitToMgr = {}, partyToMgr = {};
+    try {
+      if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+        var dsList = [];
+        if (LIVE_PAYLOAD.datasets) {
+          ['TERTIARY', 'STOCK', 'SELL_OUT', 'TARGET_SHEET'].forEach(function(tk) {
+            if (LIVE_PAYLOAD.datasets[tk] && LIVE_PAYLOAD.datasets[tk][brand]) dsList.push(LIVE_PAYLOAD.datasets[tk][brand]);
+          });
+        }
+        if (LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[brand]) dsList.push(LIVE_PAYLOAD.brands[brand]);
+        dsList.forEach(function(bObj) {
+          Object.keys(bObj).forEach(function(pk) {
+            var pObj = bObj[pk];
+            if (!pObj || !Array.isArray(pObj.stores)) return;
+            pObj.stores.forEach(function(s) {
+              if (!s) return;
+              var mName = String(s.manager || 'Unassigned').trim();
+              if (s.party) {
+                partyToMgr[normUp56(s.party)] = mName;
+                partyToMgr[compactKey56(s.party)] = mName;
+              }
+              if (Array.isArray(s.subStores)) {
+                s.subStores.forEach(function(sub) {
+                  if (sub && sub.store) {
+                    var sm = String(sub.manager || s.manager || 'Unassigned').trim();
+                    unitToMgr[normUp56(sub.store)] = sm;
+                    unitToMgr[compactKey56(sub.store)] = sm;
+                  }
+                });
+              }
+            });
+          });
+        });
+      }
+    } catch (e) {}
+    return { unitToMgr: unitToMgr, partyToMgr: partyToMgr };
+  }
+
+  function computeBaMetricsForDate56(targetDateIso) {
+    var srcState = window._kritoBaBoxV1654State || window._kritoBaSummaryBoxStateV1653;
+    var entries = (srcState && Array.isArray(srcState.entries)) ? srcState.entries : [];
+    var brand = canonBrand56(typeof ACTIVE_BRAND !== 'undefined' ? ACTIVE_BRAND : 'ARROW') || 'ARROW';
+
+    var clusterSel = document.getElementById('kritoBaBoxClusterSelV1654') || document.getElementById('kritoBaBoxClusterSelV1653');
+    var selClusterUp = normUp56(clusterSel ? clusterSel.value : (srcState ? srcState.cluster : 'ALL')) || 'ALL';
+
+    var lookup = buildManagerLookup56(brand);
+    var byUnitDate = {};
+
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (!e || e.dateIso !== targetDateIso) continue;
+      if (e.brand && canonBrand56(e.brand) !== brand) continue;
+
+      if (selClusterUp !== 'ALL') {
+        var mgr = e.manager
+          || lookup.unitToMgr[normUp56(e.unit)]
+          || lookup.unitToMgr[compactKey56(e.unit)]
+          || lookup.partyToMgr[normUp56(e.party)]
+          || lookup.partyToMgr[compactKey56(e.party)]
+          || 'Unassigned';
+        if (normUp56(mgr) !== selClusterUp) continue;
+      }
+
+      var uKey = compactKey56(e.unit || e.party || e.docId);
+      var combo = uKey + '||' + e.dateIso;
+      if (!byUnitDate[combo] || (Number(e.ts) || 0) >= (Number(byUnitDate[combo].ts) || 0)) {
+        byUnitDate[combo] = Object.assign({}, e, { uKey: uKey });
+      }
+    }
+
+    var qty = 0, val = 0, units = 0;
+    Object.values(byUnitDate).forEach(function(rec) {
+      qty += Number(rec.dayQty) || 0;
+      val += Number(rec.daySale) || 0;
+      units++;
+    });
+
+    return { qty: qty, val: val, units: units };
+  }
+
+  // =========================================================================
+  // 3. APPLY STRICTLY TO RED BOX AREA & BA QTY / BA VALUE ONLY
+  // =========================================================================
+  function applyDateAndMetricsToBaBox56() {
+    if (STATE56.isApplying) return;
+    var box = document.getElementById('kritoBaSummaryBoxV1653');
+    if (!box) return;
+
+    var panelHead = box.querySelector('.kba53-panel-head');
+    if (!panelHead) return;
+
+    STATE56.isApplying = true;
+    try {
+      var activeIso = getActiveDateIso56();
+      var niceDate = fmtIsoNice56(activeIso);
+      var labelTxt = '📅 SALE DATE (' + niceDate + ')';
+
+      var existingInp = panelHead.querySelector('#kritoBaBoxDateInpV1656');
+      var existingLbl = panelHead.querySelector('#kritoBaBoxDateLblV1656');
+
+      if (!existingInp) {
+        var firstTitle = panelHead.querySelector('.kba53-panel-title');
+        var wrap = document.createElement('div');
+        wrap.className = 'kba56-date-wrap';
+
+        var lblSpan = document.createElement('span');
+        lblSpan.id = 'kritoBaBoxDateLblV1656';
+        lblSpan.className = 'kba53-panel-title';
+        lblSpan.textContent = labelTxt;
+
+        var dateInp = document.createElement('input');
+        dateInp.type = 'date';
+        dateInp.id = 'kritoBaBoxDateInpV1656';
+        dateInp.className = 'kba56-date-inp';
+        dateInp.value = activeIso;
+        dateInp.title = 'Auto current date till next day 2:00 PM (Select any date to view)';
+
+        wrap.appendChild(lblSpan);
+        wrap.appendChild(dateInp);
+
+        if (firstTitle && firstTitle.parentElement === panelHead) {
+          panelHead.replaceChild(wrap, firstTitle);
+        } else {
+          panelHead.insertBefore(wrap, panelHead.firstChild);
+        }
+      } else {
+        if (existingLbl && existingLbl.textContent !== labelTxt) {
+          existingLbl.textContent = labelTxt;
+        }
+        if (document.activeElement !== existingInp && existingInp.value !== activeIso) {
+          existingInp.value = activeIso;
+        }
+      }
+
+      var metrics = computeBaMetricsForDate56(activeIso);
+      var qtyEl = box.querySelector('.kba53-val.is-qty');
+      var valEl = box.querySelector('.kba53-val.is-inr');
+      var qtyTxt = fmtQ56(metrics.qty);
+      var valTxt = fmtI56(metrics.val);
+      if (qtyEl && qtyEl.textContent !== qtyTxt) qtyEl.textContent = qtyTxt;
+      if (valEl && valEl.textContent !== valTxt) valEl.textContent = valTxt;
+
+      var badge = panelHead.querySelector('.kba53-sub-badge');
+      if (badge) {
+        var curBadgeTxt = badge.textContent || '';
+        var nextBadgeTxt = curBadgeTxt.replace(/^\s*\d+\s+(Yesterday|Date|Selected)\b/i, metrics.units + ' Date');
+        if (nextBadgeTxt !== curBadgeTxt) badge.textContent = nextBadgeTxt;
+      }
+    } finally {
+      STATE56.isApplying = false;
+    }
+  }
+
+  window.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.id === 'kritoBaBoxDateInpV1656') {
+      ev.stopPropagation();
+      var chosen = String(el.value || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(chosen)) {
+        STATE56.manualDateIso = (chosen === getAutoDateIso2PmCutoff56()) ? '' : chosen;
+      } else {
+        STATE56.manualDateIso = '';
+      }
+      applyDateAndMetricsToBaBox56();
+      return;
+    }
+    if (el.id === 'kritoBaBoxClusterSelV1654' || el.id === 'kritoBaBoxMonthSelV1654') {
+      setTimeout(applyDateAndMetricsToBaBox56, 20);
+    }
+  }, true);
+
+  var obs56 = new MutationObserver(function() {
+    var box = document.getElementById('kritoBaSummaryBoxV1653');
+    if (box && !box.querySelector('#kritoBaBoxDateInpV1656')) {
+      applyDateAndMetricsToBaBox56();
+    }
+  });
+  obs56.observe(document.body, { childList: true, subtree: true });
+
+  setInterval(function() {
+    if (!STATE56.manualDateIso) {
+      var nowAuto = getAutoDateIso2PmCutoff56();
+      if (nowAuto !== STATE56.lastAutoDateIso) {
+        applyDateAndMetricsToBaBox56();
+      }
+    }
+  }, 30000);
+
+  applyDateAndMetricsToBaBox56();
+  setTimeout(applyDateAndMetricsToBaBox56, 350);
+  setTimeout(applyDateAndMetricsToBaBox56, 1200);
+
+})();
+</script>
 </body>
 </html>
