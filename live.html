@@ -29626,5 +29626,618 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🔐 SURGICAL LIVE LINK ADDON — PART 1 OF 2: BA STAFF LINK PERMISSIONS (v16.63A)
+     - NO need to delete old code — paste right before </body> in live.html, then paste PART 2
+     - 0% change to index.html, PIN unlock, totals, or any unrequested section
+     - 1. Adds "🔐 Link Permissions" button inside BA Staff Links modal header (Red Box spot)
+     - 2. Per-Unit/Location Tab Permissions (Daily Sale, LY Data, Future Tabs) + Link Block/Unblock
+     - 3. Syncs live via existing Firestore krito_ba_sales collection (enforced on BA Staff phones)
+     ============================================================================ -->
+<script>
+(function installBaStaffLinkPermissionsV1663A() {
+
+  if (window._kritoV1663ABaPermsInstalled) return;
+  window._kritoV1663ABaPermsInstalled = true;
+
+  var FB_PROJECT = 'krito-8feb5';
+  var FB_KEY     = 'AIzaSyA6mTlRGDuCcAYhxe10XzfXhv3JzETAxSw';
+  var FS_COL     = 'krito_ba_sales';
+  var DOC_ID     = '__CFG_BA_PERMS_V1663__';
+  var LS_KEY     = 'krito_ba_link_perms_v1663';
+
+  var sp = new URLSearchParams(window.location.search || '');
+  var IS_BA_PORTAL = (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name'));
+
+  // =========================================================================
+  // 1. SHARED HELPERS & FIRESTORE CLOUD SYNC (WORKS ON ALL PHONES & PCS)
+  // =========================================================================
+  function esc63A(s) {
+    if (typeof escHtml === 'function') return escHtml(s);
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp63A(s) {
+    return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+  function compactKey63A(s) {
+    return String(s == null ? '' : s).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+  function canonBrand63A(s) {
+    var u = normUp63A(s);
+    if (!u) return 'ARROW';
+    if (u === 'FM' || u.indexOf('FLYING') !== -1) return 'FLYING MACHINE';
+    if (u === 'ARW' || u.indexOf('ARROW') !== -1) return 'ARROW';
+    if (u === 'BS' || u.indexOf('BEN') !== -1) return 'BENSHERMAN';
+    return u;
+  }
+  function makeUnitPermKey63A(brand, unit) {
+    return canonBrand63A(brand) + '||' + compactKey63A(unit);
+  }
+
+  var PERMS_STATE = {
+    updatedAtMs: 0,
+    units: {}
+  };
+
+  function loadPermsLocal63A() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (raw && typeof raw === 'object' && raw.units && typeof raw.units === 'object') {
+        PERMS_STATE.updatedAtMs = Number(raw.updatedAtMs) || 0;
+        PERMS_STATE.units = raw.units;
+      }
+    } catch (e) {}
+  }
+
+  function savePermsLocal63A() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        updatedAtMs: PERMS_STATE.updatedAtMs,
+        units: PERMS_STATE.units
+      }));
+    } catch (e) {}
+  }
+
+  function getUnitPerm63A(brand, unit) {
+    var k1 = makeUnitPermKey63A(brand, unit);
+    var rec = PERMS_STATE.units[k1];
+    if (!rec) {
+      var uComp = compactKey63A(unit);
+      if (uComp) {
+        var ks = Object.keys(PERMS_STATE.units);
+        for (var i = 0; i < ks.length; i++) {
+          if (ks[i].split('||')[1] === uComp) { rec = PERMS_STATE.units[ks[i]]; break; }
+        }
+      }
+    }
+    return {
+      blocked: !!(rec && rec.blocked === true),
+      tab_main: !(rec && rec.tab_main === false),
+      tab_ly: !(rec && rec.tab_ly === false),
+      tab_future: !(rec && rec.tab_future === false)
+    };
+  }
+
+  function setUnitPermField63A(brand, unit, field, val) {
+    var k = makeUnitPermKey63A(brand, unit);
+    var cur = getUnitPerm63A(brand, unit);
+    cur[field] = !!val;
+    if (!cur.blocked && cur.tab_main && cur.tab_ly && cur.tab_future) {
+      delete PERMS_STATE.units[k];
+    } else {
+      PERMS_STATE.units[k] = cur;
+    }
+    PERMS_STATE.updatedAtMs = Date.now();
+    savePermsLocal63A();
+  }
+
+  async function fetchPermsFromCloud63A() {
+    try {
+      var url = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT +
+        '/databases/(default)/documents/' + FS_COL + '/' + encodeURIComponent(DOC_ID) +
+        '?key=' + encodeURIComponent(FB_KEY) + '&_t=' + Date.now();
+      var res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return false;
+      var doc = await res.json();
+      if (!doc || !doc.fields || !doc.fields.payloadJson || !doc.fields.payloadJson.stringValue) return false;
+      var parsed = JSON.parse(doc.fields.payloadJson.stringValue);
+      if (parsed && parsed.units && typeof parsed.units === 'object') {
+        var cloudTs = Number(parsed.updatedAtMs) || 0;
+        if (cloudTs >= PERMS_STATE.updatedAtMs || Object.keys(PERMS_STATE.units).length === 0) {
+          PERMS_STATE.updatedAtMs = cloudTs;
+          PERMS_STATE.units = parsed.units;
+          savePermsLocal63A();
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  async function savePermsToCloud63A() {
+    PERMS_STATE.updatedAtMs = Date.now();
+    savePermsLocal63A();
+    try {
+      var url = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT +
+        '/databases/(default)/documents/' + FS_COL + '/' + encodeURIComponent(DOC_ID) +
+        '?key=' + encodeURIComponent(FB_KEY);
+      var body = {
+        fields: {
+          brand: { stringValue: '__CONFIG__' },
+          configType: { stringValue: 'BA_LINK_PERMISSIONS_V1663' },
+          updatedAtMs: { integerValue: String(PERMS_STATE.updatedAtMs) },
+          payloadJson: { stringValue: JSON.stringify({ updatedAtMs: PERMS_STATE.updatedAtMs, units: PERMS_STATE.units }) }
+        }
+      };
+      var res = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  loadPermsLocal63A();
+
+  // =========================================================================
+  // 2. BA STAFF PORTAL ENFORCEMENT (?ba=1): BLOCK LINK & TAB PERMISSIONS
+  // =========================================================================
+  if (IS_BA_PORTAL) {
+    var pCss = [
+      '#kritoBaBlockedOverlayV1663{position:fixed;inset:0;z-index:9999999;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%);color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}',
+      '.kba63-blk-card{max-width:440px;width:100%;background:#1e293b;border:2px solid #ef4444;border-radius:16px;padding:28px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.55);}',
+      '.kba63-blk-card h2{margin:0 0 8px 0;font-size:21px;font-weight:900;color:#fca5a5;}',
+      '.kba63-blk-card p{margin:0;font-size:13px;color:#cbd5e1;line-height:1.55;}',
+      '.kba63-perm-hide{display:none !important;}'
+    ].join('\n');
+    var pSt = document.createElement('style');
+    pSt.id = 'kritoV1663APortalCss';
+    pSt.textContent = pCss;
+    document.head.appendChild(pSt);
+
+    function getPortalBrandUnit63A() {
+      var br = canonBrand63A(sp.get('brand') || sp.get('ba_brand') || '');
+      var un = String(sp.get('unit_name') || sp.get('unit') || sp.get('ba_unit') || '').trim();
+      if (!un) {
+        var inps = document.querySelectorAll('input[type="text"], input:not([type])');
+        for (var i = 0; i < inps.length; i++) {
+          var lbl = inps[i].previousElementSibling;
+          if (lbl && (lbl.textContent || '').toUpperCase().indexOf('STORE / UNIT') !== -1 && inps[i].value) {
+            un = inps[i].value.trim(); break;
+          }
+        }
+      }
+      return { brand: br, unit: un };
+    }
+
+    function enforceBaPortalPermissions63A() {
+      var ctx = getPortalBrandUnit63A();
+      if (!ctx.unit) return;
+      var perm = getUnitPerm63A(ctx.brand, ctx.unit);
+
+      var blkEl = document.getElementById('kritoBaBlockedOverlayV1663');
+      if (perm.blocked) {
+        if (!blkEl) {
+          blkEl = document.createElement('div');
+          blkEl.id = 'kritoBaBlockedOverlayV1663';
+          blkEl.innerHTML =
+            '<div class="kba63-blk-card">' +
+              '<div style="font-size:44px;margin-bottom:8px;">🚫</div>' +
+              '<h2>Link Access Blocked</h2>' +
+              '<p>Admin ne <b>' + esc63A(ctx.unit) + '</b> (' + esc63A(ctx.brand) + ') ka BA Staff Link temporarily block kar diya hai.<br><br>Access ke liye apne Manager / Admin se contact karein.</p>' +
+            '</div>';
+          document.body.appendChild(blkEl);
+        }
+        return;
+      } else if (blkEl) {
+        blkEl.remove();
+      }
+
+      var mainBtn54 = document.getElementById('kritoBaTabMainBtnV1654');
+      var lyBtn54   = document.getElementById('kritoBaTabLyBtnV1654');
+      var mainBtn53 = document.getElementById('kritoBaTabMainBtnV1653');
+      var lyBtn53   = document.getElementById('kritoBaTabLyBtnV1653');
+      var lyView54  = document.getElementById('kritoBaLyViewV1654');
+      var lyView53  = document.getElementById('kritoBaLyViewV1653');
+
+      if (mainBtn54) mainBtn54.classList.toggle('kba63-perm-hide', !perm.tab_main);
+      if (mainBtn53) mainBtn53.classList.toggle('kba63-perm-hide', !perm.tab_main);
+      if (lyBtn54)   lyBtn54.classList.toggle('kba63-perm-hide', !perm.tab_ly);
+      if (lyBtn53)   lyBtn53.classList.toggle('kba63-perm-hide', !perm.tab_ly);
+
+      var bar54 = document.getElementById('kritoBaTabsBarV1654');
+      if (bar54) {
+        var extraBtns = bar54.querySelectorAll('.kba54-tabs-left button');
+        for (var b = 0; b < extraBtns.length; b++) {
+          var eb = extraBtns[b];
+          if (eb.id === 'kritoBaTabMainBtnV1654' || eb.id === 'kritoBaTabLyBtnV1654') continue;
+          eb.classList.toggle('kba63-perm-hide', !perm.tab_future);
+        }
+      }
+
+      if (!perm.tab_ly) {
+        if (lyView54) lyView54.classList.add('kba63-perm-hide');
+        if (lyView53) lyView53.classList.add('kba63-perm-hide');
+        if (mainBtn54 && lyBtn54 && lyBtn54.classList.contains('is-active') && perm.tab_main) {
+          mainBtn54.click();
+        }
+      } else {
+        if (lyView54) lyView54.classList.remove('kba63-perm-hide');
+        if (lyView53) lyView53.classList.remove('kba63-perm-hide');
+      }
+
+      if (!perm.tab_main && perm.tab_ly && lyBtn54 && !lyBtn54.classList.contains('is-active')) {
+        lyBtn54.click();
+      }
+
+      var noTabEl = document.getElementById('kritoBaNoTabsNoticeV1663');
+      if (!perm.tab_main && !perm.tab_ly) {
+        if (!noTabEl) {
+          noTabEl = document.createElement('div');
+          noTabEl.id = 'kritoBaNoTabsNoticeV1663';
+          noTabEl.style.cssText = 'position:fixed;inset:0;z-index:9999990;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif;';
+          noTabEl.innerHTML = '<div style="max-width:420px;background:#1e293b;border:2px solid #f59e0b;border-radius:14px;padding:24px;text-align:center;"><div style="font-size:36px;">🔒</div><h3 style="margin:8px 0;color:#fde68a;">No Tabs Enabled</h3><p style="margin:0;font-size:13px;color:#cbd5e1;">Admin ne <b>' + esc63A(ctx.unit) + '</b> ke liye abhi koi bhi tab enable nahi kiya hai.</p></div>';
+          document.body.appendChild(noTabEl);
+        }
+      } else if (noTabEl) {
+        noTabEl.remove();
+      }
+    }
+
+    enforceBaPortalPermissions63A();
+    fetchPermsFromCloud63A().then(enforceBaPortalPermissions63A);
+    setTimeout(enforceBaPortalPermissions63A, 600);
+    setTimeout(enforceBaPortalPermissions63A, 1500);
+    setInterval(function() {
+      fetchPermsFromCloud63A().then(enforceBaPortalPermissions63A);
+    }, 45000);
+    return;
+  }
+
+  // =========================================================================
+  // 3. LIVE DASHBOARD: RED BOX "🔐 Link Permissions" BUTTON & PERMISSIONS MODAL
+  // =========================================================================
+  var adminCss = [
+    '.kba63-perm-trigger{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:5px 12px;border-radius:7px;border:1.5px solid #f59e0b;background:linear-gradient(135deg,#b45309,#d97706);color:#ffffff;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(217,119,6,0.35);transition:0.15s;}',
+    '.kba63-perm-trigger:hover{filter:brightness(1.08);}',
+    '.kba63-perm-badge{background:#dc2626;color:#fff;padding:1px 6px;border-radius:99px;font-size:10px;font-weight:900;}',
+
+    '#kritoBaPermsModalRootV1663 .fs-modal-backdrop{z-index:100065 !important;}',
+    '.kba63-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:9px 12px;}',
+    '.kba63-qbtn{padding:5px 10px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;}',
+    '.kba63-qbtn:hover{background:#e2e8f0;}',
+    '.kba63-qbtn.is-active{background:#4f46e5;color:#fff;border-color:#4338ca;}',
+    '.kba63-blk-btn{padding:4px 10px;border-radius:7px;border:1.5px solid #16a34a;background:#dcfce7;color:#166534;font-size:11px;font-weight:900;cursor:pointer;min-width:92px;}',
+    '.kba63-blk-btn.is-blocked{border-color:#dc2626;background:#fee2e2;color:#b91c1c;}',
+    '.kba63-chk{width:16px;height:16px;cursor:pointer;accent-color:#4f46e5;margin:0;vertical-align:middle;}',
+    'tr.kba63-row-blocked td{background:#fef2f2 !important;}'
+  ].join('\n');
+  var aSt = document.createElement('style');
+  aSt.id = 'kritoV1663AAdminCss';
+  aSt.textContent = adminCss;
+  document.head.appendChild(aSt);
+
+  var permModalRoot = document.getElementById('kritoBaPermsModalRootV1663');
+  if (!permModalRoot) {
+    permModalRoot = document.createElement('div');
+    permModalRoot.id = 'kritoBaPermsModalRootV1663';
+    document.body.appendChild(permModalRoot);
+  }
+
+  var MODAL63A = {
+    open: false,
+    brand: 'ARROW',
+    search: '',
+    filter: 'ALL',
+    saving: false,
+    statusMsg: ''
+  };
+
+  function getModalActiveBrand63A() {
+    var root = document.getElementById('kritoBaLinksModalRootV1641');
+    if (root) {
+      var activeBrandBtn = root.querySelector('.fs-modal-head button[style*="10b981"], .fs-modal-head button[style*="rgb(16, 185, 129)"]');
+      if (activeBrandBtn) return canonBrand63A(activeBrandBtn.textContent);
+    }
+    return canonBrand63A(typeof ACTIVE_BRAND !== 'undefined' ? ACTIVE_BRAND : 'ARROW');
+  }
+
+  function getUnitsDirectoryForBrand63A(brand) {
+    var br = canonBrand63A(brand);
+    var map = {};
+    try {
+      var tertBr = (LIVE_PAYLOAD && LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets.TERTIARY && LIVE_PAYLOAD.datasets.TERTIARY[br])
+        || (LIVE_PAYLOAD && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br]) || {};
+      Object.keys(tertBr).forEach(function(pk) {
+        var pObj = tertBr[pk];
+        if (!pObj || !Array.isArray(pObj.stores)) return;
+        for (var i = 0; i < pObj.stores.length; i++) {
+          var st = pObj.stores[i];
+          if (!st || !st.party) continue;
+          var subs = (Array.isArray(st.subStores) && st.subStores.length > 0) ? st.subStores : [{ store: st.party, manager: st.manager }];
+          for (var j = 0; j < subs.length; j++) {
+            var su = subs[j];
+            if (!su || !su.store) continue;
+            var uKey = compactKey63A(su.store);
+            if (!uKey || map[uKey]) continue;
+            map[uKey] = {
+              unit: String(su.store).trim(),
+              party: String(st.party).trim(),
+              manager: String(su.manager || st.manager || 'Unassigned').trim()
+            };
+          }
+        }
+      });
+    } catch (e) {}
+    return Object.values(map).sort(function(a, b) {
+      return a.unit.localeCompare(b.unit) || a.party.localeCompare(b.party);
+    });
+  }
+
+  function countBlockedForBrand63A(brand) {
+    var br = canonBrand63A(brand);
+    var cnt = 0;
+    Object.keys(PERMS_STATE.units).forEach(function(k) {
+      if (k.indexOf(br + '||') === 0 && PERMS_STATE.units[k] && PERMS_STATE.units[k].blocked) cnt++;
+    });
+    return cnt;
+  }
+
+  function mountRedBoxPermissionButton63A() {
+    var root = document.getElementById('kritoBaLinksModalRootV1641');
+    if (!root || !root.firstElementChild) return;
+    var head = root.querySelector('.fs-modal-head');
+    if (!head) return;
+
+    var anchorBtn = head.querySelector('#kritoBaModalCsvBtnV1654') || head.querySelector('[data-ba-refresh-cloud="1"]');
+    if (!anchorBtn || !anchorBtn.parentElement) return;
+
+    var br = getModalActiveBrand63A();
+    var blkCnt = countBlockedForBrand63A(br);
+
+    var btn = head.querySelector('#kritoBaLinkPermsBtnV1663');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'kritoBaLinkPermsBtnV1663';
+      btn.className = 'kba63-perm-trigger';
+      anchorBtn.insertAdjacentElement('afterend', btn);
+    }
+    var desiredHtml = '<span>🔐 Link Permissions</span>' + (blkCnt > 0 ? ('<span class="kba63-perm-badge">' + blkCnt + ' Blocked</span>') : '');
+    if (btn.innerHTML !== desiredHtml) btn.innerHTML = desiredHtml;
+  }
+
+  function renderPermissionsModal63A() {
+    if (!MODAL63A.open) {
+      permModalRoot.innerHTML = '';
+      return;
+    }
+    var br = canonBrand63A(MODAL63A.brand);
+    var allUnits = getUnitsDirectoryForBrand63A(br);
+    var q = String(MODAL63A.search || '').trim().toLowerCase();
+
+    var filtered = allUnits.filter(function(item) {
+      var perm = getUnitPerm63A(br, item.unit);
+      if (MODAL63A.filter === 'BLOCKED' && !perm.blocked) return false;
+      if (MODAL63A.filter === 'RESTRICTED' && (!perm.blocked && perm.tab_main && perm.tab_ly && perm.tab_future)) return false;
+      if (!q) return true;
+      return item.unit.toLowerCase().indexOf(q) !== -1 || item.party.toLowerCase().indexOf(q) !== -1 || item.manager.toLowerCase().indexOf(q) !== -1;
+    });
+
+    var brandsList = ['ARROW', 'FLYING MACHINE', 'BENSHERMAN'];
+    var brandBtnsHtml = brandsList.map(function(b) {
+      var isA = (b === br);
+      return '<button type="button" data-p63-brand="' + b + '" style="padding:5px 11px;border-radius:7px;border:1px solid ' + (isA ? '#34d399' : '#475569') + ';background:' + (isA ? '#10b981' : '#1e293b') + ';color:#fff;font-size:11px;font-weight:800;cursor:pointer;">' + b + '</button>';
+    }).join('');
+
+    var rowsHtml = filtered.map(function(item, idx) {
+      var perm = getUnitPerm63A(br, item.unit);
+      var uEsc = esc63A(item.unit);
+      return '<tr class="' + (perm.blocked ? 'kba63-row-blocked' : '') + '">' +
+        '<td>' + (idx + 1) + '</td>' +
+        '<td><b>' + uEsc + '</b>' + (perm.blocked ? ' <span style="background:#dc2626;color:#fff;padding:1px 5px;border-radius:4px;font-size:9.5px;font-weight:900;margin-left:4px;">BLOCKED</span>' : '') + '</td>' +
+        '<td>' + esc63A(item.party) + '</td>' +
+        '<td>' + esc63A(item.manager) + '</td>' +
+        '<td style="text-align:center;"><input type="checkbox" class="kba63-chk" data-p63-chk="tab_main" data-p63-unit="' + uEsc + '"' + (perm.tab_main ? ' checked' : '') + '></td>' +
+        '<td style="text-align:center;"><input type="checkbox" class="kba63-chk" data-p63-chk="tab_ly" data-p63-unit="' + uEsc + '"' + (perm.tab_ly ? ' checked' : '') + '></td>' +
+        '<td style="text-align:center;"><input type="checkbox" class="kba63-chk" data-p63-chk="tab_future" data-p63-unit="' + uEsc + '"' + (perm.tab_future ? ' checked' : '') + '></td>' +
+        '<td style="text-align:center;"><button type="button" class="kba63-blk-btn' + (perm.blocked ? ' is-blocked' : '') + '" data-p63-block="' + uEsc + '">' + (perm.blocked ? '🚫 Blocked' : '✅ Active') + '</button></td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;font-weight:700;">No matching units found.</td></tr>';
+
+    var activeFocus = (document.activeElement && document.activeElement.id === 'kritoBaPermsSearchV1663') ? (document.activeElement.selectionStart || 0) : -1;
+
+    permModalRoot.innerHTML =
+      '<div class="fs-modal-backdrop" onclick="if(event.target===this) window.closeBaPermsModalV1663();">' +
+        '<div class="fs-modal-card">' +
+          '<div class="fs-modal-head">' +
+            '<div>' +
+              '<div style="font-size:17px;font-weight:900;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<span>🔐 BA Staff Unit / Location Link Permissions (' + filtered.length + ' / ' + allUnits.length + ' Units)</span>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;">' +
+                brandBtnsHtml +
+                '<button type="button" id="kritoBaPermsSaveBtnV1663" style="margin-left:8px;padding:6px 14px;border-radius:7px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;">' + (MODAL63A.saving ? '⏳ Saving...' : '💾 Save & Apply Live') + '</button>' +
+                (MODAL63A.statusMsg ? ('<span style="font-size:11.5px;font-weight:800;color:#6ee7b7;margin-left:6px;">' + esc63A(MODAL63A.statusMsg) + '</span>') : '') +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;align-items:center;">' +
+              '<input type="text" id="kritoBaPermsSearchV1663" value="' + esc63A(MODAL63A.search) + '" placeholder="🔍 Search Unit / Party / Manager..." style="padding:7px 12px;border-radius:8px;border:1px solid #6366f1;font-size:12.5px;width:240px;background:#fff;color:#0f172a;">' +
+              '<button type="button" onclick="window.closeBaPermsModalV1663()" style="background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:12.5px;font-weight:800;cursor:pointer;">✖ Close</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="fs-modal-body">' +
+            '<div class="kba63-toolbar">' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
+                '<span style="font-size:11.5px;font-weight:800;color:#475569;">Filter:</span>' +
+                '<button type="button" class="kba63-qbtn' + (MODAL63A.filter === 'ALL' ? ' is-active' : '') + '" data-p63-flt="ALL">All (' + allUnits.length + ')</button>' +
+                '<button type="button" class="kba63-qbtn' + (MODAL63A.filter === 'BLOCKED' ? ' is-active' : '') + '" data-p63-flt="BLOCKED">🚫 Blocked Only (' + countBlockedForBrand63A(br) + ')</button>' +
+                '<button type="button" class="kba63-qbtn' + (MODAL63A.filter === 'RESTRICTED' ? ' is-active' : '') + '" data-p63-flt="RESTRICTED">🔒 Restricted Only</button>' +
+              '</div>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
+                '<span style="font-size:11px;font-weight:800;color:#475569;">Bulk (Visible ' + filtered.length + '):</span>' +
+                '<button type="button" class="kba63-qbtn" data-p63-bulk="LY_ON">☑️ LY Tab ON</button>' +
+                '<button type="button" class="kba63-qbtn" data-p63-bulk="LY_OFF">⬜ LY Tab OFF</button>' +
+                '<button type="button" class="kba63-qbtn" data-p63-bulk="UNBLOCK_ALL" style="border-color:#16a34a;color:#166534;">✅ Unblock All</button>' +
+                '<button type="button" class="kba63-qbtn" data-p63-bulk="BLOCK_ALL" style="border-color:#dc2626;color:#b91c1c;">🚫 Block All</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="table-scroll" style="flex:1;max-height:none;background:#fff;">' +
+              '<table><thead><tr>' +
+                '<th>#</th>' +
+                '<th>Unit / Location</th>' +
+                '<th>Party Name</th>' +
+                '<th>Manager</th>' +
+                '<th style="text-align:center;">📝 Daily Sale Tab</th>' +
+                '<th style="text-align:center;">📊 LY Data Tab</th>' +
+                '<th style="text-align:center;">🆕 Future Tabs</th>' +
+                '<th style="text-align:center;">🚫 Link Access</th>' +
+              '</tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    if (activeFocus >= 0) {
+      var sInp = document.getElementById('kritoBaPermsSearchV1663');
+      if (sInp) { sInp.focus(); try { sInp.setSelectionRange(activeFocus, activeFocus); } catch (e) {} }
+    }
+  }
+
+  window.closeBaPermsModalV1663 = function() {
+    MODAL63A.open = false;
+    permModalRoot.innerHTML = '';
+    mountRedBoxPermissionButton63A();
+  };
+
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest('#kritoBaLinkPermsBtnV1663')) {
+      ev.preventDefault(); ev.stopPropagation();
+      MODAL63A.brand = getModalActiveBrand63A();
+      MODAL63A.search = '';
+      MODAL63A.filter = 'ALL';
+      MODAL63A.statusMsg = '';
+      MODAL63A.open = true;
+      renderPermissionsModal63A();
+      fetchPermsFromCloud63A().then(function(changed) {
+        if (changed && MODAL63A.open) renderPermissionsModal63A();
+      });
+      return;
+    }
+
+    if (!MODAL63A.open) return;
+
+    var brBtn = t.closest('[data-p63-brand]');
+    if (brBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      MODAL63A.brand = brBtn.getAttribute('data-p63-brand') || 'ARROW';
+      MODAL63A.statusMsg = '';
+      renderPermissionsModal63A();
+      return;
+    }
+
+    var fltBtn = t.closest('[data-p63-flt]');
+    if (fltBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      MODAL63A.filter = fltBtn.getAttribute('data-p63-flt') || 'ALL';
+      renderPermissionsModal63A();
+      return;
+    }
+
+    var blkBtn = t.closest('[data-p63-block]');
+    if (blkBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var uName = blkBtn.getAttribute('data-p63-block');
+      var curP = getUnitPerm63A(MODAL63A.brand, uName);
+      setUnitPermField63A(MODAL63A.brand, uName, 'blocked', !curP.blocked);
+      MODAL63A.statusMsg = 'Unsaved changes — click Save & Apply Live';
+      renderPermissionsModal63A();
+      return;
+    }
+
+    var bulkBtn = t.closest('[data-p63-bulk]');
+    if (bulkBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var act = bulkBtn.getAttribute('data-p63-bulk');
+      var br = canonBrand63A(MODAL63A.brand);
+      var q = String(MODAL63A.search || '').trim().toLowerCase();
+      var targets = getUnitsDirectoryForBrand63A(br).filter(function(item) {
+        if (!q) return true;
+        return item.unit.toLowerCase().indexOf(q) !== -1 || item.party.toLowerCase().indexOf(q) !== -1 || item.manager.toLowerCase().indexOf(q) !== -1;
+      });
+      targets.forEach(function(item) {
+        if (act === 'LY_ON') setUnitPermField63A(br, item.unit, 'tab_ly', true);
+        else if (act === 'LY_OFF') setUnitPermField63A(br, item.unit, 'tab_ly', false);
+        else if (act === 'BLOCK_ALL') setUnitPermField63A(br, item.unit, 'blocked', true);
+        else if (act === 'UNBLOCK_ALL') setUnitPermField63A(br, item.unit, 'blocked', false);
+      });
+      MODAL63A.statusMsg = 'Updated ' + targets.length + ' unit(s) — click Save & Apply Live';
+      renderPermissionsModal63A();
+      return;
+    }
+
+    if (t.closest('#kritoBaPermsSaveBtnV1663')) {
+      ev.preventDefault(); ev.stopPropagation();
+      if (MODAL63A.saving) return;
+      MODAL63A.saving = true;
+      MODAL63A.statusMsg = '';
+      renderPermissionsModal63A();
+      savePermsToCloud63A().then(function(ok) {
+        MODAL63A.saving = false;
+        MODAL63A.statusMsg = ok ? '✅ Saved Live to Cloud (Applies on all Staff Phones)!' : '⚠️ Saved locally (Cloud sync failed)';
+        renderPermissionsModal63A();
+        mountRedBoxPermissionButton63A();
+      });
+      return;
+    }
+  }, true);
+
+  window.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el || !el.getAttribute) return;
+    var fld = el.getAttribute('data-p63-chk');
+    var un = el.getAttribute('data-p63-unit');
+    if (fld && un) {
+      ev.stopPropagation();
+      setUnitPermField63A(MODAL63A.brand, un, fld, !!el.checked);
+      MODAL63A.statusMsg = 'Unsaved changes — click Save & Apply Live';
+      renderPermissionsModal63A();
+    }
+  }, true);
+
+  window.addEventListener('input', function(ev) {
+    if (ev.target && ev.target.id === 'kritoBaPermsSearchV1663') {
+      MODAL63A.search = ev.target.value || '';
+      renderPermissionsModal63A();
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape' && MODAL63A.open) window.closeBaPermsModalV1663();
+  });
+
+  function attachLinksModalObserver63A() {
+    var root = document.getElementById('kritoBaLinksModalRootV1641');
+    if (!root || root._v1663Obs) return;
+    root._v1663Obs = true;
+    var obs = new MutationObserver(function() {
+      mountRedBoxPermissionButton63A();
+    });
+    obs.observe(root, { childList: true, subtree: true });
+    mountRedBoxPermissionButton63A();
+  }
+
+  attachLinksModalObserver63A();
+  setTimeout(attachLinksModalObserver63A, 800);
+  fetchPermsFromCloud63A().then(mountRedBoxPermissionButton63A);
+
+})();
+</script>
 </body>
 </html>
