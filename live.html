@@ -33066,5 +33066,375 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: BA UNIT-WISE & DATE-WISE + AUTO DATE ROWS (v16.69)
+     - NO need to delete old code — paste right after v16.68 & before </body> in live.html
+     - 0% change to index.html, BA Portal, PIN unlock, or any other section
+     - 1. Fixes Unit-Wise BA Qty & BA Value in "Active Stores Breakdown" / "Multi-Unit"
+     - 2. Fixes Date-Wise BA Qty & BA Value + auto-creates missing BA-only date rows
+     ============================================================================ -->
+<script>
+(function fixBaUnitWiseAndDateWiseModalsWithAutoDateRowsV1669() {
+
+  if (window._kritoV1669BaModalsFixInstalled) return;
+  window._kritoV1669BaModalsFixInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var NUM_MON = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  var SHORT_MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  var css = [
+    '.kba69-only-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;background:#dcfce7;border:1px solid #86efac;color:#166534;font-size:9.5px;font-weight:900;vertical-align:middle;}',
+    'tr.kba69-auto-date-row td{background:#f0fdf4 !important;}'
+  ].join('\n');
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1669Css';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  function esc69(s) {
+    if (typeof escHtml === 'function') return escHtml(s);
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp69(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function stripBr69(s) { return normUp69(s).replace(/\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN)\s*\)/g, '').replace(/\s+/g, ' ').trim(); }
+  function comp69(s) { return stripBr69(s).replace(/[^A-Z0-9]/g, ''); }
+  function canonBr69(s) {
+    var u = normUp69(s);
+    if (!u) return 'ARROW';
+    if (u === 'FM' || u.indexOf('FLYING') !== -1) return 'FLYING MACHINE';
+    if (u === 'ARW' || u.indexOf('ARROW') !== -1) return 'ARROW';
+    if (u === 'BS' || u.indexOf('BEN') !== -1) return 'BENSHERMAN';
+    return u;
+  }
+  function fmtQ69(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI69(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+
+  function monFromIso69(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    var mi = parseInt(m[2], 10);
+    return (mi >= 1 && mi <= 12) ? (NUM_MON[mi] + '-' + m[1]) : '';
+  }
+
+  function isoToNiceDate69(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return iso || '';
+    var mi = parseInt(m[2], 10);
+    return m[3] + ' ' + (SHORT_MON[mi] || m[2]) + ' ' + m[1];
+  }
+
+  function parseTableDateToIso69(txt) {
+    var s = String(txt || '').replace(/BA ONLY/gi, '').trim();
+    var mIso = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (mIso) return mIso[1] + '-' + mIso[2] + '-' + mIso[3];
+    var mDmy = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})/);
+    if (mDmy) {
+      var mon = MON_NUM[mDmy[2].slice(0, 3).toUpperCase()];
+      if (mon) return mDmy[3] + '-' + pad2(mon) + '-' + pad2(parseInt(mDmy[1], 10));
+    }
+    var mSlash = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
+    if (mSlash) {
+      var y = parseInt(mSlash[3], 10); if (y < 100) y += 2000;
+      return y + '-' + pad2(parseInt(mSlash[2], 10)) + '-' + pad2(parseInt(mSlash[1], 10));
+    }
+    return '';
+  }
+
+  function sortMsDesc69(arr) {
+    return (arr || []).slice().sort(function(a, b) {
+      var ma = String(a).match(/^([A-Z]{3})-(\d{4})$/), mb = String(b).match(/^([A-Z]{3})-(\d{4})$/);
+      var ka = ma ? (parseInt(ma[2], 10) * 100 + (MON_NUM[ma[1]] || 0)) : 0;
+      var kb = mb ? (parseInt(mb[2], 10) * 100 + (MON_NUM[mb[1]] || 0)) : 0;
+      return kb - ka;
+    });
+  }
+
+  function getCleanBaEntries69(brand) {
+    var br = canonBr69(brand);
+    var raw = [];
+    if (window._kritoBaBoxV1654State && Array.isArray(window._kritoBaBoxV1654State.entries)) raw = raw.concat(window._kritoBaBoxV1654State.entries);
+    if (window._kritoBaStoreV1641 && Array.isArray(window._kritoBaStoreV1641.entries)) raw = raw.concat(window._kritoBaStoreV1641.entries);
+
+    var dedup = {};
+    for (var i = 0; i < raw.length; i++) {
+      var e = raw[i];
+      if (!e || typeof e !== 'object') continue;
+      var docId = String(e.docId || e._docId || '');
+      if (e.brand === '__CONFIG__' || e.configType || docId.indexOf('__CFG_') === 0) continue;
+      if (e.brand && canonBr69(e.brand) !== br) continue;
+
+      var unit = String(e.unit || e.unitDisplay || e.party || '').trim();
+      var unitDisp = String(e.unitDisplay || e.unit || '').trim();
+      var party = String(e.party || unit || '').trim();
+      var dateIso = String(e.dateIso || '').trim();
+      var mKey = normUp69(e.monthKey || '') || monFromIso69(dateIso);
+      if (!mKey && !dateIso) continue;
+
+      var uC = comp69(unit), uDC = comp69(unitDisp), pC = comp69(party);
+      var key = (uC || docId) + '||' + (dateIso || mKey);
+      var ts = Number(e.updatedAtMs || e.ts || 0) || 0;
+      var dq = Math.round(Number(e.dayQty) || 0), dv = Math.round(Number(e.daySale) || 0);
+      var mq = Math.round(Number(e.mtdQty) || 0), mv = Math.round(Number(e.mtdSale) || 0);
+
+      if (!dedup[key] || ts >= dedup[key].ts) {
+        dedup[key] = {
+          docId: docId, brand: br, unit: unit, unitDisp: unitDisp, party: party,
+          uC: uC, uDC: uDC, pC: pC, dateIso: dateIso, monthKey: mKey,
+          dayQty: dq, daySale: dv, mtdQty: mq, mtdSale: mv, ts: ts
+        };
+      }
+    }
+    return Object.values(dedup);
+  }
+
+  function getEffectiveBaMonth69(entries) {
+    var baBoxSel = document.getElementById('kritoBaBoxMonthSelV1654');
+    var boxM = baBoxSel ? normUp69(baBoxSel.value) : '';
+    var actM = (typeof ACTIVE_MONTH !== 'undefined') ? normUp69(ACTIVE_MONTH) : '';
+    var hasBox = boxM && entries.some(function(e) { return e.monthKey === boxM && (e.dayQty > 0 || e.daySale > 0 || e.mtdQty > 0 || e.mtdSale > 0); });
+    if (hasBox) return boxM;
+    var hasAct = actM && entries.some(function(e) { return e.monthKey === actM && (e.dayQty > 0 || e.daySale > 0 || e.mtdQty > 0 || e.mtdSale > 0); });
+    if (hasAct) return actM;
+    var ms = sortMsDesc69(Array.from(new Set(entries.filter(function(e) { return e.monthKey && (e.dayQty > 0 || e.daySale > 0 || e.mtdQty > 0 || e.mtdSale > 0); }).map(function(e) { return e.monthKey; }))));
+    return ms[0] || boxM || actM;
+  }
+
+  function unitMatchesEntry69(e, targetComp) {
+    if (!targetComp) return false;
+    if (e.uC === targetComp || e.uDC === targetComp) return true;
+    if (e.uC && targetComp.length >= 10 && e.uC.length >= 10) {
+      if (e.uC.indexOf(targetComp) === 0 || targetComp.indexOf(e.uC) === 0) return true;
+    }
+    return false;
+  }
+
+  // 1. FIX UNIT-WISE BA QTY & BA VALUE IN "Active Stores Breakdown" / "Multi-Unit"
+  function patchActiveStoresModal69(card, tbl, headTxt) {
+    var theadRow = tbl.querySelector('thead tr');
+    var tbody = tbl.querySelector('tbody');
+    if (!theadRow || !tbody) return;
+
+    var ths = Array.from(theadRow.children);
+    var uIdx = -1, qIdx = -1, vIdx = -1;
+    for (var i = 0; i < ths.length; i++) {
+      var raw = (ths[i].getAttribute('data-orig-title-v1626') || ths[i].getAttribute('data-orig-title-v1624') || ths[i].textContent || '').replace(/❄️|Frozen|Freeze/g, '').trim().toUpperCase();
+      if (raw.indexOf('CUSTOMER NAME') !== -1 || raw.indexOf('UNIT / LOCATION') !== -1 || raw.indexOf('ACTIVE STORE') !== -1) uIdx = i;
+      else if (raw === 'BA QTY') qIdx = i;
+      else if (raw === 'BA VALUE' || raw === 'BA VAL') vIdx = i;
+    }
+    if (uIdx < 0 || qIdx < 0 || vIdx < 0) return;
+
+    var br = canonBr69(typeof ACTIVE_BRAND !== 'undefined' ? ACTIVE_BRAND : 'ARROW');
+    var allEntries = getCleanBaEntries69(br);
+    var effM = getEffectiveBaMonth69(allEntries);
+    var periodEntries = effM ? allEntries.filter(function(e) { return e.monthKey === effM; }) : allEntries;
+
+    var sumQ = 0, sumV = 0;
+    var rows = Array.from(tbody.children);
+    for (var r = 0; r < rows.length; r++) {
+      var tr = rows[r];
+      if (!tr || tr.tagName !== 'TR' || tr.classList.contains('total-row') || tr.classList.contains('expand-drawer-row') || tr.classList.contains('krito-type-subrow-v1631')) continue;
+      if (tr.children.length <= Math.max(uIdx, qIdx, vIdx)) continue;
+
+      var uName = String(tr.children[uIdx].textContent || '').trim();
+      var uComp = comp69(uName);
+      var dQ = 0, dV = 0, mQ = 0, mV = 0, lastIso = '';
+      for (var k = 0; k < periodEntries.length; k++) {
+        var e = periodEntries[k];
+        if (!unitMatchesEntry69(e, uComp)) continue;
+        dQ += e.dayQty; dV += e.daySale;
+        if ((e.mtdQty > 0 || e.mtdSale > 0) && e.dateIso >= lastIso) { lastIso = e.dateIso; mQ = e.mtdQty; mV = e.mtdSale; }
+      }
+      var finalQ = dQ > 0 ? dQ : mQ;
+      var finalV = dV > 0 ? dV : mV;
+      sumQ += finalQ; sumV += finalV;
+
+      if (finalQ > 0 || finalV > 0) {
+        var qHtml = '<b style="color:#065f46;">' + fmtQ69(finalQ) + '</b>';
+        var vHtml = '<b style="color:#047857;">' + fmtI69(finalV) + '</b>';
+        if (tr.children[qIdx].innerHTML !== qHtml) tr.children[qIdx].innerHTML = qHtml;
+        if (tr.children[vIdx].innerHTML !== vHtml) tr.children[vIdx].innerHTML = vHtml;
+      }
+    }
+
+    var tf = tbl.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    var botTot = tbody.querySelector('tr.total-row');
+    [tf ? tf.children[0] : null, botTot].forEach(function(totTr) {
+      if (!totTr) return;
+      if (totTr.children[qIdx]) totTr.children[qIdx].innerHTML = '<b style="color:#065f46;">' + fmtQ69(sumQ) + '</b>';
+      if (totTr.children[vIdx]) totTr.children[vIdx].innerHTML = '<b style="color:#047857;">' + fmtI69(sumV) + '</b>';
+    });
+  }
+
+  // 2. FIX DATE-WISE BA QTY & BA VALUE + AUTO-CREATE MISSING BA DATE ROWS
+  function patchDateWiseModal69(card, tbl, headTxt) {
+    var theadRow = tbl.querySelector('thead tr');
+    var tbody = tbl.querySelector('tbody');
+    if (!theadRow || !tbody) return;
+
+    var ths = Array.from(theadRow.children);
+    var dIdx = -1, qIdx = -1, vIdx = -1;
+    var colKinds = ths.map(function(th, idx) {
+      var raw = (th.getAttribute('data-orig-title-v1626') || th.getAttribute('data-orig-title-v1624') || th.textContent || '').replace(/❄️|Frozen|Freeze/g, '').trim().toUpperCase();
+      if (raw === 'DATE') dIdx = idx;
+      else if (raw === 'BA QTY') qIdx = idx;
+      else if (raw === 'BA VALUE' || raw === 'BA VAL') vIdx = idx;
+      return raw;
+    });
+    if (dIdx < 0 || qIdx < 0 || vIdx < 0) return;
+
+    var titleEl = card.querySelector('.fs-modal-head');
+    var firstLine = titleEl ? String(titleEl.textContent || '').split('\n')[0] : headTxt;
+    var targetRaw = '';
+    var mTitle = firstLine.match(/Date\s*Wise\s*Report\s*[—\-:]\s*([^\n|]+)/i);
+    if (mTitle) {
+      targetRaw = mTitle[1].replace(/\bTERTIARY\b|\bSTOCK\b|\bSELL\s*OUT\b|\bBRAND\s*ORDER\b/gi, '').trim();
+    }
+    var unitPart = targetRaw.replace(/\([^()]*\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN)\s*\)[^()]*\)\s*$/i, '').trim();
+    var targetComp = comp69(unitPart || targetRaw);
+    var fullComp = comp69(targetRaw);
+
+    var br = canonBr69(typeof ACTIVE_BRAND !== 'undefined' ? ACTIVE_BRAND : 'ARROW');
+    var allEntries = getCleanBaEntries69(br);
+    var effM = getEffectiveBaMonth69(allEntries);
+    var periodEntries = effM ? allEntries.filter(function(e) { return e.monthKey === effM; }) : allEntries;
+
+    var baByDate = {};
+    for (var i = 0; i < periodEntries.length; i++) {
+      var e = periodEntries[i];
+      if (!e.dateIso) continue;
+      if (!unitMatchesEntry69(e, targetComp) && !unitMatchesEntry69(e, fullComp) && e.pC !== targetComp && e.pC !== fullComp) continue;
+      if (!baByDate[e.dateIso]) baByDate[e.dateIso] = { qty: 0, val: 0 };
+      baByDate[e.dateIso].qty += e.dayQty;
+      baByDate[e.dateIso].val += e.daySale;
+    }
+
+    var baDates = Object.keys(baByDate).filter(function(d) { return baByDate[d].qty > 0 || baByDate[d].val > 0; }).sort();
+    if (baDates.length === 0) return;
+
+    var existingDates = new Set();
+    var rows = Array.from(tbody.children);
+    var bottomTotRow = null;
+    var existingDataCount = 0;
+
+    for (var r = 0; r < rows.length; r++) {
+      var tr = rows[r];
+      if (!tr || tr.tagName !== 'TR') continue;
+      if (tr.classList.contains('total-row')) { bottomTotRow = tr; continue; }
+      if (tr.classList.contains('kba69-auto-date-row')) continue;
+      if (tr.children.length <= Math.max(dIdx, qIdx, vIdx)) continue;
+      existingDataCount++;
+
+      var iso = parseTableDateToIso69(tr.children[dIdx].textContent);
+      if (iso) {
+        existingDates.add(iso);
+        var rec = baByDate[iso];
+        if (rec && (rec.qty > 0 || rec.val > 0)) {
+          var qH = '<b style="color:#065f46;">' + fmtQ69(rec.qty) + '</b>';
+          var vH = '<b style="color:#047857;">' + fmtI69(rec.val) + '</b>';
+          if (tr.children[qIdx].innerHTML !== qH) tr.children[qIdx].innerHTML = qH;
+          if (tr.children[vIdx].innerHTML !== vH) tr.children[vIdx].innerHTML = vH;
+        }
+      }
+    }
+
+    var missingDates = baDates.filter(function(d) { return !existingDates.has(d); });
+    var existingAutoSig = missingDates.map(function(d) { return d + ':' + baByDate[d].qty + ':' + baByDate[d].val; }).join('|');
+
+    if (tbody.getAttribute('data-kba69-autosig') !== existingAutoSig) {
+      Array.from(tbody.querySelectorAll('tr.kba69-auto-date-row')).forEach(function(x) { x.remove(); });
+      var serial = existingDataCount;
+
+      missingDates.forEach(function(iso) {
+        serial++;
+        var rec = baByDate[iso];
+        var newTr = document.createElement('tr');
+        newTr.className = 'kba69-auto-date-row';
+        newTr.setAttribute('data-kba69-iso', iso);
+
+        for (var c = 0; c < colKinds.length; c++) {
+          var td = document.createElement('td');
+          var k = colKinds[c];
+          if (c === 0 || k === '#') {
+            td.textContent = String(serial);
+          } else if (c === dIdx) {
+            td.innerHTML = '<b>' + esc69(isoToNiceDate69(iso)) + '</b><span class="kba69-only-tag">BA ONLY</span>';
+          } else if (c === qIdx) {
+            td.className = 'num krito-ba-td-v1641';
+            td.innerHTML = '<b style="color:#065f46;">' + fmtQ69(rec.qty) + '</b>';
+          } else if (c === vIdx) {
+            td.className = 'num krito-ba-td-v1641';
+            td.innerHTML = '<b style="color:#047857;">' + fmtI69(rec.val) + '</b>';
+          } else if (k === 'QTY') {
+            td.className = 'num';
+            td.innerHTML = '<span style="color:#94a3b8;">0</span>';
+          } else if (k.indexOf('VALUE') !== -1 || k === 'MRP') {
+            td.className = 'num';
+            td.innerHTML = '<span style="color:#94a3b8;">₹0</span>';
+          } else if (k.indexOf('%') !== -1) {
+            td.className = 'num';
+            td.innerHTML = '<span style="color:#94a3b8;">0.0%</span>';
+          } else {
+            td.innerHTML = '<span style="color:#94a3b8;">-</span>';
+          }
+          newTr.appendChild(td);
+        }
+
+        if (bottomTotRow) bottomTotRow.insertAdjacentElement('beforebegin', newTr);
+        else tbody.appendChild(newTr);
+      });
+      tbody.setAttribute('data-kba69-autosig', existingAutoSig);
+    }
+
+    var totBaQ = 0, totBaV = 0;
+    baDates.forEach(function(d) { totBaQ += baByDate[d].qty; totBaV += baByDate[d].val; });
+    var totalDaysCount = existingDataCount + missingDates.length;
+
+    var tf = tbl.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    [tf ? tf.children[0] : null, bottomTotRow].forEach(function(totTr) {
+      if (!totTr) return;
+      if (totTr.children[qIdx]) totTr.children[qIdx].innerHTML = '<b style="color:#065f46;">' + fmtQ69(totBaQ) + '</b>';
+      if (totTr.children[vIdx]) totTr.children[vIdx].innerHTML = '<b style="color:#047857;">' + fmtI69(totBaV) + '</b>';
+      if (missingDates.length > 0 && totTr.children[dIdx]) {
+        var curLbl = String(totTr.children[dIdx].textContent || '');
+        if (curLbl.indexOf('TOTAL') !== -1 && curLbl.indexOf('BA') === -1) {
+          totTr.children[dIdx].textContent = 'TOTAL (' + totalDaysCount + ' Days • +' + missingDates.length + ' BA)';
+        }
+      }
+    });
+  }
+
+  function scanOpenModals69() {
+    var cards = document.querySelectorAll('.fs-modal-card');
+    if (!cards || cards.length === 0) return;
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (card.closest('#kritoBaLinksModalRootV1641') || card.closest('#kritoBaPermsModalRootV1666')) continue;
+      var head = card.querySelector('.fs-modal-head');
+      var tbl = card.querySelector('table');
+      if (!head || !tbl) continue;
+      var hTxt = String(head.textContent || '');
+      if (hTxt.indexOf('Active Stores Breakdown') !== -1 || hTxt.indexOf('Multi-Unit Locations') !== -1) {
+        patchActiveStoresModal69(card, tbl, hTxt);
+      } else if (hTxt.indexOf('Date Wise Report') !== -1) {
+        patchDateWiseModal69(card, tbl, hTxt);
+      }
+    }
+  }
+
+  window.addEventListener('click', function() {
+    setTimeout(scanOpenModals69, 120);
+    setTimeout(scanOpenModals69, 380);
+  }, true);
+
+  setInterval(scanOpenModals69, 1500);
+
+})();
+</script>
 </body>
 </html>
