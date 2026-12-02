@@ -31070,5 +31070,102 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: STOP BA DATA 1-SEC DISAPPEAR RACE (v16.65)
+     - NO need to delete old code — paste right after v16.64 & before </body> in live.html
+     - 0% change to index.html, UI layout, buttons, PIN unlock, or any unrequested feature
+     - Blocks stale T=0 boot call from overwriting loaded BA54/BA41 entries with []
+     ============================================================================ -->
+<script>
+(function fixBaData1SecDisappearRaceConditionV1665() {
+
+  if (window._kritoV1665BaRaceFixInstalled) return;
+  window._kritoV1665BaRaceFixInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  var FS_HOST = 'firestore.googleapis.com';
+
+  function isRealBaEntry65(e) {
+    if (!e || typeof e !== 'object') return false;
+    if (e.brand === '__CONFIG__' || e.configType) return false;
+    var id = String(e.docId || e._docId || '');
+    if (id.indexOf('__CFG_') === 0) return false;
+    return true;
+  }
+
+  function shieldEntriesProp65(targetObj, mirrorObj) {
+    if (!targetObj || targetObj._v1665EntriesShielded) return;
+    var _store = Array.isArray(targetObj.entries) ? targetObj.entries.filter(isRealBaEntry65) : [];
+    try {
+      Object.defineProperty(targetObj, 'entries', {
+        configurable: true,
+        enumerable: true,
+        get: function() { return _store; },
+        set: function(nextVal) {
+          var clean = Array.isArray(nextVal) ? nextVal.filter(isRealBaEntry65) : [];
+          // Never allow a stale/failed call returning [] to wipe already-loaded BA entries
+          if (clean.length === 0 && _store.length > 0) return;
+          _store = clean;
+          if (mirrorObj && clean.length > 0) {
+            mirrorObj.entries = clean;
+          }
+        }
+      });
+      targetObj._v1665EntriesShielded = true;
+    } catch (e) {}
+  }
+
+  // 1. Shield BA54, BA53 & BA41 stores from stale T=0 empty overwrites
+  var ba54 = window._kritoBaBoxV1654State;
+  var ba53 = window._kritoBaSummaryBoxStateV1653;
+  var ba41 = window._kritoBaStoreV1641;
+
+  shieldEntriesProp65(ba54, ba53);
+  shieldEntriesProp65(ba41, null);
+
+  // 2. Skip dummy localStorage-name collections so boot probe finishes immediately
+  if (typeof window.fetch === 'function' && !window.fetch._v1665DummySkip) {
+    var prevFetch65 = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+      var u = (typeof input === 'string') ? input : (input && input.url ? String(input.url) : '');
+      if (u.indexOf(FS_HOST) !== -1 && u.indexOf('/documents/') !== -1) {
+        if (
+          u.indexOf('/documents/krito_ba_sales_cache_') !== -1 ||
+          u.indexOf('/documents/krito_ba_profile_') !== -1
+        ) {
+          return Promise.resolve(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }
+      }
+      return prevFetch65(input, init);
+    };
+    window.fetch._v1665DummySkip = true;
+  }
+
+  // 3. Ensure clean refresh after boot race settles if BA54 is still empty
+  var tries65 = 0;
+  function ensureBaDataLoaded65() {
+    tries65++;
+    var refBtn = document.getElementById('kritoBaBoxRefreshBtnV1654');
+    if (refBtn) {
+      if (!ba54 || !ba54.entries || ba54.entries.length === 0) {
+        if (ba54) ba54.loading = false;
+        refBtn.click();
+      }
+      if (tries65 < 4 && (!ba54 || !ba54.entries || ba54.entries.length === 0)) {
+        setTimeout(ensureBaDataLoaded65, 1600);
+      }
+      return;
+    }
+    if (tries65 < 25) {
+      setTimeout(ensureBaDataLoaded65, 500);
+    }
+  }
+
+  setTimeout(ensureBaDataLoaded65, 1600);
+
+})();
+</script>
 </body>
 </html>
