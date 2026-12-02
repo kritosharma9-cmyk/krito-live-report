@@ -35056,5 +35056,478 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     ☑️ SURGICAL LIVE LINK ADDON ONLY: CALENDAR MULTI-TICK FY & MONTH (v16.75)
+     - NO need to delete old code — paste right after v16.74 & before </body> in live.html
+     - 0% change to index.html, BA Portal, PIN unlock, or any other section
+     - Adds multi-select checkboxes on FY & Month inside Calendar and syncs combined
+       CY + LY + Growth % across Hero KPIs, Manager-Wise Summary & Individual Store Data
+     ============================================================================ -->
+<script>
+(function addMultiTickFyAndMonthInCalendarV1675() {
+
+  if (window._kritoV1675CalMultiTickInstalled) return;
+  window._kritoV1675CalMultiTickInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  var MON_NUM    = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var LS_MGR_KEY = 'krito_mgr_merge_v1663';
+
+  var css = [
+    '.kcal75-chk{width:14px;height:14px;margin:0 6px 0 0;cursor:pointer;accent-color:#10b981;flex-shrink:0;vertical-align:middle;}',
+    '.kcal71-list-btn.is-ticked{border-color:#10b981 !important;background:#ecfdf5 !important;color:#065f46 !important;}',
+    '.kcal71-list-btn.is-on.is-ticked{background:linear-gradient(135deg,#059669,#0284c7) !important;color:#ffffff !important;border-color:#047857 !important;}',
+    'body.kcal75-multi-mode .krito-ly4-wrap-v1648, body.kcal75-multi-mode .krito-ly4-box-v1648, body.kcal75-multi-mode .krito-ly4-strip-v1648, body.kcal75-multi-mode [class*="krito-ly4-"]{display:none !important;}',
+    'body.kcal75-multi-mode tr.krito-lyonly-row-v1660{display:none !important;}',
+    'tr.kcal75-zero-hidden{display:none !important;}'
+  ].join('\n');
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1675MultiCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  function esc75(s) {
+    if (typeof escHtml === 'function') return escHtml(s);
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp75(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function fmtQ75(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI75(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function growthBadge75(cy, ly) {
+    var c = Number(cy) || 0, l = Number(ly) || 0;
+    if (l <= 0 && c > 0) return '<span class="gr-new">★ NEW</span>';
+    if (l <= 0 && c <= 0) return '<span class="gr-flat">0.0%</span>';
+    var p = ((c - l) / Math.abs(l)) * 100;
+    return '<span class="' + (p >= 0 ? 'gr-pos' : 'gr-neg') + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
+  }
+  function monthToFy75(mKey) {
+    var m = String(mKey || '').match(/^([A-Z]{3})-(\d{4})$/);
+    if (!m) return '';
+    var y = parseInt(m[2], 10);
+    var sy = (m[1] === 'JAN' || m[1] === 'FEB' || m[1] === 'MAR') ? (y - 1) : y;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function shiftMonthYear75(mKey, delta) {
+    var m = String(mKey || '').match(/^([A-Z]{3})-(\d{4})$/);
+    return m ? (m[1] + '-' + (parseInt(m[2], 10) + delta)) : '';
+  }
+  function sortMonthsDesc75(arr) {
+    return (arr || []).slice().sort(function(a, b) {
+      var ma = String(a).match(/^([A-Z]{3})-(\d{4})$/), mb = String(b).match(/^([A-Z]{3})-(\d{4})$/);
+      var ka = ma ? (parseInt(ma[2], 10) * 100 + (MON_NUM[ma[1]] || 0)) : 0;
+      var kb = mb ? (parseInt(mb[2], 10) * 100 + (MON_NUM[mb[1]] || 0)) : 0;
+      return kb - ka;
+    });
+  }
+
+  function getBrandPeriods75() {
+    var bucket = (typeof getActiveDatasetBucket === 'function') ? getActiveDatasetBucket() : {};
+    var br = (typeof ACTIVE_BRAND !== 'undefined') ? ACTIVE_BRAND : 'ARROW';
+    return bucket[br] || {};
+  }
+
+  function getMonthsForFyInDataset75(fyKey) {
+    var bp = getBrandPeriods75();
+    var list = [];
+    Object.keys(bp).forEach(function(pk) {
+      if (/^[A-Z]{3}-\d{4}$/.test(pk) && monthToFy75(pk) === fyKey) list.push(pk);
+    });
+    return sortMonthsDesc75(list);
+  }
+
+  function getActiveMgrRenameMap75() {
+    var map = {};
+    try {
+      var mixBtn = document.getElementById('kritoMixMgrBtnV1663');
+      var btnOn = mixBtn ? mixBtn.classList.contains('is-on') : null;
+      var raw = JSON.parse(localStorage.getItem(LS_MGR_KEY) || 'null');
+      if (!raw || !Array.isArray(raw.rules) || raw.rules.length === 0) return map;
+      if (btnOn === false || (btnOn === null && !raw.isDefaultOn)) return map;
+      raw.rules.forEach(function(r) {
+        if (!r || !r.target || !r.source) return;
+        var disp = String(r.display || (r.target + ' / ' + r.source)).trim();
+        map[normUp75(r.target)] = normUp75(disp);
+        map[normUp75(r.source)] = normUp75(disp);
+        map[normUp75(disp)] = normUp75(disp);
+      });
+    } catch (e) {}
+    return map;
+  }
+
+  var MULTI75 = {
+    active: false,
+    months: [],
+    draftSet: new Set()
+  };
+  window._kritoMultiCalStateV1675 = MULTI75;
+
+  function aggregateMonthsList75(monthKeys) {
+    var bp = getBrandPeriods75();
+    var mgrRename = getActiveMgrRenameMap75();
+    var out = { qty: 0, net: 0, mrp: 0, disc: 0, byParty: {}, byMgr: {} };
+
+    for (var i = 0; i < monthKeys.length; i++) {
+      var pObj = bp[monthKeys[i]];
+      if (!pObj) continue;
+
+      if (Array.isArray(pObj.stores) && pObj.stores.length > 0) {
+        for (var s = 0; s < pObj.stores.length; s++) {
+          var st = pObj.stores[s];
+          if (!st || !st.party) continue;
+          var pName = normUp75(st.party);
+          var rawM  = normUp75(st.manager || 'Unassigned');
+          var mName = mgrRename[rawM] || rawM;
+          var q = Number(st.qty) || 0, n = Number(st.net) || 0, mr = Number(st.mrp) || 0, d = Number(st.disc) || 0;
+
+          out.qty += q; out.net += n; out.mrp += mr; out.disc += d;
+          if (!out.byParty[pName]) out.byParty[pName] = { qty: 0, net: 0, mrp: 0, disc: 0 };
+          out.byParty[pName].qty += q; out.byParty[pName].net += n; out.byParty[pName].mrp += mr; out.byParty[pName].disc += d;
+
+          if (!out.byMgr[mName]) out.byMgr[mName] = { qty: 0, net: 0, mrp: 0, disc: 0, parties: new Set() };
+          out.byMgr[mName].qty += q; out.byMgr[mName].net += n; out.byMgr[mName].mrp += mr; out.byMgr[mName].disc += d;
+          if (q !== 0 || n !== 0) out.byMgr[mName].parties.add(pName);
+        }
+      } else if (pObj.grandTotal) {
+        out.qty  += Number(pObj.grandTotal.qty) || 0;
+        out.net  += Number(pObj.grandTotal.net) || 0;
+        out.mrp  += Number(pObj.grandTotal.mrp) || 0;
+        out.disc += Number(pObj.grandTotal.disc) || 0;
+      }
+    }
+    return out;
+  }
+
+  function formatSelectionLabel75(monthsArr) {
+    if (!monthsArr || monthsArr.length === 0) return '';
+    if (monthsArr.length <= 3) return monthsArr.join(', ');
+    return monthsArr.length + ' Months (' + monthsArr[monthsArr.length - 1] + ' … ' + monthsArr[0] + ')';
+  }
+
+  function injectMultiCheckboxesInCalendar75() {
+    var root = document.getElementById('kritoCalModalRootV1671');
+    if (!root || !root.classList.contains('is-open')) return;
+
+    var fyBtns = root.querySelectorAll('[data-cal71-fy]');
+    for (var i = 0; i < fyBtns.length; i++) {
+      var btn = fyBtns[i];
+      var fyKey = btn.getAttribute('data-cal71-fy') || '';
+      var fyMs = getMonthsForFyInDataset75(fyKey);
+      var tickedCnt = fyMs.filter(function(m) { return MULTI75.draftSet.has(m); }).length;
+      var allTicked = (fyMs.length > 0 && tickedCnt === fyMs.length);
+      var someTicked = (tickedCnt > 0 && tickedCnt < fyMs.length);
+
+      var chk = btn.querySelector('input.kcal75-chk');
+      if (!chk) {
+        chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.className = 'kcal75-chk';
+        chk.setAttribute('data-cal75-fychk', fyKey);
+        chk.title = 'Tick to select/unselect all months of FY ' + fyKey;
+        btn.insertBefore(chk, btn.firstChild);
+      }
+      chk.checked = allTicked;
+      chk.indeterminate = someTicked;
+      btn.classList.toggle('is-ticked', allTicked || someTicked);
+    }
+
+    var monBtns = root.querySelectorAll('[data-cal71-mon]');
+    for (var j = 0; j < monBtns.length; j++) {
+      var mBtn = monBtns[j];
+      var mKey = mBtn.getAttribute('data-cal71-mon') || '';
+      var isT = MULTI75.draftSet.has(mKey);
+
+      var mChk = mBtn.querySelector('input.kcal75-chk');
+      if (!mChk) {
+        mChk = document.createElement('input');
+        mChk.type = 'checkbox';
+        mChk.className = 'kcal75-chk';
+        mChk.setAttribute('data-cal75-monchk', mKey);
+        mChk.title = 'Tick to include ' + mKey + ' in multi-month view';
+        mBtn.insertBefore(mChk, mBtn.firstChild);
+      }
+      mChk.checked = isT;
+      mBtn.classList.toggle('is-ticked', isT);
+    }
+
+    if (MULTI75.draftSet.size > 0) {
+      var selArr = sortMonthsDesc75(Array.from(MULTI75.draftSet));
+      var lyArr  = selArr.map(function(m) { return shiftMonthYear75(m, -1); }).filter(Boolean);
+      var cur = aggregateMonthsList75(selArr);
+      var ly  = aggregateMonthsList75(lyArr);
+
+      var footLeft = root.querySelector('.kcal71-foot > div:first-child');
+      if (footLeft) {
+        footLeft.innerHTML =
+          '<b>☑️ Multi-Selected (' + esc75(formatSelectionLabel75(selArr)) + '):</b> ' +
+          '<span style="color:#047857;font-weight:900;">' + fmtQ75(cur.qty) + ' Qty</span> • ' +
+          '<span style="color:#0369a1;font-weight:900;">' + fmtI75(cur.net) + '</span>' +
+          ' | <span style="color:#475569;">LY: ' + fmtQ75(ly.qty) + ' Qty (' + fmtI75(ly.net) + ')</span>';
+      }
+      var applyBtn = root.querySelector('[data-cal71-act="APPLY"]');
+      if (applyBtn) {
+        applyBtn.textContent = '✅ Apply (' + selArr.length + ' Month' + (selArr.length > 1 ? 's' : '') + ')';
+      }
+    }
+  }
+
+  function applyMultiMonthDataToDashboard75() {
+    var oldBanner = document.getElementById('kritoMultiCalStripV1675');
+    if (!MULTI75.active || MULTI75.months.length === 0) {
+      document.body.classList.remove('kcal75-multi-mode');
+      if (oldBanner) oldBanner.remove();
+      Array.from(document.querySelectorAll('tr.kcal75-zero-hidden')).forEach(function(tr) { tr.classList.remove('kcal75-zero-hidden'); });
+      return;
+    }
+
+    document.body.classList.add('kcal75-multi-mode');
+    if (window._kritoCalStateV1648) window._kritoCalStateV1648.active = true;
+
+    var selArr = MULTI75.months;
+    var lyArr  = selArr.map(function(m) { return shiftMonthYear75(m, -1); }).filter(Boolean);
+    var cur = aggregateMonthsList75(selArr);
+    var ly  = aggregateMonthsList75(lyArr);
+    var lbl = formatSelectionLabel75(selArr);
+    var lyLbl = formatSelectionLabel75(lyArr);
+    var disPct = cur.mrp > 0 ? ((cur.disc / cur.mrp) * 100).toFixed(2) : '0.00';
+
+    var calBtn = document.getElementById('kritoUnifiedCalBtnV1671');
+    if (calBtn) {
+      calBtn.classList.add('has-date');
+      var btnHtml = '<span>☑️ ' + esc75(lbl) + ' ▾</span>';
+      if (calBtn.innerHTML !== btnHtml) calBtn.innerHTML = btnHtml;
+    }
+
+    var grandCard = document.querySelector('.grand-card');
+    if (grandCard) {
+      var spans = grandCard.querySelectorAll('span');
+      for (var s = 0; s < spans.length; s++) {
+        var spEl = spans[s];
+        if (spEl.children.length > 0) continue;
+        var tx = String(spEl.textContent || '').trim();
+        if (/^🗓️\s*[A-Z]{3}-\d{4}$|^📅\s*FULL FY|^📆/i.test(tx)) spEl.textContent = '☑️ ' + lbl;
+        else if (/^vs LY:/i.test(tx)) spEl.textContent = 'vs LY: ' + lyLbl;
+      }
+
+      var kpiGrid = grandCard.querySelector('.kpi-grid');
+      if (kpiGrid) {
+        if (!oldBanner || !grandCard.contains(oldBanner)) {
+          if (oldBanner) oldBanner.remove();
+          oldBanner = document.createElement('div');
+          oldBanner.id = 'kritoMultiCalStripV1675';
+          oldBanner.style.cssText = 'background:linear-gradient(90deg,rgba(5,150,105,0.38),rgba(2,132,199,0.34));border:1.5px solid #34d399;border-radius:10px;padding:8px 12px;margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#fff;font-size:12px;font-weight:800;';
+          kpiGrid.insertAdjacentElement('beforebegin', oldBanner);
+        }
+        oldBanner.innerHTML =
+          '<span>☑️ Multi-Month Active: <b style="color:#6ee7b7;">' + esc75(lbl) + '</b> <span style="color:#cbd5e1;">(vs LY: ' + esc75(lyLbl) + ')</span></span>' +
+          '<button type="button" id="kritoMultiCalClearBtnV1675" style="background:#ef4444;color:#fff;border:none;padding:4px 11px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;">✖ Clear Multi-Select</button>';
+
+        var boxes = kpiGrid.querySelectorAll('.kpi-box');
+        var specs = [
+          { v: fmtQ75(cur.qty), ly: fmtQ75(ly.qty), gr: growthBadge75(cur.qty, ly.qty) },
+          { v: fmtI75(cur.net), ly: fmtI75(ly.net), gr: growthBadge75(cur.net, ly.net) },
+          { v: fmtI75(cur.mrp), ly: fmtI75(ly.mrp), gr: growthBadge75(cur.mrp, ly.mrp) },
+          { v: fmtI75(cur.disc) + ' <span style="font-size:12px;">(' + disPct + '%)</span>', ly: fmtI75(ly.disc), gr: growthBadge75(cur.disc, ly.disc) }
+        ];
+        for (var bi = 0; bi < boxes.length && bi < specs.length; bi++) {
+          var vMain = boxes[bi].querySelector('.kpi-val');
+          var vSm   = boxes[bi].querySelector('.kpi-val-sm');
+          if (vMain && vMain.innerHTML !== specs[bi].v) vMain.innerHTML = specs[bi].v;
+          if (vSm && vSm.innerHTML !== specs[bi].v) vSm.innerHTML = specs[bi].v;
+          var subs = boxes[bi].querySelectorAll('.kpi-sub');
+          var subH = '<span>LY: ' + specs[bi].ly + '</span> ' + specs[bi].gr;
+          for (var si = 0; si < subs.length; si++) {
+            if (subs[si].innerHTML !== subH) subs[si].innerHTML = subH;
+          }
+        }
+      }
+    }
+
+    function patchTable75(tbl, isStore) {
+      if (!tbl) return;
+      var theadRow = tbl.querySelector('thead tr');
+      var tbody = tbl.querySelector('tbody');
+      if (!theadRow || !tbody) return;
+
+      var ths = Array.from(theadRow.children);
+      var pIdx = -1, stIdx = -1, qIdx = -1, vIdx = -1, lqIdx = -1, qgIdx = -1, lvIdx = -1, vgIdx = -1, mIdx = -1, dIdx = -1;
+      for (var c = 0; c < ths.length; c++) {
+        var raw = (ths[c].getAttribute('data-orig-title-v1626') || ths[c].getAttribute('data-orig-title-v1624') || ths[c].textContent || '').replace(/❄️|Frozen|Freeze/g, '').trim().toUpperCase();
+        if (raw.indexOf('PARTY / STORE') !== -1) pIdx = c;
+        else if (raw === 'STORES') stIdx = c;
+        else if (raw.indexOf('LY QTY') === 0) {
+          lqIdx = c;
+          var tn = ths[c].firstChild;
+          if (tn && tn.nodeType === 3 && tn.textContent.indexOf('(') !== -1) tn.textContent = 'LY Qty (Multi) ';
+        }
+        else if (raw.indexOf('QTY GROWTH') !== -1) qgIdx = c;
+        else if (raw.indexOf('LY ') === 0 && raw.indexOf('QTY') === -1) lvIdx = c;
+        else if (raw.indexOf('VAL GROWTH') !== -1) vgIdx = c;
+        else if (raw === 'QTY') qIdx = c;
+        else if (raw === 'MRP') mIdx = c;
+        else if (raw.indexOf('DIS %') !== -1) dIdx = c;
+        else if (raw.indexOf('VALUE') !== -1 && raw.indexOf('LY ') !== 0 && raw.indexOf('BA ') !== 0 && raw.indexOf('GROWTH') === -1) vIdx = c;
+      }
+
+      function setCells(tr, cR, lR, isTot) {
+        var dp = cR.mrp > 0 ? ((cR.disc / cR.mrp) * 100).toFixed(2) + '%' : '0.00%';
+        if (stIdx >= 0 && tr.children[stIdx] && !isTot && cR.parties) tr.children[stIdx].textContent = String(cR.parties.size);
+        if (qIdx >= 0 && tr.children[qIdx]) { var qH = '<b>' + fmtQ75(cR.qty) + '</b>'; if (tr.children[qIdx].innerHTML !== qH) tr.children[qIdx].innerHTML = qH; }
+        if (vIdx >= 0 && tr.children[vIdx]) { var vH = '<b style="color:#0284c7;">' + fmtI75(cR.net) + '</b>'; if (tr.children[vIdx].innerHTML !== vH) tr.children[vIdx].innerHTML = vH; }
+        if (lqIdx >= 0 && tr.children[lqIdx]) { var lqH = isTot ? ('<b>' + fmtQ75(lR.qty) + '</b>') : fmtQ75(lR.qty); if (tr.children[lqIdx].innerHTML !== lqH) tr.children[lqIdx].innerHTML = lqH; }
+        if (qgIdx >= 0 && tr.children[qgIdx]) { var qgH = growthBadge75(cR.qty, lR.qty); if (tr.children[qgIdx].innerHTML !== qgH) tr.children[qgIdx].innerHTML = qgH; }
+        if (lvIdx >= 0 && tr.children[lvIdx]) { var lvH = isTot ? ('<b>' + fmtI75(lR.net) + '</b>') : fmtI75(lR.net); if (tr.children[lvIdx].innerHTML !== lvH) tr.children[lvIdx].innerHTML = lvH; }
+        if (vgIdx >= 0 && tr.children[vgIdx]) { var vgH = growthBadge75(cR.net, lR.net); if (tr.children[vgIdx].innerHTML !== vgH) tr.children[vgIdx].innerHTML = vgH; }
+        if (mIdx >= 0 && tr.children[mIdx]) { var mH = isTot ? ('<b>' + fmtI75(cR.mrp) + '</b>') : fmtI75(cR.mrp); if (tr.children[mIdx].innerHTML !== mH) tr.children[mIdx].innerHTML = mH; }
+        if (dIdx >= 0 && tr.children[dIdx]) { var dH = isTot ? ('<b>' + dp + '</b>') : dp; if (tr.children[dIdx].innerHTML !== dH) tr.children[dIdx].innerHTML = dH; }
+      }
+
+      var rows = Array.from(tbody.children);
+      for (var i = 0; i < rows.length; i++) {
+        var tr = rows[i];
+        if (!tr || tr.tagName !== 'TR') continue;
+        if (tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('expand-drawer-row') || tr.classList.contains('krito-lyonly-row-v1660')) continue;
+        if (tr.classList.contains('total-row')) { setCells(tr, cur, ly, true); continue; }
+
+        var ent = '';
+        if (isStore && pIdx >= 0 && tr.children[pIdx]) {
+          var b = tr.children[pIdx].querySelector('b');
+          ent = normUp75(b ? b.textContent : tr.children[pIdx].textContent);
+        } else if (!isStore && tr.children[0]) {
+          ent = normUp75((tr.children[0].textContent || '').replace(/LY ONLY/gi, ''));
+        }
+        var cR = isStore ? (cur.byParty[ent] || { qty:0, net:0, mrp:0, disc:0 }) : (cur.byMgr[ent] || { qty:0, net:0, mrp:0, disc:0, parties: new Set() });
+        var lR = isStore ? (ly.byParty[ent]  || { qty:0, net:0, mrp:0, disc:0 }) : (ly.byMgr[ent]  || { qty:0, net:0, mrp:0, disc:0 });
+
+        if (isStore && cR.qty === 0 && cR.net === 0 && lR.qty === 0 && lR.net === 0) {
+          tr.classList.add('kcal75-zero-hidden');
+        } else {
+          tr.classList.remove('kcal75-zero-hidden');
+          setCells(tr, cR, lR, false);
+        }
+      }
+
+      var tf = tbl.querySelector('tfoot.krito-top-total-tfoot-v1639');
+      if (tf && tf.children[0]) setCells(tf.children[0], cur, ly, true);
+    }
+
+    var bar = document.getElementById('kritoMultiTypeBtnBarV1631');
+    if (bar) {
+      var mCard = bar.parentElement;
+      while (mCard && mCard.parentElement && !mCard.querySelector('table')) mCard = mCard.parentElement;
+      if (mCard) patchTable75(mCard.querySelector('table'), false);
+    }
+    var sTb = document.getElementById('liveStoreTbody');
+    if (sTb) patchTable75(sTb.closest('table'), true);
+  }
+
+  function clearMultiAndRedraw75() {
+    MULTI75.active = false;
+    MULTI75.months = [];
+    MULTI75.draftSet.clear();
+    if (window._kritoCalStateV1648) window._kritoCalStateV1648.active = false;
+    if (typeof window.renderApp === 'function') window.renderApp();
+  }
+
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest('#kritoUnifiedCalBtnV1671')) {
+      MULTI75.draftSet = new Set(MULTI75.active ? MULTI75.months : []);
+      setTimeout(injectMultiCheckboxesInCalendar75, 30);
+      return;
+    }
+
+    if (t.closest('#kritoMultiCalClearBtnV1675')) {
+      ev.preventDefault(); ev.stopPropagation();
+      clearMultiAndRedraw75();
+      return;
+    }
+
+    if (t.classList && t.classList.contains('kcal75-chk')) {
+      ev.stopPropagation();
+      var fyK = t.getAttribute('data-cal75-fychk');
+      var mK  = t.getAttribute('data-cal75-monchk');
+      if (fyK) {
+        var fyMs = getMonthsForFyInDataset75(fyK);
+        if (t.checked) fyMs.forEach(function(m) { MULTI75.draftSet.add(m); });
+        else fyMs.forEach(function(m) { MULTI75.draftSet.delete(m); });
+      } else if (mK) {
+        if (t.checked) MULTI75.draftSet.add(mK);
+        else MULTI75.draftSet.delete(mK);
+      }
+      if (MULTI75.draftSet.size > 0 && window._kritoCalStateV1671) {
+        window._kritoCalStateV1671.draftFrom = '';
+        window._kritoCalStateV1671.draftTo = '';
+      }
+      injectMultiCheckboxesInCalendar75();
+      return;
+    }
+
+    if (t.closest('[data-cal71-act="APPLY"]')) {
+      if (MULTI75.draftSet.size > 0) {
+        ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+        var CAL = window._kritoCalStateV1671;
+        if (CAL) {
+          CAL.open = false; CAL.active = false; CAL.fromIso = ''; CAL.toIso = '';
+          CAL.draftFrom = ''; CAL.draftTo = '';
+        }
+        var root = document.getElementById('kritoCalModalRootV1671');
+        if (root) { root.classList.remove('is-open'); root.innerHTML = ''; }
+
+        MULTI75.months = sortMonthsDesc75(Array.from(MULTI75.draftSet));
+        MULTI75.active = true;
+        if (typeof window.renderApp === 'function') window.renderApp();
+        setTimeout(applyMultiMonthDataToDashboard75, 120);
+        setTimeout(applyMultiMonthDataToDashboard75, 480);
+      } else {
+        MULTI75.active = false;
+        MULTI75.months = [];
+      }
+      return;
+    }
+
+    if (t.closest('[data-cal71-act="FULL_MONTH"]') || t.closest('[data-cal71-fullfy]')) {
+      MULTI75.active = false; MULTI75.months = []; MULTI75.draftSet.clear();
+      return;
+    }
+    if (t.closest('[data-cal71-act="DESELECT"]')) {
+      MULTI75.draftSet.clear();
+      setTimeout(injectMultiCheckboxesInCalendar75, 30);
+    }
+  }, true);
+
+  function watchCalModal75() {
+    var root = document.getElementById('kritoCalModalRootV1671');
+    if (!root || root._v1675Obs) return;
+    root._v1675Obs = true;
+    var obs = new MutationObserver(function() {
+      if (root.classList.contains('is-open')) injectMultiCheckboxesInCalendar75();
+    });
+    obs.observe(root, { childList: true, attributes: true, attributeFilter: ['class'] });
+  }
+
+  watchCalModal75();
+  setTimeout(watchCalModal75, 600);
+
+  ['renderApp', 'updateStoreTableBodyOnly'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1675) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        setTimeout(applyMultiMonthDataToDashboard75, 200);
+        return res;
+      };
+      window[fn]._v1675 = true;
+    }
+  });
+
+  setInterval(applyMultiMonthDataToDashboard75, 1000);
+
+})();
+</script>
 </body>
 </html>
