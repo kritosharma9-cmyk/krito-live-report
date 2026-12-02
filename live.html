@@ -35529,5 +35529,69 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: BA PERMISSIONS CLOUD SYNC FIX (v16.77)
+     - NO need to delete old code — paste right at the bottom of live.html before </body>
+     - 0% change to index.html, UI layout, or any other section
+     - Fixes "Saved locally (Cloud sync failed)" by routing reserved Firestore doc ID
+       (__CFG_BA_PERMS_V1663__) to valid doc ID (CFG_BA_PERMS_V1663) on Admin & BA Portal
+     ============================================================================ -->
+<script>
+(function fixBaPermissionsCloudSyncDocIdV1677() {
+
+  if (window._kritoV1677BaPermSyncFixInstalled) return;
+  window._kritoV1677BaPermSyncFixInstalled = true;
+
+  var BAD_DOC_ID  = '__CFG_BA_PERMS_V1663__';
+  var GOOD_DOC_ID = 'CFG_BA_PERMS_V1663';
+
+  function rewritePermUrl77(rawUrl, stripKey) {
+    if (typeof rawUrl !== 'string' || rawUrl.indexOf('firestore.googleapis.com') === -1) return rawUrl;
+    if (rawUrl.indexOf(BAD_DOC_ID) === -1 && rawUrl.indexOf(encodeURIComponent(BAD_DOC_ID)) === -1) return rawUrl;
+
+    var out = rawUrl
+      .split(encodeURIComponent(BAD_DOC_ID)).join(GOOD_DOC_ID)
+      .split(BAD_DOC_ID).join(GOOD_DOC_ID);
+
+    try {
+      var u = new URL(out);
+      u.searchParams.delete('_cb');
+      u.searchParams.delete('_t');
+      if (stripKey) u.searchParams.delete('key');
+      return u.toString();
+    } catch (e) {
+      return out;
+    }
+  }
+
+  if (typeof window.fetch === 'function' && !window.fetch._v1677PermSync) {
+    var origFetch77 = window.fetch.bind(window);
+    window.fetch = async function(input, init) {
+      var urlStr = (typeof input === 'string') ? input : (input && input.url ? String(input.url) : '');
+      var isPermReq = (
+        urlStr.indexOf('firestore.googleapis.com') !== -1 &&
+        (urlStr.indexOf(BAD_DOC_ID) !== -1 || urlStr.indexOf(encodeURIComponent(BAD_DOC_ID)) !== -1)
+      );
+
+      if (isPermReq) {
+        var cleanUrlNoKey = rewritePermUrl77(urlStr, true);
+        var nextInit = init ? Object.assign({ cache: 'no-store' }, init) : { cache: 'no-store' };
+        var res = await origFetch77(cleanUrlNoKey, nextInit);
+        if (res && res.ok) return res;
+
+        var cleanUrlWithKey = rewritePermUrl77(urlStr, false);
+        if (cleanUrlWithKey !== cleanUrlNoKey) {
+          return await origFetch77(cleanUrlWithKey, nextInit);
+        }
+        return res;
+      }
+
+      return origFetch77(input, init);
+    };
+    window.fetch._v1677PermSync = true;
+  }
+
+})();
+</script>
 </body>
 </html>
