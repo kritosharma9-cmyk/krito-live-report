@@ -33436,5 +33436,205 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK ADDON ONLY: PENDING STATUS SUMMARY & COUNTS (v16.70B)
+     - NO need to delete old code — paste right before </body> in live.html
+     - 1. Shows Status Summary bar (Closed/Band, No Sale, Temporarily Closed, etc.)
+     - 2. Hides Closed/Band completely from Pending List
+     - 3. Shows status badge on other marked parties & excludes them from Pending Total
+     ============================================================================ -->
+<script>
+(function syncPendingStatusSummaryAndCountsOnLiveLinkV1670B() {
+
+  if (window._kritoV1670BPendingStatusInstalled) return;
+  window._kritoV1670BPendingStatusInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  var css = [
+    '.kpend70-sumbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:7px 11px;margin:6px 0 8px 0;background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;font-size:11.5px;font-weight:800;color:#7c2d12;}',
+    '.kpend70-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:800;border:1px solid #fdba74;background:#ffedd5;color:#9a3412;}',
+    '.kpend70-chip.is-closed{background:#fee2e2;border-color:#fca5a5;color:#b91c1c;}',
+    '.kpend70-chip.is-nosale{background:#fef9c3;border-color:#fde047;color:#854d0e;}',
+    '.kpend70-chip.is-temp{background:#ffe4e6;border-color:#fda4af;color:#be123c;}',
+    '.kpend70-st-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;font-size:10px;font-weight:900;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;vertical-align:middle;}',
+    '.kpend70-st-tag.is-temp{background:#ffe4e6;border-color:#fb7185;color:#be123c;}',
+    '.kpend70-marked-pill{background:#fffbeb !important;border-color:#fcd34d !important;color:#78350f !important;}'
+  ].join('\n');
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1670BCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  function esc70(s) {
+    if (typeof escHtml === 'function') return escHtml(s);
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp70(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function stripBrand70(s) {
+    return normUp70(s).replace(/\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function isClosedBand70(statusStr) {
+    var u = normUp70(statusStr);
+    if (!u || u === 'PENDING' || u === 'ACTIVE' || u === 'OPEN') return false;
+    if (u.indexOf('TEMP') !== -1) return false;
+    return (u.indexOf('CLOSED') !== -1 || u.indexOf('BAND') !== -1 || u.indexOf('SHUT') !== -1);
+  }
+  function isStatusMarked70(statusStr) {
+    var u = normUp70(statusStr);
+    return !!(u && u !== 'PENDING' && u !== 'ACTIVE' && u !== 'OPEN' && u !== 'NONE' && u !== '-');
+  }
+
+  function getStatusMap70() {
+    return (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.pendingPartyStatuses && typeof LIVE_PAYLOAD.pendingPartyStatuses === 'object')
+      ? LIVE_PAYLOAD.pendingPartyStatuses
+      : {};
+  }
+
+  function lookupStatus70(partyName, inlineStatus) {
+    if (isStatusMarked70(inlineStatus)) return String(inlineStatus).trim();
+    var map = getStatusMap70();
+    var pUp = normUp70(partyName);
+    if (map[pUp]) return map[pUp];
+    var pSt = stripBrand70(partyName);
+    if (pSt && map[pSt]) return map[pSt];
+    return '';
+  }
+
+  function findPendingCard70() {
+    var divs = document.querySelectorAll('div, section');
+    for (var i = 0; i < divs.length; i++) {
+      var box = divs[i];
+      if (box.classList.contains('krito-pending-cluster-wrap-v1623') || box.id === 'kritoPendSwBarV1637') continue;
+      if (box.querySelector('table')) continue;
+      var kids = Array.from(box.children);
+      for (var k = 0; k < kids.length; k++) {
+        if ((kids[k].textContent || '').toUpperCase().indexOf('PENDING STORES') !== -1 && kids[k].id !== 'kritoPendSwBarV1637') {
+          return { card: box, headEl: kids[k] };
+        }
+      }
+    }
+    return null;
+  }
+
+  function applyPendingStatusSummaryAndFiltering70() {
+    var found = findPendingCard70();
+    if (!found || !found.card) return;
+
+    var statusMap = getStatusMap70();
+    var wrap = found.card.querySelector('.krito-pending-cluster-wrap-v1623');
+    if (!wrap) return;
+
+    var uniquePartyStatus = {};
+    Object.keys(statusMap).forEach(function(pk) {
+      var st = statusMap[pk];
+      if (!isStatusMarked70(st)) return;
+      var base = stripBrand70(pk) || normUp70(pk);
+      uniquePartyStatus[base] = st;
+    });
+
+    var totalTruePending = 0;
+    var clusterCards = Array.from(wrap.querySelectorAll('.krito-pending-cluster-card-v1623'));
+
+    for (var c = 0; c < clusterCards.length; c++) {
+      var cCard = clusterCards[c];
+      var pills = Array.from(cCard.querySelectorAll('.krito-pending-store-pill-v1623'));
+      var clusterPending = 0;
+      var clusterMarked = 0;
+
+      for (var p = 0; p < pills.length; p++) {
+        var pill = pills[p];
+        var rawTxt = String(pill.getAttribute('data-orig-party-v1670') || pill.textContent || '').replace(/^[•\s]+/, '').trim();
+        if (!pill.getAttribute('data-orig-party-v1670')) pill.setAttribute('data-orig-party-v1670', rawTxt);
+
+        var st = lookupStatus70(rawTxt, '');
+        if (isClosedBand70(st)) {
+          pill.style.display = 'none';
+          continue;
+        }
+        pill.style.display = '';
+
+        if (isStatusMarked70(st)) {
+          clusterMarked++;
+          pill.classList.add('kpend70-marked-pill');
+          var isTemp = normUp70(st).indexOf('TEMP') !== -1;
+          var desiredHtml = '• ' + esc70(rawTxt) + '<span class="kpend70-st-tag' + (isTemp ? ' is-temp' : '') + '">' + esc70(st) + '</span>';
+          if (pill.innerHTML !== desiredHtml) pill.innerHTML = desiredHtml;
+        } else {
+          clusterPending++;
+          totalTruePending++;
+          pill.classList.remove('kpend70-marked-pill');
+        }
+      }
+
+      if (clusterPending === 0 && clusterMarked === 0) {
+        cCard.style.display = 'none';
+      } else {
+        cCard.style.display = '';
+        var cntEl = cCard.querySelector('.krito-pending-cluster-count-v1623');
+        if (cntEl) {
+          var cntTxt = clusterPending + ' Pending' + (clusterMarked > 0 ? (' • ' + clusterMarked + ' Status') : '');
+          if (cntEl.textContent !== cntTxt) cntEl.textContent = cntTxt;
+        }
+      }
+    }
+
+    var sumCounts = {};
+    Object.values(uniquePartyStatus).forEach(function(st) {
+      sumCounts[st] = (sumCounts[st] || 0) + 1;
+    });
+    var sumKeys = Object.keys(sumCounts).sort();
+
+    var sumBar = found.card.querySelector('#kritoPendStatusSumBarV1670');
+    if (sumKeys.length > 0) {
+      if (!sumBar) {
+        sumBar = document.createElement('div');
+        sumBar.id = 'kritoPendStatusSumBarV1670';
+        sumBar.className = 'kpend70-sumbar';
+        found.headEl.insertAdjacentElement('afterend', sumBar);
+      }
+      var chipsHtml = sumKeys.map(function(st) {
+        var u = normUp70(st);
+        var cls = 'kpend70-chip' + (isClosedBand70(st) ? ' is-closed' : (u.indexOf('NO SALE') !== -1 ? ' is-nosale' : (u.indexOf('TEMP') !== -1 ? ' is-temp' : '')));
+        var ico = isClosedBand70(st) ? '🚫 ' : (u.indexOf('NO SALE') !== -1 ? '🟡 ' : (u.indexOf('TEMP') !== -1 ? '🔴 ' : '🏷️ '));
+        return '<span class="' + cls + '">' + ico + esc70(st) + ': ' + sumCounts[st] + '</span>';
+      }).join('');
+      var barHtml = '<span>📊 Status Summary:</span>' + chipsHtml;
+      if (sumBar.innerHTML !== barHtml) sumBar.innerHTML = barHtml;
+    } else if (sumBar) {
+      sumBar.remove();
+    }
+
+    if (found.headEl && clusterCards.length > 0) {
+      var curH = found.headEl.innerHTML;
+      var updatedH = curH.replace(/\(\s*\d+\s+Stores Not Uploaded Yet\s*\)/i, '(' + totalTruePending + ' Stores Not Uploaded Yet)');
+      if (updatedH !== curH) found.headEl.innerHTML = updatedH;
+    }
+  }
+
+  ['renderApp', 'applyGlobalFilterEverywhereV1637'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1670B) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        setTimeout(applyPendingStatusSummaryAndFiltering70, 60);
+        return res;
+      };
+      window[fn]._v1670B = true;
+    }
+  });
+
+  document.addEventListener('click', function(ev) {
+    if (ev.target && ev.target.closest && (ev.target.closest('[data-pend-type-v1637]') || ev.target.closest('[data-pend-brand-v1637]'))) {
+      setTimeout(applyPendingStatusSummaryAndFiltering70, 60);
+    }
+  }, true);
+
+  setTimeout(applyPendingStatusSummaryAndFiltering70, 450);
+  setTimeout(applyPendingStatusSummaryAndFiltering70, 1400);
+
+})();
+</script>
 </body>
 </html>
