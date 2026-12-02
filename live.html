@@ -30885,5 +30885,190 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: BA STAFF LIVE DATA FIRESTORE SYNC FIX (v16.64)
+     - NO need to delete old code — paste right at the bottom of live.html before </body>
+     - 0% change to index.html, UI layout, buttons, PIN unlock, or any unrequested feature
+     - FIX 1: Strips illegal _cb / _t query params from Firestore REST URLs (fixes HTTP 400
+              in v16.53, v16.54, v16.56, v16.63A & v16.63B while keeping cache: 'no-store')
+     - FIX 2: Triggers clean post-unlock refresh of BA Staff Live Data box & v16.41C store
+     - FIX 3: Silently auto-saves on BA Portal "Copy Message" & retries any _localOnly entries
+     ============================================================================ -->
+<script>
+(function fixBaStaffLiveDataFirestoreSyncV1664() {
+
+  if (window._kritoV1664BaSyncFixInstalled) return;
+  window._kritoV1664BaSyncFixInstalled = true;
+
+  var FS_HOST = 'firestore.googleapis.com';
+  var FS_PROJECT = 'krito-8feb5';
+  var FS_COL = 'krito_ba_sales';
+  var FS_BASE = 'https://firestore.googleapis.com/v1/projects/' + FS_PROJECT + '/databases/(default)/documents/' + FS_COL;
+  var LS_BA_CACHE = 'krito_ba_sales_cache_v1641';
+
+  var sp = new URLSearchParams(window.location.search || '');
+  var IS_BA_PORTAL = (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name'));
+
+  // =========================================================================
+  // 1. SANITIZE ALL FIRESTORE REST API URLS (FIXES HTTP 400 CAUSED BY _cb / _t)
+  // =========================================================================
+  function cleanFirestoreUrl64(rawUrl) {
+    if (typeof rawUrl !== 'string' || rawUrl.indexOf(FS_HOST) === -1) return rawUrl;
+    try {
+      var u = new URL(rawUrl);
+      u.searchParams.delete('_cb');
+      u.searchParams.delete('_t');
+      u.searchParams.delete('cb');
+      u.searchParams.delete('ts');
+      return u.toString();
+    } catch (e) {
+      return rawUrl
+        .replace(/([?&])(_cb|_t)=[^&]*/g, '$1')
+        .replace(/[?&]+$/, '')
+        .replace(/\?&/, '?')
+        .replace(/&&+/g, '&');
+    }
+  }
+
+  if (typeof window.fetch === 'function' && !window.fetch._v1664FsClean) {
+    var origFetch64 = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+      try {
+        if (typeof input === 'string' && input.indexOf(FS_HOST) !== -1) {
+          var cleanUrl = cleanFirestoreUrl64(input);
+          var nextInit = init ? Object.assign({ cache: 'no-store' }, init) : { cache: 'no-store' };
+          return origFetch64(cleanUrl, nextInit);
+        }
+        if (input && typeof input === 'object' && typeof input.url === 'string' && input.url.indexOf(FS_HOST) !== -1) {
+          var cleaned = cleanFirestoreUrl64(input.url);
+          if (cleaned !== input.url) {
+            var nextInit2 = init ? Object.assign({ cache: 'no-store' }, init) : { cache: 'no-store' };
+            return origFetch64(cleaned, nextInit2);
+          }
+        }
+      } catch (e) {}
+      return origFetch64(input, init);
+    };
+    window.fetch._v1664FsClean = true;
+  }
+
+  // =========================================================================
+  // 2. BA STAFF PORTAL (?ba=1): AUTO-SYNC ON "COPY MESSAGE" + RETRY LOCAL-ONLY
+  // =========================================================================
+  if (IS_BA_PORTAL) {
+    function toFsFields64(obj) {
+      var f = {};
+      Object.keys(obj || {}).forEach(function(k) {
+        if (k.charAt(0) === '_') return;
+        var v = obj[k];
+        if (v === null || v === undefined) f[k] = { stringValue: '' };
+        else if (typeof v === 'number' && isFinite(v)) {
+          f[k] = Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+        } else if (typeof v === 'boolean') f[k] = { booleanValue: v };
+        else f[k] = { stringValue: String(v) };
+      });
+      return f;
+    }
+
+    async function retryLocalOnlyBaEntries64() {
+      try {
+        var cached = JSON.parse(localStorage.getItem(LS_BA_CACHE) || '[]');
+        if (!Array.isArray(cached) || cached.length === 0) return;
+        var changed = false;
+        for (var i = 0; i < cached.length; i++) {
+          var rec = cached[i];
+          if (!rec || !rec._docId || !rec._localOnly) continue;
+          if (String(rec._docId).indexOf('__CFG_') === 0 || rec.brand === '__CONFIG__') continue;
+          try {
+            var res = await fetch(FS_BASE + '/' + encodeURIComponent(rec._docId), {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ fields: toFsFields64(rec) })
+            });
+            if (res && res.ok) {
+              delete rec._localOnly;
+              changed = true;
+            }
+          } catch (e1) {}
+        }
+        if (changed) {
+          localStorage.setItem(LS_BA_CACHE, JSON.stringify(cached));
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener('click', function(ev) {
+      var copyBtn = ev.target && ev.target.closest ? ev.target.closest('#ba42CopyBtn') : null;
+      if (!copyBtn) return;
+      var daySaleEl = document.getElementById('ba42InpDaySale');
+      var dayQtyEl  = document.getElementById('ba42InpDayQty');
+      var nameEl    = document.getElementById('ba42InpName');
+      var saveBtn   = document.getElementById('ba42SaveBtn');
+      var hasSale = (daySaleEl && String(daySaleEl.value || '').trim() !== '' && Number(daySaleEl.value) !== 0)
+                 || (dayQtyEl && String(dayQtyEl.value || '').trim() !== '' && Number(dayQtyEl.value) !== 0);
+      var hasName = nameEl && String(nameEl.value || '').trim() !== '';
+      if (hasSale && hasName && saveBtn && !saveBtn.disabled) {
+        setTimeout(function() {
+          try { saveBtn.click(); } catch (e) {}
+        }, 180);
+      }
+    }, true);
+
+    setTimeout(retryLocalOnlyBaEntries64, 1500);
+    return;
+  }
+
+  // =========================================================================
+  // 3. MAIN LIVE LINK: CLEAN RE-SYNC OF BA STAFF DATA (v16.54 + v16.56 + v16.41C)
+  // =========================================================================
+  function stripConfigDocsFromBaStores64() {
+    try {
+      if (window._kritoBaBoxV1654State && Array.isArray(window._kritoBaBoxV1654State.entries)) {
+        window._kritoBaBoxV1654State.entries = window._kritoBaBoxV1654State.entries.filter(function(e) {
+          return e && e.brand !== '__CONFIG__' && String(e.docId || '').indexOf('__CFG_') !== 0;
+        });
+      }
+      if (window._kritoBaStoreV1641 && Array.isArray(window._kritoBaStoreV1641.entries)) {
+        window._kritoBaStoreV1641.entries = window._kritoBaStoreV1641.entries.filter(function(e) {
+          return e && e.brand !== '__CONFIG__' && String(e._docId || '').indexOf('__CFG_') !== 0;
+        });
+      }
+    } catch (e) {}
+  }
+
+  function triggerCleanBaBoxRefresh64() {
+    var refBtn = document.getElementById('kritoBaBoxRefreshBtnV1654');
+    if (refBtn) {
+      if (window._kritoBaBoxV1654State) window._kritoBaBoxV1654State.loading = false;
+      refBtn.click();
+    }
+
+    if (window._kritoBaStoreV1641 && typeof window._kritoBaStoreV1641.fetchAll === 'function') {
+      window._kritoBaStoreV1641.fetchAll(true).then(function() {
+        stripConfigDocsFromBaStores64();
+        if (typeof window.runAllV1641C === 'function') window.runAllV1641C();
+      }).catch(function() {});
+    }
+
+    setTimeout(stripConfigDocsFromBaStores64, 900);
+    setTimeout(stripConfigDocsFromBaStores64, 2200);
+  }
+
+  var bootDone64 = false;
+  function waitForBaBoxAndRefresh64() {
+    if (bootDone64) return;
+    var refBtn = document.getElementById('kritoBaBoxRefreshBtnV1654');
+    if (refBtn) {
+      bootDone64 = true;
+      triggerCleanBaBoxRefresh64();
+      return;
+    }
+    setTimeout(waitForBaBoxAndRefresh64, 450);
+  }
+
+  setTimeout(waitForBaBoxAndRefresh64, 350);
+
+})();
+</script>
 </body>
 </html>
