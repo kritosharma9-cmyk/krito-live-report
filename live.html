@@ -34267,5 +34267,270 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     📆 SURGICAL LIVE LINK ADDON ONLY: CUSTOM FROM-TO DATE RANGE & FULL SYNC (v16.72)
+     - NO need to delete old code — paste right after v16.71 & before </body> in live.html
+     - 0% change to index.html, BA Portal, PIN unlock, or any other section
+     - 1. Adds From & To date inputs inside Calendar (supports any cross-month range e.g. 01 Apr – 30 Sep)
+     - 2. Preserves start date when switching months inside Calendar
+     - 3. Extends full date-range sync to Pace Bar (Per Day Sale) & Date/Month Wise Report tab
+     ============================================================================ -->
+<script>
+(function upgradeCalendarCustomDateRangeAndFullSyncV1672() {
+
+  if (window._kritoV1672CalRangeInstalled) return;
+  window._kritoV1672CalRangeInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  var MON_NUM   = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var SHORT_MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  var css = [
+    '.kcal72-range-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#f0f9ff;border:1.5px solid #7dd3fc;border-radius:9px;margin-bottom:4px;}',
+    '.kcal72-range-bar label{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:#0c4a6e;margin:0;}',
+    '.kcal72-date-inp{padding:4px 8px;border:1.5px solid #0284c7;border-radius:7px;font-size:12px;font-weight:800;color:#0f172a;background:#ffffff;cursor:pointer;}',
+    '.kcal72-range-info{font-size:11px;font-weight:800;color:#0369a1;margin-left:auto;}',
+    'tr.kcal72-date-hidden{display:none !important;}'
+  ].join('\n');
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1672CalCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function fmtQ72(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI72(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtIsoNice72(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? (m[3] + ' ' + (SHORT_MON[parseInt(m[2], 10)] || m[2]) + ' ' + m[1]) : (iso || '');
+  }
+  function shiftIsoYear72(iso, delta) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? ((parseInt(m[1], 10) + delta) + '-' + m[2] + '-' + m[3]) : '';
+  }
+
+  function getCalState72() {
+    return window._kritoCalStateV1671 || null;
+  }
+
+  function getBrandPeriods72() {
+    var bucket = (typeof getActiveDatasetBucket === 'function') ? getActiveDatasetBucket() : {};
+    var br = (typeof ACTIVE_BRAND !== 'undefined') ? ACTIVE_BRAND : 'ARROW';
+    return bucket[br] || {};
+  }
+
+  function sumRangeQuick72(fromIso, toIso) {
+    var out = { qty: 0, net: 0, mrp: 0, disc: 0, days: 0, parties: new Set() };
+    if (!fromIso || !toIso) return out;
+    if (fromIso > toIso) { var t = fromIso; fromIso = toIso; toIso = t; }
+    var bp = getBrandPeriods72();
+    var startM = fromIso.slice(0, 7), endM = toIso.slice(0, 7);
+    var seenDays = new Set();
+
+    Object.keys(bp).forEach(function(pk) {
+      if (pk.indexOf('FULL_FY::') === 0) return;
+      var m = pk.match(/^([A-Z]{3})-(\d{4})$/);
+      if (!m) return;
+      var ym = m[2] + '-' + pad2(MON_NUM[m[1]] || 0);
+      if (ym < startM || ym > endM) return;
+
+      var pObj = bp[pk];
+      if (!pObj || !pObj.daily || !Array.isArray(pObj.daily.r)) return;
+      var pDict = pObj.daily.p || [];
+      for (var i = 0; i < pObj.daily.r.length; i++) {
+        var row = pObj.daily.r[i];
+        var iso = String(row[0] || '');
+        if (!iso || iso < fromIso || iso > toIso || iso === '9999-99-99') continue;
+        seenDays.add(iso);
+        var entries = Array.isArray(row[6]) ? row[6] : [];
+        for (var j = 0; j < entries.length; j++) {
+          var pe = entries[j];
+          var q = Number(pe[2]) || 0, n = Number(pe[3]) || 0, mr = Number(pe[4]) || 0, d = Number(pe[5]) || 0;
+          out.qty += q; out.net += n; out.mrp += mr; out.disc += d;
+          if (q !== 0 || n !== 0) out.parties.add(pDict[pe[0]] || pe[0]);
+        }
+      }
+    });
+    out.days = seenDays.size;
+    return out;
+  }
+
+  function injectCustomRangeInputsInCalendar72() {
+    var modalRoot = document.getElementById('kritoCalModalRootV1671');
+    if (!modalRoot || !modalRoot.classList.contains('is-open')) return;
+    var pane = modalRoot.querySelector('.kcal71-dates-pane');
+    if (!pane) return;
+
+    var CAL = getCalState72();
+    var dFrom = (CAL && CAL.draftFrom) ? CAL.draftFrom : '';
+    var dTo   = (CAL && (CAL.draftTo || CAL.draftFrom)) ? (CAL.draftTo || CAL.draftFrom) : '';
+    if (dFrom && dTo && dFrom > dTo) { var sw = dFrom; dFrom = dTo; dTo = sw; }
+
+    var bar = pane.querySelector('#kritoCal72RangeBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'kritoCal72RangeBar';
+      bar.className = 'kcal72-range-bar';
+      bar.innerHTML =
+        '<label><span>From:</span><input type="date" id="kritoCal72FromInp" class="kcal72-date-inp"></label>' +
+        '<label><span>To:</span><input type="date" id="kritoCal72ToInp" class="kcal72-date-inp"></label>' +
+        '<span id="kritoCal72RangeInfo" class="kcal72-range-info"></span>';
+      pane.insertBefore(bar, pane.firstChild);
+    }
+
+    var fInp = bar.querySelector('#kritoCal72FromInp');
+    var tInp = bar.querySelector('#kritoCal72ToInp');
+    if (fInp && document.activeElement !== fInp && fInp.value !== dFrom) fInp.value = dFrom;
+    if (tInp && document.activeElement !== tInp && tInp.value !== dTo) tInp.value = dTo;
+
+    updateCalendarFooterAndInfo72(modalRoot, dFrom, dTo);
+  }
+
+  function updateCalendarFooterAndInfo72(modalRoot, dFrom, dTo) {
+    var infoEl = modalRoot ? modalRoot.querySelector('#kritoCal72RangeInfo') : null;
+    if (dFrom && dTo) {
+      var s = sumRangeQuick72(dFrom, dTo);
+      var lyS = sumRangeQuick72(shiftIsoYear72(dFrom, -1), shiftIsoYear72(dTo, -1));
+      if (infoEl) {
+        infoEl.textContent = s.days + ' Active Day(s) • ' + fmtQ72(s.qty) + ' Qty • ' + fmtI72(s.net);
+      }
+      var footLeft = modalRoot.querySelector('.kcal71-foot > div:first-child');
+      if (footLeft) {
+        footLeft.innerHTML =
+          '<b>Selected (' + fmtIsoNice72(dFrom) + (dFrom !== dTo ? (' – ' + fmtIsoNice72(dTo)) : '') + '):</b> ' +
+          '<span style="color:#047857;font-weight:900;">' + fmtQ72(s.qty) + ' Qty</span> • ' +
+          '<span style="color:#0369a1;font-weight:900;">' + fmtI72(s.net) + '</span>' +
+          ' | <span style="color:#475569;">LY: ' + fmtQ72(lyS.qty) + ' Qty (' + fmtI72(lyS.net) + ')</span>';
+      }
+    } else if (infoEl) {
+      infoEl.textContent = 'Koi bhi From – To date daalein (e.g. 01 Apr – 30 Sep)';
+    }
+  }
+
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var monBtn = t.closest('[data-cal71-mon]');
+    if (monBtn) {
+      var CAL = getCalState72();
+      if (CAL && CAL.draftFrom) {
+        var keepFrom = CAL.draftFrom, keepTo = CAL.draftTo;
+        setTimeout(function() {
+          CAL.draftFrom = keepFrom;
+          CAL.draftTo = keepTo;
+          injectCustomRangeInputsInCalendar72();
+        }, 15);
+      }
+    }
+  }, true);
+
+  window.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.id !== 'kritoCal72FromInp' && el.id !== 'kritoCal72ToInp') return;
+    ev.stopPropagation();
+
+    var CAL = getCalState72();
+    if (!CAL) return;
+    var fInp = document.getElementById('kritoCal72FromInp');
+    var tInp = document.getElementById('kritoCal72ToInp');
+    var fv = fInp ? String(fInp.value || '').trim() : '';
+    var tv = tInp ? String(tInp.value || '').trim() : '';
+
+    if (fv && !tv) { tv = fv; if (tInp) tInp.value = tv; }
+    if (tv && !fv) { fv = tv; if (fInp) fInp.value = fv; }
+    if (fv && tv && fv > tv) { var sw = fv; fv = tv; tv = sw; if (fInp) fInp.value = fv; if (tInp) tInp.value = tv; }
+
+    CAL.draftFrom = fv;
+    CAL.draftTo   = tv;
+    updateCalendarFooterAndInfo72(document.getElementById('kritoCalModalRootV1671'), fv, tv);
+  }, true);
+
+  function syncExtraWidgetsWithDateRange72() {
+    var CAL = getCalState72();
+    var dateTbl = document.getElementById('kritoDateReportTableV1626');
+
+    if (!CAL || !CAL.active || !CAL.fromIso || !CAL.toIso) {
+      if (dateTbl) {
+        Array.from(dateTbl.querySelectorAll('tr.kcal72-date-hidden')).forEach(function(r) { r.classList.remove('kcal72-date-hidden'); });
+      }
+      return;
+    }
+
+    var fromIso = CAL.fromIso, toIso = CAL.toIso;
+    var cur = sumRangeQuick72(fromIso, toIso);
+
+    var paceBar = document.getElementById('kritoPaceClosingBarV1632') || document.getElementById('kritoPaceClosingBarV1631');
+    if (paceBar && cur.days > 0) {
+      var cards = paceBar.querySelectorAll('.krito-pace-card-v1631');
+      if (cards.length > 0) {
+        var perDayQ = cur.qty / cur.days;
+        var perDayV = cur.net / cur.days;
+        var qEl = cards[0].querySelector('.pv-qty');
+        var aEl = cards[0].querySelector('.pv-amt');
+        var sEl = cards[0].querySelector('.krito-pace-sub-v1631');
+        if (qEl) qEl.textContent = fmtQ72(perDayQ) + ' Qty';
+        if (aEl) aEl.textContent = fmtI72(perDayV);
+        if (sEl) sEl.textContent = 'Avg of ' + cur.days + ' Selected Day(s)';
+      }
+    }
+
+    if (dateTbl) {
+      var tbody = dateTbl.querySelector('tbody');
+      if (tbody) {
+        var rows = Array.from(tbody.children);
+        for (var i = 0; i < rows.length; i++) {
+          var tr = rows[i];
+          if (!tr || tr.classList.contains('total-row') || tr.classList.contains('krito-type-subrow-v1631')) continue;
+          var btn = tr.querySelector('[data-iso]');
+          var iso = btn ? String(btn.getAttribute('data-iso') || '') : '';
+          if (iso && (iso < fromIso || iso > toIso)) {
+            tr.classList.add('kcal72-date-hidden');
+          } else {
+            tr.classList.remove('kcal72-date-hidden');
+          }
+        }
+      }
+    }
+  }
+
+  function attachCalModalObs72() {
+    var root = document.getElementById('kritoCalModalRootV1671');
+    if (!root || root._v1672Obs) return;
+    root._v1672Obs = true;
+    var obs = new MutationObserver(function() {
+      if (root.classList.contains('is-open')) {
+        injectCustomRangeInputsInCalendar72();
+      }
+    });
+    obs.observe(root, { childList: true, attributes: true, attributeFilter: ['class'] });
+  }
+
+  attachCalModalObs72();
+  setTimeout(attachCalModalObs72, 600);
+
+  ['renderApp', 'updateStoreTableBodyOnly'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1672) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        setTimeout(syncExtraWidgetsWithDateRange72, 110);
+        return res;
+      };
+      window[fn]._v1672 = true;
+    }
+  });
+
+  window.addEventListener('click', function(ev) {
+    if (ev.target && ev.target.closest && (ev.target.closest('[data-cal71-act="APPLY"]') || ev.target.closest('[data-krito-tab-v1626="DATE"]'))) {
+      setTimeout(syncExtraWidgetsWithDateRange72, 120);
+      setTimeout(syncExtraWidgetsWithDateRange72, 350);
+    }
+  }, true);
+
+})();
+</script>
 </body>
 </html>
