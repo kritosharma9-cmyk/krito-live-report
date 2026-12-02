@@ -33636,5 +33636,636 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     📆 SURGICAL LIVE LINK UPGRADE ONLY: UNIFIED CALENDAR (FY + MONTH + FULL SYNC) (v16.71)
+     - NO need to delete old code — paste right at the bottom of live.html before </body>
+     - 0% change to index.html, BA Portal, PIN unlock, or any unrequested section
+     - 1. Moves FY & Month columns inside Calendar (auto-selects active Month's FY by default)
+     - 2. Connects selected Date / Range to ALL below data (Hero 4 KPIs, Manager Summary,
+          Individual Store Data, Top TOTAL rows & BA Staff Date Box)
+     - 3. Click selected date again or click Deselect / Full Month to clear immediately
+     ============================================================================ -->
+<script>
+(function upgradeUnifiedCalendarWithFyMonthAndFullDataSyncV1671() {
+
+  if (window._kritoV1671CalendarInstalled) return;
+  window._kritoV1671CalendarInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  var MON_NUM   = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var SHORT_MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var FY_ORDER  = ['APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN','FEB','MAR'];
+
+  var css = [
+    '.kcal71-hidden-ctrl{display:none !important;}',
+    '#kritoUnifiedCalBtnV1671{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:9px;border:1.5px solid #38bdf8;background:#ffffff;color:#0f172a;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(56,189,248,0.22);transition:0.15s;}',
+    '#kritoUnifiedCalBtnV1671:hover{background:#f0f9ff;border-color:#0284c7;}',
+    '#kritoUnifiedCalBtnV1671.has-date{background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;border-color:#7dd3fc;}',
+    '#kritoUnifiedCalBtnV1671 .kcal71-pill{background:#fef3c7;color:#92400e;padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:900;}',
+    '#kritoUnifiedCalBtnV1671.has-date .kcal71-pill{background:rgba(255,255,255,0.22);color:#ffffff;}',
+
+    '#kritoCalModalRootV1671{position:fixed;inset:0;z-index:100085;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.75);backdrop-filter:blur(3px);padding:12px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}',
+    '#kritoCalModalRootV1671.is-open{display:flex;}',
+    '.kcal71-card{width:100%;max-width:960px;max-height:92vh;background:#ffffff;border:2px solid #0284c7;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 65px rgba(15,23,42,0.5);}',
+    '.kcal71-head{background:linear-gradient(135deg,#0f172a,#1e1b4b);color:#fff;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}',
+    '.kcal71-body{display:grid;grid-template-columns:145px 155px 1fr;gap:0;flex:1;overflow:hidden;min-height:410px;}',
+    '@media (max-width:780px){.kcal71-body{grid-template-columns:1fr;overflow-y:auto;}}',
+    '.kcal71-col{border-right:1.5px solid #e2e8f0;padding:10px;overflow-y:auto;background:#f8fafc;display:flex;flex-direction:column;gap:5px;}',
+    '.kcal71-col-title{font-size:10.5px;font-weight:900;color:#475569;text-transform:uppercase;letter-spacing:0.4px;padding:2px 4px 6px 4px;border-bottom:1px dashed #cbd5e1;margin-bottom:4px;}',
+    '.kcal71-list-btn{width:100%;text-align:left;padding:7px 9px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:11.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:4px;transition:0.12s;}',
+    '.kcal71-list-btn:hover{border-color:#0284c7;background:#f0f9ff;}',
+    '.kcal71-list-btn.is-on{background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;border-color:#1d4ed8;box-shadow:0 2px 6px rgba(37,99,235,0.28);}',
+    '.kcal71-list-btn.is-fy.is-on{background:linear-gradient(135deg,#d97706,#f59e0b);color:#ffffff;border-color:#b45309;}',
+    '.kcal71-dates-pane{padding:11px 14px;overflow-y:auto;background:#ffffff;display:flex;flex-direction:column;gap:8px;}',
+    '.kcal71-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:10.5px;font-weight:800;color:#64748b;}',
+    '.kcal71-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}',
+    '.kcal71-cell{min-height:54px;border:1.5px solid #e2e8f0;border-radius:9px;padding:4px 6px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;background:#f8fafc;transition:0.12s;user-select:none;}',
+    '.kcal71-cell.is-empty{background:transparent;border-color:transparent;cursor:default;}',
+    '.kcal71-cell.has-data{background:#ffffff;border-color:#cbd5e1;}',
+    '.kcal71-cell:not(.is-empty):hover{border-color:#0284c7;background:#f0f9ff;}',
+    '.kcal71-cell.in-range{background:#dbeafe !important;border-color:#3b82f6 !important;}',
+    '.kcal71-cell.is-edge{background:linear-gradient(135deg,#0284c7,#2563eb) !important;border-color:#1d4ed8 !important;color:#ffffff !important;}',
+    '.kcal71-cell.is-edge *{color:#ffffff !important;}',
+    '.kcal71-foot{padding:11px 16px;background:#f8fafc;border-top:1.5px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}',
+    'tr.kcal71-zero-hidden{display:none !important;}'
+  ].join('\n');
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV1671CalCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var modalRoot71 = document.getElementById('kritoCalModalRootV1671');
+  if (!modalRoot71) {
+    modalRoot71 = document.createElement('div');
+    modalRoot71.id = 'kritoCalModalRootV1671';
+    document.body.appendChild(modalRoot71);
+  }
+
+  function esc71(s) {
+    if (typeof escHtml === 'function') return escHtml(s);
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp71(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function fmtQ71(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI71(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtShort71(v) {
+    var a = Math.abs(Number(v) || 0);
+    if (a >= 100000) return '₹' + (a / 100000).toFixed(1) + 'L';
+    if (a >= 1000) return '₹' + (a / 1000).toFixed(1) + 'K';
+    return '₹' + Math.round(a);
+  }
+  function growthBadge71(cy, ly) {
+    var c = Number(cy) || 0, l = Number(ly) || 0;
+    if (l <= 0 && c > 0) return '<span class="gr-new">★ NEW</span>';
+    if (l <= 0 && c <= 0) return '<span class="gr-flat">0.0%</span>';
+    var p = ((c - l) / Math.abs(l)) * 100;
+    return '<span class="' + (p >= 0 ? 'gr-pos' : 'gr-neg') + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
+  }
+  function monthToFy71(mKey) {
+    if (!mKey) return '';
+    if (String(mKey).indexOf('FULL_FY::') === 0) return String(mKey).slice(9);
+    var m = String(mKey).match(/^([A-Z]{3})-(\d{4})$/);
+    if (!m) return '';
+    var y = parseInt(m[2], 10);
+    var sy = (m[1] === 'JAN' || m[1] === 'FEB' || m[1] === 'MAR') ? (y - 1) : y;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function fmtIsoNice71(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? (m[3] + ' ' + (SHORT_MON[parseInt(m[2], 10)] || m[2]) + ' ' + m[1]) : (iso || '');
+  }
+  function shiftIsoYear71(iso, delta) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? ((parseInt(m[1], 10) + delta) + '-' + m[2] + '-' + m[3]) : '';
+  }
+
+  var CAL71 = {
+    open: false,
+    active: false,
+    fromIso: '',
+    toIso: '',
+    draftFrom: '',
+    draftTo: '',
+    viewFy: '',
+    viewMonthKey: ''
+  };
+  window._kritoCalStateV1671 = CAL71;
+
+  function getBrandPeriods71() {
+    var bucket = (typeof getActiveDatasetBucket === 'function') ? getActiveDatasetBucket() : {};
+    var br = (typeof ACTIVE_BRAND !== 'undefined') ? ACTIVE_BRAND : 'ARROW';
+    return bucket[br] || {};
+  }
+
+  function getAvailableFysAndMonths71() {
+    var bp = getBrandPeriods71();
+    var fyMap = {};
+    Object.keys(bp).forEach(function(pk) {
+      if (pk.indexOf('FULL_FY::') === 0) {
+        var f = pk.slice(9);
+        if (!fyMap[f]) fyMap[f] = new Set();
+      } else if (/^[A-Z]{3}-\d{4}$/.test(pk)) {
+        var fy = monthToFy71(pk);
+        if (fy) {
+          if (!fyMap[fy]) fyMap[fy] = new Set();
+          fyMap[fy].add(pk);
+        }
+      }
+    });
+    return { fys: Object.keys(fyMap).sort().reverse(), fyMap: fyMap, brandPeriods: bp };
+  }
+
+  function sumRangeFromDaily71(fromIso, toIso) {
+    var bp = getBrandPeriods71();
+    var out = { qty: 0, net: 0, mrp: 0, disc: 0, days: 0, byParty: {}, byMgr: {}, byDate: {} };
+    if (!fromIso || !toIso) return out;
+    if (fromIso > toIso) { var t = fromIso; fromIso = toIso; toIso = t; }
+
+    var startM = fromIso.slice(0, 7), endM = toIso.slice(0, 7);
+    var seenDays = new Set();
+
+    Object.keys(bp).forEach(function(pk) {
+      if (pk.indexOf('FULL_FY::') === 0) return;
+      var m = pk.match(/^([A-Z]{3})-(\d{4})$/);
+      if (!m) return;
+      var ym = m[2] + '-' + pad2(MON_NUM[m[1]] || 0);
+      if (ym < startM || ym > endM) return;
+
+      var pObj = bp[pk];
+      if (!pObj || !pObj.daily || !Array.isArray(pObj.daily.r)) return;
+      var pDict = pObj.daily.p || [];
+      var cDict = pObj.daily.c || [];
+
+      for (var i = 0; i < pObj.daily.r.length; i++) {
+        var row = pObj.daily.r[i];
+        var iso = String(row[0] || '');
+        if (!iso || iso < fromIso || iso > toIso || iso === '9999-99-99') continue;
+        seenDays.add(iso);
+
+        var entries = Array.isArray(row[6]) ? row[6] : [];
+        for (var j = 0; j < entries.length; j++) {
+          var pe = entries[j];
+          var pName = normUp71(pDict[pe[0]] || 'UNKNOWN');
+          var cName = normUp71(cDict[pe[1]] || 'UNASSIGNED');
+          var q = Number(pe[2]) || 0, n = Number(pe[3]) || 0, mr = Number(pe[4]) || 0, d = Number(pe[5]) || 0;
+
+          out.qty += q; out.net += n; out.mrp += mr; out.disc += d;
+
+          if (!out.byParty[pName]) out.byParty[pName] = { qty: 0, net: 0, mrp: 0, disc: 0 };
+          out.byParty[pName].qty += q; out.byParty[pName].net += n; out.byParty[pName].mrp += mr; out.byParty[pName].disc += d;
+
+          if (!out.byMgr[cName]) out.byMgr[cName] = { qty: 0, net: 0, mrp: 0, disc: 0, parties: new Set() };
+          out.byMgr[cName].qty += q; out.byMgr[cName].net += n; out.byMgr[cName].mrp += mr; out.byMgr[cName].disc += d;
+          if (q !== 0 || n !== 0) out.byMgr[cName].parties.add(pName);
+
+          if (!out.byDate[iso]) out.byDate[iso] = { qty: 0, net: 0, mrp: 0, disc: 0 };
+          out.byDate[iso].qty += q; out.byDate[iso].net += n; out.byDate[iso].mrp += mr; out.byDate[iso].disc += d;
+        }
+      }
+    });
+    out.days = seenDays.size;
+    return out;
+  }
+
+  function mountUnifiedTopBarBtn71() {
+    var topCard = document.querySelector('.top-card');
+    if (!topCard) return;
+
+    var fySel = null, monSel = null;
+    var sels = topCard.querySelectorAll('select.ctrl-select');
+    for (var i = 0; i < sels.length; i++) {
+      var oc = String(sels[i].getAttribute('onchange') || '');
+      if (oc.indexOf('ACTIVE_YEAR2') !== -1) fySel = sels[i];
+      else if (oc.indexOf('ACTIVE_MONTH') !== -1) monSel = sels[i];
+    }
+    var oldCalBtn = document.getElementById('kritoTopCalendarBtnV1648');
+
+    var curMon = (typeof ACTIVE_MONTH !== 'undefined') ? String(ACTIVE_MONTH) : '';
+    var autoFy = monthToFy71(curMon);
+
+    if (fySel) fySel.classList.add('kcal71-hidden-ctrl');
+    if (monSel) monSel.classList.add('kcal71-hidden-ctrl');
+    if (oldCalBtn) oldCalBtn.classList.add('kcal71-hidden-ctrl');
+
+    var anchor = oldCalBtn || monSel || fySel;
+    if (!anchor || !anchor.parentElement) return;
+
+    var btn = document.getElementById('kritoUnifiedCalBtnV1671');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'kritoUnifiedCalBtnV1671';
+      anchor.insertAdjacentElement('afterend', btn);
+    }
+
+    var periodDisp = curMon.indexOf('FULL_FY::') === 0 ? ('FULL FY ' + curMon.slice(9)) : (curMon || 'Select Month');
+    var datePart = '';
+    if (CAL71.active && CAL71.fromIso && CAL71.toIso) {
+      datePart = ' • ' + (CAL71.fromIso === CAL71.toIso ? fmtIsoNice71(CAL71.fromIso) : (fmtIsoNice71(CAL71.fromIso) + ' – ' + fmtIsoNice71(CAL71.toIso)));
+    }
+    btn.classList.toggle('has-date', CAL71.active);
+    var html = '<span>📅</span>' +
+      (autoFy ? ('<span class="kcal71-pill">FY ' + esc71(autoFy) + '</span>') : '') +
+      '<span>' + esc71(periodDisp + datePart) + ' ▾</span>';
+    if (btn.innerHTML !== html) btn.innerHTML = html;
+  }
+
+  function renderUnifiedCalendarModal71() {
+    modalRoot71.classList.toggle('is-open', CAL71.open);
+    if (!CAL71.open) { modalRoot71.innerHTML = ''; return; }
+
+    var avail = getAvailableFysAndMonths71();
+    var curMon = (typeof ACTIVE_MONTH !== 'undefined') ? String(ACTIVE_MONTH) : '';
+    var defaultFy = monthToFy71(curMon) || avail.fys[0] || '';
+
+    if (!CAL71.viewFy || avail.fys.indexOf(CAL71.viewFy) === -1) {
+      CAL71.viewFy = defaultFy;
+    }
+
+    var fyMonthsSet = avail.fyMap[CAL71.viewFy] || new Set();
+    var fyStartYr = parseInt(String(CAL71.viewFy).split('-')[0], 10) || new Date().getFullYear();
+    var orderedFyMonths = FY_ORDER.map(function(mon) {
+      var yr = (mon === 'JAN' || mon === 'FEB' || mon === 'MAR') ? (fyStartYr + 1) : fyStartYr;
+      return mon + '-' + yr;
+    }).filter(function(mk) { return fyMonthsSet.has(mk); });
+
+    if (!CAL71.viewMonthKey || orderedFyMonths.indexOf(CAL71.viewMonthKey) === -1) {
+      CAL71.viewMonthKey = (orderedFyMonths.indexOf(curMon) !== -1) ? curMon : (orderedFyMonths[orderedFyMonths.length - 1] || '');
+    }
+
+    var mMatch = String(CAL71.viewMonthKey).match(/^([A-Z]{3})-(\d{4})$/);
+    var yr = mMatch ? parseInt(mMatch[2], 10) : new Date().getFullYear();
+    var mo = mMatch ? (MON_NUM[mMatch[1]] || 1) : (new Date().getMonth() + 1);
+    var firstDow = new Date(yr, mo - 1, 1).getDay();
+    var daysInMon = new Date(yr, mo, 0).getDate();
+
+    var monthStartIso = yr + '-' + pad2(mo) + '-01';
+    var monthEndIso = yr + '-' + pad2(mo) + '-' + pad2(daysInMon);
+    var monthSum = sumRangeFromDaily71(monthStartIso, monthEndIso);
+
+    var dFrom = CAL71.draftFrom || '';
+    var dTo = CAL71.draftTo || dFrom;
+    if (dFrom && dTo && dFrom > dTo) { var t = dFrom; dFrom = dTo; dTo = t; }
+
+    var fyColHtml = avail.fys.map(function(f) {
+      var on = (f === CAL71.viewFy);
+      return '<button type="button" class="kcal71-list-btn is-fy' + (on ? ' is-on' : '') + '" data-cal71-fy="' + esc71(f) + '"><span>📅 FY ' + esc71(f) + '</span>' + (on ? '<span>●</span>' : '') + '</button>';
+    }).join('');
+
+    var fullFyKey = 'FULL_FY::' + CAL71.viewFy;
+    var monColHtml =
+      (avail.brandPeriods[fullFyKey] ? ('<button type="button" class="kcal71-list-btn' + (curMon === fullFyKey && !CAL71.active ? ' is-on' : '') + '" data-cal71-fullfy="' + esc71(fullFyKey) + '"><span>📆 FULL FY</span></button>') : '') +
+      orderedFyMonths.slice().reverse().map(function(mk) {
+        var on = (mk === CAL71.viewMonthKey);
+        return '<button type="button" class="kcal71-list-btn' + (on ? ' is-on' : '') + '" data-cal71-mon="' + esc71(mk) + '"><span>🗓️ ' + esc71(mk) + '</span>' + (on ? '<span>▸</span>' : '') + '</button>';
+      }).join('');
+
+    var cellsHtml = '';
+    for (var b = 0; b < firstDow; b++) cellsHtml += '<div class="kcal71-cell is-empty"></div>';
+
+    for (var d = 1; d <= daysInMon; d++) {
+      var iso = yr + '-' + pad2(mo) + '-' + pad2(d);
+      var rec = monthSum.byDate[iso];
+      var isEdge = (iso === dFrom || iso === dTo);
+      var inRange = !!(dFrom && dTo && iso >= dFrom && iso <= dTo);
+      var cls = 'kcal71-cell' + (rec ? ' has-data' : '') + (inRange ? ' in-range' : '') + (isEdge ? ' is-edge' : '');
+      cellsHtml += '<div class="' + cls + '" data-cal71-day="' + iso + '" title="' + esc71(fmtIsoNice71(iso) + (rec ? (' | ' + fmtQ71(rec.qty) + ' Qty | ' + fmtI71(rec.net)) : ' | No Sale')) + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:12px;font-weight:900;">' + d + '</span>' + (rec ? ('<span style="font-size:10px;font-weight:800;color:#059669;">' + fmtQ71(rec.qty) + '</span>') : '') + '</div>' +
+        '<div style="font-size:10px;font-weight:800;color:#0369a1;">' + (rec ? fmtShort71(rec.net) : '-') + '</div>' +
+      '</div>';
+    }
+
+    var selSum = (dFrom && dTo) ? sumRangeFromDaily71(dFrom, dTo) : null;
+    var footTxt = selSum
+      ? ('<b>Selected (' + fmtIsoNice71(dFrom) + (dFrom !== dTo ? (' – ' + fmtIsoNice71(dTo)) : '') + '):</b> <span style="color:#047857;font-weight:900;">' + fmtQ71(selSum.qty) + ' Qty</span> • <span style="color:#0369a1;font-weight:900;">' + fmtI71(selSum.net) + '</span> <span style="color:#64748b;font-size:11px;">(Click selected date again to deselect)</span>')
+      : ('<b>' + esc71(CAL71.viewMonthKey) + ' Full Month:</b> <span style="color:#047857;font-weight:900;">' + fmtQ71(monthSum.qty) + ' Qty</span> • <span style="color:#0369a1;font-weight:900;">' + fmtI71(monthSum.net) + '</span>');
+
+    modalRoot71.innerHTML =
+      '<div class="kcal71-card">' +
+        '<div class="kcal71-head">' +
+          '<div>' +
+            '<div style="font-size:16px;font-weight:900;">📆 Calendar (FY • Month • Date Filter) — ' + esc71(typeof ACTIVE_BRAND !== 'undefined' ? ACTIVE_BRAND : 'ARROW') + '</div>' +
+            '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">FY &amp; Month yahan se select karein • 1 Date click = Single Day, 2 Dates = Range, same date click = Deselect</div>' +
+          '</div>' +
+          '<button type="button" data-cal71-act="CLOSE" style="background:#ef4444;color:#fff;border:none;padding:6px 13px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;">✖ Close</button>' +
+        '</div>' +
+        '<div class="kcal71-body">' +
+          '<div class="kcal71-col"><div class="kcal71-col-title">📂 Financial Year</div>' + fyColHtml + '</div>' +
+          '<div class="kcal71-col"><div class="kcal71-col-title">🗓️ Month (' + esc71(CAL71.viewFy) + ')</div>' + monColHtml + '</div>' +
+          '<div class="kcal71-dates-pane">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
+              '<span style="font-size:14px;font-weight:900;color:#0f172a;">📅 ' + esc71(CAL71.viewMonthKey) + '</span>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                '<button type="button" data-cal71-pre="1_10" style="padding:3px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;font-size:11px;font-weight:800;cursor:pointer;">1–10</button>' +
+                '<button type="button" data-cal71-pre="11_20" style="padding:3px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;font-size:11px;font-weight:800;cursor:pointer;">11–20</button>' +
+                '<button type="button" data-cal71-pre="21_END" style="padding:3px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;font-size:11px;font-weight:800;cursor:pointer;">21–' + daysInMon + '</button>' +
+                '<button type="button" data-cal71-act="DESELECT" style="padding:3px 9px;border-radius:6px;border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:800;cursor:pointer;">✖ Deselect Date</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="kcal71-dow"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>' +
+            '<div class="kcal71-grid">' + cellsHtml + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="kcal71-foot">' +
+          '<div style="font-size:12px;color:#1e293b;">' + footTxt + '</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            '<button type="button" data-cal71-act="FULL_MONTH" style="padding:7px 12px;border-radius:8px;border:1.5px solid #fca5a5;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:800;cursor:pointer;">🔄 Full Month (Clear)</button>' +
+            '<button type="button" data-cal71-act="APPLY" style="padding:7px 16px;border-radius:8px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">✅ Apply Date Filter</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function applyFullCalendarSyncToPage71() {
+    mountUnifiedTopBarBtn71();
+
+    var oldBanner = document.getElementById('kritoCalActiveStripV1671');
+    if (!CAL71.active || !CAL71.fromIso || !CAL71.toIso) {
+      if (oldBanner) oldBanner.remove();
+      Array.from(document.querySelectorAll('tr.kcal71-zero-hidden')).forEach(function(tr) { tr.classList.remove('kcal71-zero-hidden'); });
+      return;
+    }
+
+    var cur = sumRangeFromDaily71(CAL71.fromIso, CAL71.toIso);
+    var ly  = sumRangeFromDaily71(shiftIsoYear71(CAL71.fromIso, -1), shiftIsoYear71(CAL71.toIso, -1));
+    var rangeLbl = (CAL71.fromIso === CAL71.toIso) ? fmtIsoNice71(CAL71.fromIso) : (fmtIsoNice71(CAL71.fromIso) + ' – ' + fmtIsoNice71(CAL71.toIso));
+    var lyLbl    = (CAL71.fromIso === CAL71.toIso) ? fmtIsoNice71(shiftIsoYear71(CAL71.fromIso, -1)) : (fmtIsoNice71(shiftIsoYear71(CAL71.fromIso, -1)) + ' – ' + fmtIsoNice71(shiftIsoYear71(CAL71.toIso, -1)));
+    var curDisPct = cur.mrp > 0 ? ((cur.disc / cur.mrp) * 100).toFixed(2) : '0.00';
+
+    var grandCard = document.querySelector('.grand-card');
+    if (grandCard) {
+      var kpiGrid = grandCard.querySelector('.kpi-grid');
+      if (kpiGrid) {
+        if (!oldBanner || !grandCard.contains(oldBanner)) {
+          if (oldBanner) oldBanner.remove();
+          oldBanner = document.createElement('div');
+          oldBanner.id = 'kritoCalActiveStripV1671';
+          oldBanner.style.cssText = 'background:linear-gradient(90deg,rgba(2,132,199,0.35),rgba(37,99,235,0.3));border:1.5px solid #38bdf8;border-radius:10px;padding:8px 12px;margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#fff;font-size:12px;font-weight:800;';
+          kpiGrid.insertAdjacentElement('beforebegin', oldBanner);
+        }
+        oldBanner.innerHTML =
+          '<span>📆 Date Filter Active: <b style="color:#7dd3fc;">' + esc71(rangeLbl) + '</b> <span style="color:#cbd5e1;">(vs LY: ' + esc71(lyLbl) + ')</span></span>' +
+          '<button type="button" id="kritoCalClearBannerBtnV1671" style="background:#ef4444;color:#fff;border:none;padding:4px 11px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;">✖ Deselect Date (Full Month)</button>';
+
+        var boxes = kpiGrid.querySelectorAll('.kpi-box');
+        var valsSpec = [
+          { v: fmtQ71(cur.qty), ly: fmtQ71(ly.qty), gr: growthBadge71(cur.qty, ly.qty) },
+          { v: fmtI71(cur.net), ly: fmtI71(ly.net), gr: growthBadge71(cur.net, ly.net) },
+          { v: fmtI71(cur.mrp), ly: fmtI71(ly.mrp), gr: growthBadge71(cur.mrp, ly.mrp) },
+          { v: fmtI71(cur.disc) + ' <span style="font-size:12px;">(' + curDisPct + '%)</span>', ly: fmtI71(ly.disc), gr: growthBadge71(cur.disc, ly.disc) }
+        ];
+        for (var bi = 0; bi < boxes.length && bi < valsSpec.length; bi++) {
+          var vMain = boxes[bi].querySelector('.kpi-val');
+          var vSm   = boxes[bi].querySelector('.kpi-val-sm');
+          if (vMain) vMain.innerHTML = valsSpec[bi].v;
+          if (vSm) vSm.innerHTML = valsSpec[bi].v;
+          var subs = boxes[bi].querySelectorAll('.kpi-sub');
+          for (var si = 0; si < subs.length; si++) {
+            subs[si].innerHTML = '<span>LY: ' + valsSpec[bi].ly + '</span> ' + valsSpec[bi].gr;
+          }
+        }
+      }
+    }
+
+    var bar = document.getElementById('kritoMultiTypeBtnBarV1631');
+    if (bar) {
+      var mCard = bar.parentElement;
+      while (mCard && mCard.parentElement && !mCard.querySelector('table')) mCard = mCard.parentElement;
+      var mTbl = mCard ? mCard.querySelector('table') : null;
+      if (mTbl) patchTableForDateRange71(mTbl, false, cur, ly);
+    }
+
+    var sTb = document.getElementById('liveStoreTbody');
+    if (sTb) patchTableForDateRange71(sTb.closest('table'), true, cur, ly);
+
+    var baDateInp = document.getElementById('kritoBaBoxDateInpV1656');
+    if (baDateInp && baDateInp.value !== CAL71.toIso) {
+      baDateInp.value = CAL71.toIso;
+      try { baDateInp.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+    }
+  }
+
+  function patchTableForDateRange71(tbl, isStore, cur, ly) {
+    if (!tbl) return;
+    var theadRow = tbl.querySelector('thead tr');
+    var tbody = tbl.querySelector('tbody');
+    if (!theadRow || !tbody) return;
+
+    var ths = Array.from(theadRow.children);
+    var pIdx = -1, stIdx = -1, qIdx = -1, vIdx = -1, lqIdx = -1, qgIdx = -1, lvIdx = -1, vgIdx = -1, mIdx = -1, dIdx = -1;
+    for (var c = 0; c < ths.length; c++) {
+      var raw = (ths[c].getAttribute('data-orig-title-v1626') || ths[c].getAttribute('data-orig-title-v1624') || ths[c].textContent || '').replace(/❄️|Frozen|Freeze/g, '').trim().toUpperCase();
+      if (raw.indexOf('PARTY / STORE') !== -1) pIdx = c;
+      else if (raw === 'STORES') stIdx = c;
+      else if (raw.indexOf('LY QTY') === 0) lqIdx = c;
+      else if (raw.indexOf('QTY GROWTH') !== -1) qgIdx = c;
+      else if (raw.indexOf('LY ') === 0 && raw.indexOf('QTY') === -1) lvIdx = c;
+      else if (raw.indexOf('VAL GROWTH') !== -1) vgIdx = c;
+      else if (raw === 'QTY') qIdx = c;
+      else if (raw === 'MRP') mIdx = c;
+      else if (raw.indexOf('DIS %') !== -1) dIdx = c;
+      else if (raw.indexOf('VALUE') !== -1 && raw.indexOf('LY ') !== 0 && raw.indexOf('BA ') !== 0 && raw.indexOf('GROWTH') === -1) vIdx = c;
+    }
+
+    function applyRowCells(tr, cR, lR, isTot) {
+      var dp = cR.mrp > 0 ? ((cR.disc / cR.mrp) * 100).toFixed(2) + '%' : '0.00%';
+      if (stIdx >= 0 && tr.children[stIdx] && !isTot && cR.parties) tr.children[stIdx].textContent = String(cR.parties.size);
+      if (qIdx >= 0 && tr.children[qIdx]) tr.children[qIdx].innerHTML = '<b>' + fmtQ71(cR.qty) + '</b>';
+      if (vIdx >= 0 && tr.children[vIdx]) tr.children[vIdx].innerHTML = '<b style="color:#0284c7;">' + fmtI71(cR.net) + '</b>';
+      if (lqIdx >= 0 && tr.children[lqIdx]) tr.children[lqIdx].innerHTML = isTot ? ('<b>' + fmtQ71(lR.qty) + '</b>') : fmtQ71(lR.qty);
+      if (qgIdx >= 0 && tr.children[qgIdx]) tr.children[qgIdx].innerHTML = growthBadge71(cR.qty, lR.qty);
+      if (lvIdx >= 0 && tr.children[lvIdx]) tr.children[lvIdx].innerHTML = isTot ? ('<b>' + fmtI71(lR.net) + '</b>') : fmtI71(lR.net);
+      if (vgIdx >= 0 && tr.children[vgIdx]) tr.children[vgIdx].innerHTML = growthBadge71(cR.net, lR.net);
+      if (mIdx >= 0 && tr.children[mIdx]) tr.children[mIdx].innerHTML = isTot ? ('<b>' + fmtI71(cR.mrp) + '</b>') : fmtI71(cR.mrp);
+      if (dIdx >= 0 && tr.children[dIdx]) tr.children[dIdx].innerHTML = isTot ? ('<b>' + dp + '</b>') : dp;
+    }
+
+    var rows = Array.from(tbody.children);
+    for (var i = 0; i < rows.length; i++) {
+      var tr = rows[i];
+      if (!tr || tr.tagName !== 'TR') continue;
+      if (tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('expand-drawer-row')) continue;
+      if (tr.classList.contains('total-row')) { applyRowCells(tr, cur, ly, true); continue; }
+
+      var ent = '';
+      if (isStore && pIdx >= 0 && tr.children[pIdx]) {
+        var b = tr.children[pIdx].querySelector('b');
+        ent = normUp71(b ? b.textContent : tr.children[pIdx].textContent);
+      } else if (!isStore && tr.children[0]) {
+        ent = normUp71((tr.children[0].textContent || '').replace(/LY ONLY/gi, ''));
+      }
+
+      var cR = isStore ? (cur.byParty[ent] || { qty:0, net:0, mrp:0, disc:0 }) : (cur.byMgr[ent] || { qty:0, net:0, mrp:0, disc:0, parties: new Set() });
+      var lR = isStore ? (ly.byParty[ent]  || { qty:0, net:0, mrp:0, disc:0 }) : (ly.byMgr[ent]  || { qty:0, net:0, mrp:0, disc:0 });
+
+      if (isStore && cR.qty === 0 && cR.net === 0 && lR.qty === 0 && lR.net === 0) {
+        tr.classList.add('kcal71-zero-hidden');
+      } else {
+        tr.classList.remove('kcal71-zero-hidden');
+        applyRowCells(tr, cR, lR, false);
+      }
+    }
+
+    var tf = tbl.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    if (tf && tf.children[0]) applyRowCells(tf.children[0], cur, ly, true);
+  }
+
+  function clearDateFilterAndRedraw71() {
+    CAL71.active = false;
+    CAL71.fromIso = '';
+    CAL71.toIso = '';
+    CAL71.draftFrom = '';
+    CAL71.draftTo = '';
+    if (typeof window.renderApp === 'function') window.renderApp();
+  }
+
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest('#kritoUnifiedCalBtnV1671')) {
+      ev.preventDefault(); ev.stopPropagation();
+      var curM = (typeof ACTIVE_MONTH !== 'undefined') ? String(ACTIVE_MONTH) : '';
+      CAL71.viewFy = monthToFy71(curM) || CAL71.viewFy;
+      if (/^[A-Z]{3}-\d{4}$/.test(curM)) CAL71.viewMonthKey = curM;
+      CAL71.draftFrom = CAL71.active ? CAL71.fromIso : '';
+      CAL71.draftTo   = CAL71.active ? CAL71.toIso : '';
+      CAL71.open = true;
+      renderUnifiedCalendarModal71();
+      return;
+    }
+
+    if (t.closest('#kritoCalClearBannerBtnV1671')) {
+      ev.preventDefault(); ev.stopPropagation();
+      clearDateFilterAndRedraw71();
+      return;
+    }
+
+    if (!CAL71.open) return;
+
+    if (t === modalRoot71) { CAL71.open = false; renderUnifiedCalendarModal71(); return; }
+
+    var fyBtn = t.closest('[data-cal71-fy]');
+    if (fyBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      CAL71.viewFy = fyBtn.getAttribute('data-cal71-fy') || '';
+      CAL71.viewMonthKey = '';
+      renderUnifiedCalendarModal71();
+      return;
+    }
+
+    var fullFyBtn = t.closest('[data-cal71-fullfy]');
+    if (fullFyBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var fk = fullFyBtn.getAttribute('data-cal71-fullfy');
+      CAL71.active = false; CAL71.fromIso = ''; CAL71.toIso = ''; CAL71.open = false;
+      renderUnifiedCalendarModal71();
+      if (typeof ACTIVE_YEAR2 !== 'undefined') ACTIVE_YEAR2 = CAL71.viewFy;
+      if (typeof ACTIVE_MONTH !== 'undefined') ACTIVE_MONTH = fk;
+      if (typeof window.renderApp === 'function') window.renderApp();
+      return;
+    }
+
+    var monBtn = t.closest('[data-cal71-mon]');
+    if (monBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      CAL71.viewMonthKey = monBtn.getAttribute('data-cal71-mon') || '';
+      CAL71.draftFrom = ''; CAL71.draftTo = '';
+      renderUnifiedCalendarModal71();
+      return;
+    }
+
+    var dayCell = t.closest('[data-cal71-day]');
+    if (dayCell) {
+      ev.preventDefault(); ev.stopPropagation();
+      var iso = dayCell.getAttribute('data-cal71-day');
+      if (!iso) return;
+      if (CAL71.draftFrom === iso && (!CAL71.draftTo || CAL71.draftTo === iso)) {
+        CAL71.draftFrom = ''; CAL71.draftTo = '';
+      } else if (!CAL71.draftFrom || (CAL71.draftFrom && CAL71.draftTo && CAL71.draftFrom !== CAL71.draftTo)) {
+        CAL71.draftFrom = iso; CAL71.draftTo = iso;
+      } else {
+        CAL71.draftTo = iso;
+      }
+      renderUnifiedCalendarModal71();
+      return;
+    }
+
+    var preBtn = t.closest('[data-cal71-pre]');
+    if (preBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var p = preBtn.getAttribute('data-cal71-pre');
+      var m = String(CAL71.viewMonthKey).match(/^([A-Z]{3})-(\d{4})$/);
+      if (m) {
+        var y = parseInt(m[2], 10), mo = MON_NUM[m[1]] || 1, lastD = new Date(y, mo, 0).getDate();
+        var pref = y + '-' + pad2(mo) + '-';
+        if (p === '1_10') { CAL71.draftFrom = pref + '01'; CAL71.draftTo = pref + '10'; }
+        else if (p === '11_20') { CAL71.draftFrom = pref + '11'; CAL71.draftTo = pref + '20'; }
+        else if (p === '21_END') { CAL71.draftFrom = pref + '21'; CAL71.draftTo = pref + pad2(lastD); }
+        renderUnifiedCalendarModal71();
+      }
+      return;
+    }
+
+    var actBtn = t.closest('[data-cal71-act]');
+    if (actBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var act = actBtn.getAttribute('data-cal71-act');
+      if (act === 'CLOSE') {
+        CAL71.open = false; renderUnifiedCalendarModal71();
+      } else if (act === 'DESELECT') {
+        CAL71.draftFrom = ''; CAL71.draftTo = '';
+        renderUnifiedCalendarModal71();
+      } else if (act === 'FULL_MONTH') {
+        CAL71.open = false; renderUnifiedCalendarModal71();
+        if (CAL71.viewMonthKey) {
+          if (typeof ACTIVE_YEAR2 !== 'undefined') ACTIVE_YEAR2 = monthToFy71(CAL71.viewMonthKey) || CAL71.viewFy;
+          if (typeof ACTIVE_MONTH !== 'undefined') ACTIVE_MONTH = CAL71.viewMonthKey;
+        }
+        clearDateFilterAndRedraw71();
+      } else if (act === 'APPLY') {
+        CAL71.open = false; renderUnifiedCalendarModal71();
+        if (CAL71.viewMonthKey) {
+          if (typeof ACTIVE_YEAR2 !== 'undefined') ACTIVE_YEAR2 = monthToFy71(CAL71.viewMonthKey) || CAL71.viewFy;
+          if (typeof ACTIVE_MONTH !== 'undefined') ACTIVE_MONTH = CAL71.viewMonthKey;
+        }
+        if (CAL71.draftFrom) {
+          var f = CAL71.draftFrom, to = CAL71.draftTo || f;
+          if (f > to) { var sw = f; f = to; to = sw; }
+          CAL71.fromIso = f; CAL71.toIso = to; CAL71.active = true;
+          if (typeof window.renderApp === 'function') window.renderApp();
+          setTimeout(applyFullCalendarSyncToPage71, 80);
+          setTimeout(applyFullCalendarSyncToPage71, 280);
+        } else {
+          clearDateFilterAndRedraw71();
+        }
+      }
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape' && CAL71.open) { CAL71.open = false; renderUnifiedCalendarModal71(); }
+  });
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'runAllV1648', 'runAllV1650', 'runFullLyPartiesAndSingleTotalV1660'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1671) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        setTimeout(applyFullCalendarSyncToPage71, 70);
+        return res;
+      };
+      window[fn]._v1671 = true;
+    }
+  });
+
+  setTimeout(applyFullCalendarSyncToPage71, 400);
+  setTimeout(applyFullCalendarSyncToPage71, 1200);
+
+})();
+</script>
 </body>
 </html>
