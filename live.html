@@ -36396,5 +36396,153 @@ start30SecCountdownLoop();
 .krito-ly4-badge-v1648.is-new{background:rgba(14,165,233,0.22);color:#7dd3fc;border:1px solid rgba(125,211,252,0.35);}
 .krito-ly4-badge-v1648.is-flat{background:rgba(100,116,139,0.25);color:#94a3b8;border:1px solid rgba(148,163,184,0.25);}
 </style>
+ <!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: HERO BANNER PENDING COUNT SYNC (v16.88)
+     - Paste right at the bottom of live.html before </body> (no delete needed)
+     - 0% change to index.html, Pending Stores card, KPIs, graphs, or layout
+     - Syncs top Hero Banner "(X Updated Stores | ...)" with exact Pending & Status
+       counts (excluding Closed/Band & separating Status-marked stores like v16.70B)
+     ============================================================================ -->
+<script>
+(function syncHeroBannerPendingCountV1688() {
+
+    if (window._kritoV1688HeroPendingSyncInstalled) return;
+    window._kritoV1688HeroPendingSyncInstalled = true;
+
+    var sp88 = new URLSearchParams(window.location.search || '');
+    if (sp88.get('ba') === '1' || sp88.has('ba_unit') || sp88.has('unit_name')) return;
+
+    function normUp88(s) {
+        return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' ');
+    }
+    function stripBrand88(s) {
+        return normUp88(s)
+            .replace(/\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+    function isClosedBand88(statusStr) {
+        var u = normUp88(statusStr);
+        if (!u || u === 'PENDING' || u === 'ACTIVE' || u === 'OPEN') return false;
+        if (u.indexOf('TEMP') !== -1) return false;
+        return (u.indexOf('CLOSED') !== -1 || u.indexOf('BAND') !== -1 || u.indexOf('SHUT') !== -1);
+    }
+    function isStatusMarked88(statusStr) {
+        var u = normUp88(statusStr);
+        return !!(u && u !== 'PENDING' && u !== 'ACTIVE' && u !== 'OPEN' && u !== 'NONE' && u !== '-');
+    }
+    function lookupStatus88(statusMap, partyName, inlineStatus) {
+        if (isStatusMarked88(inlineStatus)) return String(inlineStatus).trim();
+        if (!statusMap || !partyName) return '';
+        var pUp = normUp88(partyName);
+        if (statusMap[pUp]) return statusMap[pUp];
+        var pSt = stripBrand88(partyName);
+        if (pSt && statusMap[pSt]) return statusMap[pSt];
+        return '';
+    }
+
+    function getActivePeriodObj88() {
+        if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return null;
+        var tKey = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? ACTIVE_DATA_TYPE : 'TERTIARY';
+        var br   = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+        var pk   = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? ACTIVE_MONTH : '';
+        if (!pk) return null;
+        if (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[tKey] && LIVE_PAYLOAD.datasets[tKey][br] && LIVE_PAYLOAD.datasets[tKey][br][pk]) {
+            return LIVE_PAYLOAD.datasets[tKey][br][pk];
+        }
+        if (tKey === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br] && LIVE_PAYLOAD.brands[br][pk]) {
+            return LIVE_PAYLOAD.brands[br][pk];
+        }
+        return null;
+    }
+
+    function syncHeroPendingCount88() {
+        var grandCard = document.querySelector('.grand-card');
+        if (!grandCard) return;
+
+        var mData = getActivePeriodObj88();
+        if (!mData) return;
+
+        var pendingArr = Array.isArray(mData.pending) ? mData.pending : [];
+        var statusMap = (LIVE_PAYLOAD && LIVE_PAYLOAD.pendingPartyStatuses && typeof LIVE_PAYLOAD.pendingPartyStatuses === 'object')
+            ? LIVE_PAYLOAD.pendingPartyStatuses
+            : {};
+
+        var activeClusterUp = '';
+        try {
+            if (window._kritoGlobalFilterStateV1637 && window._kritoGlobalFilterStateV1637.cluster) {
+                activeClusterUp = normUp88(window._kritoGlobalFilterStateV1637.cluster);
+            }
+        } catch (e) {}
+
+        var truePending = 0;
+        var markedStatus = 0;
+
+        for (var i = 0; i < pendingArr.length; i++) {
+            var item = pendingArr[i];
+            if (!item || !item.party) continue;
+
+            if (activeClusterUp) {
+                var itemCl = normUp88(item.cluster || item.subCluster || item.manager || 'Unassigned');
+                if (itemCl !== activeClusterUp) continue;
+            }
+
+            var st = lookupStatus88(statusMap, item.party, item.status || '');
+            if (isClosedBand88(st)) continue;
+
+            if (isStatusMarked88(st)) {
+                markedStatus++;
+            } else {
+                truePending++;
+            }
+        }
+
+        var suffix = '';
+        if (truePending > 0 && markedStatus > 0) {
+            suffix = ' | ' + truePending + ' Pending • ' + markedStatus + ' Status';
+        } else if (truePending > 0) {
+            suffix = ' | ' + truePending + ' Pending';
+        } else if (markedStatus > 0) {
+            suffix = ' | 0 Pending • ' + markedStatus + ' Status';
+        }
+
+        var headRow = grandCard.firstElementChild;
+        if (!headRow) return;
+
+        var divs = headRow.querySelectorAll('div');
+        for (var d = 0; d < divs.length; d++) {
+            var el = divs[d];
+            if (el.children.length > 0) continue;
+            var txt = String(el.textContent || '');
+            if (txt.indexOf('Updated Stores') === -1) continue;
+
+            var updatedTxt = txt.replace(/\((\d+)\s+Updated Stores(?:\s*\|\s*[^)]*)?\)/i, '($1 Updated Stores' + suffix + ')');
+            if (updatedTxt !== txt) {
+                el.textContent = updatedTxt;
+            }
+            break;
+        }
+    }
+
+    ['renderApp', 'applyGlobalFilterEverywhereV1637', 'updateStoreTableBodyOnly'].forEach(function(fn) {
+        if (typeof window[fn] === 'function' && !window[fn]._v1688) {
+            var orig = window[fn];
+            window[fn] = function() {
+                var res = orig.apply(this, arguments);
+                syncHeroPendingCount88();
+                setTimeout(syncHeroPendingCount88, 90);
+                return res;
+            };
+            window[fn]._v1688 = true;
+        }
+    });
+
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+        syncHeroPendingCount88();
+        setTimeout(syncHeroPendingCount88, 200);
+    }
+
+})();
+</script>
 </body>
 </html>
