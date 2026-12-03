@@ -35794,5 +35794,599 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: TILL-DATE & EXPECTED CLOSING LY TREND (v16.87)
+     - Paste right at the bottom of live.html before </body> (no delete needed)
+     - 0% change to index.html, UI layout, calculations, or any other section
+     - 1. Fixes "Till 1 Nov" bug by filtering strictly to the selected YYYY-MM,
+          hiding redundant "Curr Mth LY (Till)" on closed months & fixing YTD to Till 30 Nov
+     - 2. Fixes "Expected Closing (LY Trend)" to follow Last Year's actual closing
+          (closed month) and Cur Till Date + LY Remaining Days/Months (running month/FY)
+     ============================================================================ -->
+<script>
+(function fixTillDateAndLyTrendClosingV1687() {
+
+    if (window._kritoV1687TillDateAndLyTrendInstalled) return;
+    window._kritoV1687TillDateAndLyTrendInstalled = true;
+
+    var sp87 = new URLSearchParams(window.location.search || '');
+    if (sp87.get('ba') === '1' || sp87.has('ba_unit') || sp87.has('unit_name')) return;
+
+    var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+    var SHORT_MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+    function esc87(s) {
+        return String(s == null ? '' : s)
+            .split('&').join('&amp;').split('<').join('&lt;')
+            .split('>').join('&gt;').split('"').join('&quot;');
+    }
+    function fmtQ87(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+    function fmtI87(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+    function daysInMonth87(yr, mon1to12) { return new Date(yr, mon1to12, 0).getDate(); }
+
+    function parseMonKey87(pk) {
+        var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
+        if (!m || !MON_NUM[m[1]]) return null;
+        return { mon3: m[1], monNum: MON_NUM[m[1]], year: parseInt(m[2], 10) };
+    }
+
+    function monthToFy87(pk) {
+        var p = parseMonKey87(pk);
+        if (!p) return '';
+        var sy = (p.monNum <= 3) ? (p.year - 1) : p.year;
+        return sy + '-' + pad2((sy + 1) % 100);
+    }
+
+    function shiftMonthKey87(pk, deltaYears) {
+        var p = parseMonKey87(pk);
+        if (!p) return '';
+        return p.mon3 + '-' + (p.year + deltaYears);
+    }
+
+    function shiftFy87(fyStr, deltaYears) {
+        var m = String(fyStr || '').match(/^(\d{4})-(\d{2})$/);
+        if (!m) return '';
+        var sy = parseInt(m[1], 10) + deltaYears;
+        return sy + '-' + pad2((sy + 1) % 100);
+    }
+
+    function getMonthsForFy87(fyStr) {
+        var m = String(fyStr || '').match(/^(\d{4})-(\d{2})$/);
+        if (!m) return [];
+        var sy = parseInt(m[1], 10);
+        return [
+            'APR-' + sy, 'MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy, 'AUG-' + sy, 'SEP-' + sy,
+            'OCT-' + sy, 'NOV-' + sy, 'DEC-' + sy,
+            'JAN-' + (sy + 1), 'FEB-' + (sy + 1), 'MAR-' + (sy + 1)
+        ];
+    }
+
+    function getCurrentCalYm87() {
+        var now = new Date();
+        return { year: now.getFullYear(), monNum: now.getMonth() + 1, day: now.getDate() };
+    }
+
+    function isMonthClosed87(pk) {
+        var p = parseMonKey87(pk);
+        if (!p) return false;
+        var now = getCurrentCalYm87();
+        return (p.year < now.year) || (p.year === now.year && p.monNum < now.monNum);
+    }
+
+    function getStrictCutoffDayForMonth87(pk, pObj) {
+        var p = parseMonKey87(pk);
+        if (!p) return { day: 31, totalDays: 31, isClosed: true };
+        var totalDays = daysInMonth87(p.year, p.monNum);
+        var closed = isMonthClosed87(pk);
+        if (closed) {
+            return { day: totalDays, totalDays: totalDays, isClosed: true };
+        }
+
+        var ymPrefix = p.year + '-' + pad2(p.monNum) + '-';
+        var maxDay = 0;
+        if (pObj && pObj.daily && Array.isArray(pObj.daily.r)) {
+            var rows = pObj.daily.r;
+            for (var i = 0; i < rows.length; i++) {
+                var iso = String(rows[i][0] || '');
+                if (iso.indexOf(ymPrefix) === 0 && iso.length >= 10) {
+                    var dd = parseInt(iso.slice(8, 10), 10);
+                    if (dd >= 1 && dd <= totalDays && dd > maxDay) maxDay = dd;
+                }
+            }
+        }
+        var now = getCurrentCalYm87();
+        var isCurrentMonth = (p.year === now.year && p.monNum === now.monNum);
+        var fallbackDay = isCurrentMonth ? Math.min(now.day, totalDays) : totalDays;
+        var finalDay = maxDay > 0 ? Math.min(maxDay, totalDays) : Math.max(1, fallbackDay);
+        return { day: finalDay, totalDays: totalDays, isClosed: (finalDay >= totalDays) };
+    }
+
+    function getBrandDataset87(typeKeyOpt) {
+        if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return null;
+        var tKey = typeKeyOpt || (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE ? ACTIVE_DATA_TYPE : 'TERTIARY');
+        var br = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+        if (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[tKey] && LIVE_PAYLOAD.datasets[tKey][br]) {
+            return LIVE_PAYLOAD.datasets[tKey][br];
+        }
+        if (tKey === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br]) {
+            return LIVE_PAYLOAD.brands[br];
+        }
+        return null;
+    }
+
+    function getPeriodObj87(pk, typeKeyOpt) {
+        var ds = getBrandDataset87(typeKeyOpt);
+        return (ds && pk && ds[pk]) ? ds[pk] : null;
+    }
+
+    function getActiveFilter87() {
+        var clUp = '';
+        var pLow = '';
+        try {
+            if (window._kritoGlobalFilterStateV1637) {
+                clUp = String(window._kritoGlobalFilterStateV1637.cluster || '').trim().toUpperCase();
+                pLow = String(window._kritoGlobalFilterStateV1637.party || '').trim().toLowerCase();
+            }
+        } catch (e) {}
+        if (!pLow) {
+            var pInp = document.querySelector('input[placeholder*="Search Party" i]');
+            if (pInp && pInp.value) pLow = pInp.value.trim().toLowerCase();
+        }
+        return { clusterUp: clUp, partyLow: pLow, hasFilter: !!(clUp || pLow) };
+    }
+
+    function pctBadge87(cur, ly, hasLy) {
+        if (!hasLy || Number(ly) === 0) {
+            return (Number(cur) > 0) ? '<span class="krito-ly4-badge-v1648 is-new">★ NEW</span>' : '<span class="krito-ly4-badge-v1648 is-flat">0.0%</span>';
+        }
+        var p = ((Number(cur) - Number(ly)) / Math.abs(Number(ly))) * 100;
+        if (!isFinite(p)) return '<span class="krito-ly4-badge-v1648 is-flat">0.0%</span>';
+        var cls = p >= 0 ? 'is-pos' : 'is-neg';
+        return '<span class="krito-ly4-badge-v1648 ' + cls + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
+    }
+
+    function sumPeriodFull87(pObj, flt) {
+        var out = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+        if (!pObj) return out;
+        if (!flt || !flt.hasFilter) {
+            var gt = pObj.grandTotal || pObj.summary;
+            if (gt && (Number(gt.qty) || Number(gt.net) || Number(gt.mrp))) {
+                return {
+                    qty: Number(gt.qty) || 0,
+                    net: Number(gt.net) || 0,
+                    mrp: Number(gt.mrp) || 0,
+                    disc: Number(gt.disc) || 0,
+                    hasData: true
+                };
+            }
+        }
+        if (Array.isArray(pObj.stores)) {
+            for (var i = 0; i < pObj.stores.length; i++) {
+                var st = pObj.stores[i];
+                if (!st) continue;
+                var pNm = String(st.party || '').trim();
+                var cNm = String(st.manager || 'Unassigned').trim().toUpperCase();
+                if (flt && flt.clusterUp && cNm !== flt.clusterUp) continue;
+                if (flt && flt.partyLow && pNm.toLowerCase().indexOf(flt.partyLow) === -1) continue;
+                out.qty  += Number(st.qty) || 0;
+                out.net  += Number(st.net) || 0;
+                out.mrp  += Number(st.mrp) || 0;
+                out.disc += Number(st.disc) || 0;
+                out.hasData = true;
+            }
+        }
+        return out;
+    }
+
+    function sumPeriodDailyStrict87(pk, pObj, fromDay, toDay, flt) {
+        var out = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+        var p = parseMonKey87(pk);
+        if (!p || !pObj || !pObj.daily || !Array.isArray(pObj.daily.r)) return out;
+        var ymPrefix = p.year + '-' + pad2(p.monNum) + '-';
+        var pList = pObj.daily.p || [];
+        var cList = pObj.daily.c || [];
+        var rows = pObj.daily.r;
+
+        for (var i = 0; i < rows.length; i++) {
+            var dr = rows[i];
+            var iso = String(dr[0] || '');
+            if (iso.indexOf(ymPrefix) !== 0 || iso.length < 10) continue;
+            var dNum = parseInt(iso.slice(8, 10), 10);
+            if (dNum < fromDay || dNum > toDay) continue;
+
+            var ents = Array.isArray(dr[6]) ? dr[6] : [];
+            if (!flt || !flt.hasFilter) {
+                out.qty += Number(dr[2]) || 0; out.net += Number(dr[3]) || 0;
+                out.mrp += Number(dr[4]) || 0; out.disc += Number(dr[5]) || 0;
+                out.hasData = true;
+                continue;
+            }
+            for (var j = 0; j < ents.length; j++) {
+                var e = ents[j];
+                var pNm = String(pList[e[0]] || '').trim();
+                var cUp = String(cList[e[1]] || 'Unassigned').trim().toUpperCase();
+                if (flt.clusterUp && cUp !== flt.clusterUp) continue;
+                if (flt.partyLow && pNm.toLowerCase().indexOf(flt.partyLow) === -1) continue;
+                out.qty  += Number(e[2]) || 0;
+                out.net  += Number(e[3]) || 0;
+                out.mrp  += Number(e[4]) || 0;
+                out.disc += Number(e[5]) || 0;
+                out.hasData = true;
+            }
+        }
+        return out;
+    }
+
+    function getHeaderFilteredPeriodSum87(pObj, headerName, flt) {
+        if (!pObj) return { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+        if (!headerName || headerName === 'ALL_WITH_PROMO') {
+            return sumPeriodFull87(pObj, flt);
+        }
+
+        var allowedSet = null;
+        if (typeof window.getStrictAllowedHeaderSetV1641 === 'function') {
+            var s41 = window.getStrictAllowedHeaderSetV1641(headerName);
+            if (s41 instanceof Set && s41.size > 0) allowedSet = s41;
+        }
+        if (!allowedSet && typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.allowedHeaderValues) {
+            var arr = ACTIVE_LINK.allowedHeaderValues[headerName];
+            if (Array.isArray(arr) && arr.length > 0) {
+                allowedSet = new Set(arr.map(function(x) { return String(x).trim().toUpperCase(); }));
+            }
+        }
+
+        var attrs = pObj.attributes || {};
+        var aObj = attrs[headerName];
+        if (!aObj) {
+            var hUp = String(headerName).trim().toUpperCase();
+            var ks = Object.keys(attrs);
+            for (var k = 0; k < ks.length; k++) {
+                if (ks[k].trim().toUpperCase() === hUp) { aObj = attrs[ks[k]]; break; }
+            }
+        }
+
+        if (!aObj) return sumPeriodFull87(pObj, flt);
+
+        if ((!flt || !flt.hasFilter) && aObj.totalsMetrics) {
+            var out = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+            var vals = Array.isArray(aObj.values) ? aObj.values : Object.keys(aObj.totalsMetrics);
+            for (var i = 0; i < vals.length; i++) {
+                var v = vals[i];
+                var vUp = String(v || '').trim().toUpperCase();
+                if (allowedSet) {
+                    if (!allowedSet.has(vUp)) continue;
+                } else if (vUp.indexOf('PROMO') !== -1) {
+                    continue;
+                }
+                var mArr = aObj.totalsMetrics[v];
+                if (Array.isArray(mArr)) {
+                    out.qty  += Number(mArr[0]) || 0;
+                    out.net  += Number(mArr[1]) || 0;
+                    out.mrp  += Number(mArr[2]) || 0;
+                    out.disc += Number(mArr[3]) || 0;
+                    out.hasData = true;
+                }
+            }
+            return out;
+        }
+
+        var fullUnf = sumPeriodFull87(pObj, null);
+        var hdrUnf = getHeaderFilteredPeriodSum87(pObj, headerName, null);
+        var fltFull = sumPeriodFull87(pObj, flt);
+        if (!fltFull.hasData || !hdrUnf.hasData || !fullUnf.hasData) return fltFull;
+        return {
+            qty:  fullUnf.qty  > 0 ? Math.round(fltFull.qty  * (hdrUnf.qty  / fullUnf.qty))  : 0,
+            net:  fullUnf.net  > 0 ? Math.round(fltFull.net  * (hdrUnf.net  / fullUnf.net))  : 0,
+            mrp:  fullUnf.mrp  > 0 ? Math.round(fltFull.mrp  * (hdrUnf.mrp  / fullUnf.mrp))  : 0,
+            disc: fullUnf.disc > 0 ? Math.round(fltFull.disc * (hdrUnf.disc / fullUnf.disc)) : 0,
+            hasData: true
+        };
+    }
+
+    function scaleDailyByHeaderRatio87(dailySum, fullPeriodObj, headerName, flt) {
+        if (!dailySum || !dailySum.hasData) return dailySum;
+        if (!headerName || headerName === 'ALL_WITH_PROMO') return dailySum;
+        var fullAll = sumPeriodFull87(fullPeriodObj, flt);
+        var fullHdr = getHeaderFilteredPeriodSum87(fullPeriodObj, headerName, flt);
+        if (!fullAll.hasData || !fullHdr.hasData) return dailySum;
+        return {
+            qty:  fullAll.qty  > 0 ? Math.round(dailySum.qty  * (fullHdr.qty  / fullAll.qty))  : 0,
+            net:  fullAll.net  > 0 ? Math.round(dailySum.net  * (fullHdr.net  / fullAll.net))  : 0,
+            mrp:  fullAll.mrp  > 0 ? Math.round(dailySum.mrp  * (fullHdr.mrp  / fullAll.mrp))  : 0,
+            disc: fullAll.disc > 0 ? Math.round(dailySum.disc * (fullHdr.disc / fullAll.disc)) : 0,
+            hasData: true
+        };
+    }
+
+    // =========================================================================
+    // FIX 1: HERO 4 KPI CARDS — STRICT MONTH-SCOPED TILL DATE
+    // =========================================================================
+    function fixHeroTillDateRows87() {
+        var cal = window._kritoTopCalendarStateV1648 || { active: false };
+        if (cal.active && cal.fromIso && cal.toIso) return;
+
+        var activeP = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
+        if (!activeP) return;
+
+        var refMonth = '', refFy = '';
+        if (parseMonKey87(activeP)) {
+            refMonth = activeP;
+            refFy = monthToFy87(activeP);
+        } else if (activeP.indexOf('FULL_FY::') === 0) {
+            refFy = activeP.replace('FULL_FY::', '');
+            var fyMs = getMonthsForFy87(refFy);
+            for (var fi = fyMs.length - 1; fi >= 0; fi--) {
+                if (getPeriodObj87(fyMs[fi])) { refMonth = fyMs[fi]; break; }
+            }
+        }
+        if (!refMonth) return;
+
+        var curMObj = getPeriodObj87(refMonth);
+        var lyMonth = shiftMonthKey87(refMonth, -1);
+        var lyMObj = getPeriodObj87(lyMonth);
+        var lyFy = shiftFy87(refFy, -1);
+        var flt = getActiveFilter87();
+
+        var cutInfo = getStrictCutoffDayForMonth87(refMonth, curMObj);
+        var pMeta = parseMonKey87(refMonth);
+        var refMonShort = SHORT_MON[pMeta.monNum] || pMeta.mon3;
+        var tillTag = 'Till ' + cutInfo.day + ' ' + refMonShort;
+
+        var wraps = document.querySelectorAll('.krito-ly4-wrap-v1648');
+        if (!wraps || wraps.length === 0) return;
+
+        var hdrSel = document.getElementById('kritoHeroHdrSelV1649');
+        var activeHdr = (hdrSel && hdrSel.value) ? hdrSel.value : '';
+
+        var curMthFull = getHeaderFilteredPeriodSum87(curMObj, activeHdr, flt);
+        var lyMthFull  = getHeaderFilteredPeriodSum87(lyMObj,  activeHdr, flt);
+        var lyMthTill  = cutInfo.isClosed
+            ? lyMthFull
+            : scaleDailyByHeaderRatio87(sumPeriodDailyStrict87(lyMonth, lyMObj, 1, cutInfo.day, flt), lyMObj, activeHdr, flt);
+
+        var curFyMonths = getMonthsForFy87(refFy);
+        var lyFyMonths  = getMonthsForFy87(lyFy);
+        var refIdx = curFyMonths.indexOf(refMonth);
+        if (refIdx < 0) refIdx = curFyMonths.length - 1;
+
+        var curYrTill = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+        var lyYrTill  = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+
+        for (var i = 0; i <= refIdx; i++) {
+            var cmObj = getPeriodObj87(curFyMonths[i]);
+            var lmObj = getPeriodObj87(lyFyMonths[i]);
+
+            var cPart = getHeaderFilteredPeriodSum87(cmObj, activeHdr, flt);
+            if (cPart.hasData) {
+                curYrTill.qty += cPart.qty; curYrTill.net += cPart.net;
+                curYrTill.mrp += cPart.mrp; curYrTill.disc += cPart.disc;
+                curYrTill.hasData = true;
+            }
+
+            var lPart = (i === refIdx && !cutInfo.isClosed)
+                ? scaleDailyByHeaderRatio87(sumPeriodDailyStrict87(lyFyMonths[i], lmObj, 1, cutInfo.day, flt), lmObj, activeHdr, flt)
+                : getHeaderFilteredPeriodSum87(lmObj, activeHdr, flt);
+            if (lPart.hasData) {
+                lyYrTill.qty += lPart.qty; lyYrTill.net += lPart.net;
+                lyYrTill.mrp += lPart.mrp; lyYrTill.disc += lPart.disc;
+                lyYrTill.hasData = true;
+            }
+        }
+
+        for (var wi = 0; wi < wraps.length; wi++) {
+            var wrap = wraps[wi];
+            var card = wrap.parentElement;
+            if (!card) continue;
+
+            var kt = (card.textContent || '').toUpperCase();
+            var mKey = '';
+            if (kt.indexOf('DISCOUNT') !== -1) mKey = 'disc';
+            else if (kt.indexOf('TOTAL MRP') !== -1) mKey = 'mrp';
+            else if (kt.indexOf('VALUE') !== -1) mKey = 'net';
+            else if (kt.indexOf('QTY') !== -1) mKey = 'qty';
+            if (!mKey) continue;
+
+            var fmt = (mKey === 'qty') ? fmtQ87 : fmtI87;
+            var rows = wrap.querySelectorAll('.krito-ly4-row-v1648');
+            if (rows.length < 3) continue;
+
+            // Row 0: Curr Mth LY (Till ...) — hide on closed months (Full Month row already shows complete LY)
+            var r0 = rows[0];
+            if (cutInfo.isClosed) {
+                r0.style.display = 'none';
+            } else {
+                r0.style.display = '';
+                var l0 = r0.querySelector('.krito-ly4-lbl-v1648');
+                var rt0 = r0.querySelector('.krito-ly4-right-v1648');
+                if (l0) l0.innerHTML = 'Curr Mth LY <b>(' + esc87(tillTag) + ')</b>';
+                if (rt0) {
+                    var lyV0 = lyMthTill[mKey] || 0;
+                    var cyV0 = curMthFull[mKey] || 0;
+                    rt0.innerHTML = '<span class="krito-ly4-val-v1648">' + (lyMthTill.hasData ? fmt(lyV0) : '-') + '</span>' + pctBadge87(cyV0, lyV0, lyMthTill.hasData);
+                }
+            }
+
+            // Row 2: Curr Yr LY (Till ...) — exact Apr..refMonth YTD
+            var r2 = rows[2];
+            if (r2) {
+                var l2 = r2.querySelector('.krito-ly4-lbl-v1648');
+                var rt2 = r2.querySelector('.krito-ly4-right-v1648');
+                var cyYtd = curYrTill[mKey] || 0;
+                var lyYtd = lyYrTill[mKey] || 0;
+                if (l2) {
+                    l2.innerHTML = 'Curr Yr LY <b>(' + esc87(tillTag) + ')</b><span class="krito-ly4-subcur-v1648">YTD ' + esc87(refFy) + ': ' + fmt(cyYtd) + '</span>';
+                }
+                if (rt2) {
+                    rt2.innerHTML = '<span class="krito-ly4-val-v1648">' + (lyYrTill.hasData ? fmt(lyYtd) : '-') + '</span>' + pctBadge87(cyYtd, lyYtd, lyYrTill.hasData);
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // FIX 2: EXPECTED CLOSING (LY TREND) — STRICTLY DRIVEN BY LY SALE
+    // =========================================================================
+    function fixExpectedClosingLyTrend87() {
+        var isTert = (typeof ACTIVE_DATA_TYPE === 'undefined' || ACTIVE_DATA_TYPE === 'TERTIARY');
+        if (!isTert) return;
+
+        var paceBar = document.getElementById('kritoPaceClosingBarV1632') || document.getElementById('kritoPaceClosingBarV1631');
+        if (!paceBar) return;
+        var cards = paceBar.querySelectorAll('.krito-pace-card-v1631');
+        if (cards.length < 4) return;
+
+        var lyCard = cards[3];
+        var valEl = lyCard.querySelector('.krito-pace-val-v1631');
+        var subEl = lyCard.querySelector('.krito-pace-sub-v1631');
+        if (!valEl || !subEl) return;
+
+        var pKey = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
+        if (!pKey) return;
+
+        var flt = getActiveFilter87();
+        var isFullFy = (pKey.indexOf('FULL_FY::') === 0);
+
+        if (!isFullFy) {
+            var curObj = getPeriodObj87(pKey, 'TERTIARY');
+            var lyKey = shiftMonthKey87(pKey, -1);
+            var lyObj = getPeriodObj87(lyKey, 'TERTIARY');
+
+            var curTot = sumPeriodFull87(curObj, flt);
+            var lyTot  = sumPeriodFull87(lyObj, flt);
+
+            if (!lyTot.hasData || (lyTot.qty === 0 && lyTot.net === 0)) {
+                valEl.innerHTML = '<span style="color:#94a3b8;font-size:12px;">No LY Data</span>';
+                subEl.textContent = 'No LY Data (' + lyKey + ')';
+                return;
+            }
+
+            var cutInfo = getStrictCutoffDayForMonth87(pKey, curObj);
+            var grVal = lyTot.net > 0 ? (((curTot.net - lyTot.net) / lyTot.net) * 100).toFixed(1) : '0.0';
+            var grSign = Number(grVal) >= 0 ? '+' : '';
+
+            if (cutInfo.isClosed) {
+                valEl.innerHTML = '<span class="pv-qty">' + fmtQ87(lyTot.qty) + ' Qty</span><span class="pv-amt">' + fmtI87(lyTot.net) + '</span>';
+                subEl.textContent = 'LY ' + lyKey + ' Actual Closing | Cur vs LY: ' + grSign + grVal + '%';
+            } else {
+                var remDays = Math.max(0, cutInfo.totalDays - cutInfo.day);
+                var lyTill = sumPeriodDailyStrict87(lyKey, lyObj, 1, cutInfo.day, flt);
+                var lyRemQty = 0, lyRemVal = 0;
+
+                if (lyTill.hasData && (lyTill.qty > 0 || lyTill.net > 0)) {
+                    lyRemQty = Math.max(0, lyTot.qty - lyTill.qty);
+                    lyRemVal = Math.max(0, lyTot.net - lyTill.net);
+                } else {
+                    lyRemQty = (lyTot.qty / cutInfo.totalDays) * remDays;
+                    lyRemVal = (lyTot.net / cutInfo.totalDays) * remDays;
+                }
+
+                var expQty = curTot.qty + lyRemQty;
+                var expVal = curTot.net + lyRemVal;
+
+                valEl.innerHTML = '<span class="pv-qty">' + fmtQ87(expQty) + ' Qty</span><span class="pv-amt">' + fmtI87(expVal) + '</span>';
+                subEl.textContent = 'Cur (' + cutInfo.day + 'd) + LY Rem (' + remDays + 'd) | LY Full: ' + fmtI87(lyTot.net);
+            }
+            return;
+        }
+
+        // FULL FINANCIAL YEAR (FULL_FY::YYYY-YY)
+        var fyStr = pKey.replace('FULL_FY::', '');
+        var lyFyStr = shiftFy87(fyStr, -1);
+        var curFyTot = sumPeriodFull87(getPeriodObj87(pKey, 'TERTIARY'), flt);
+        var lyFyTot  = sumPeriodFull87(getPeriodObj87('FULL_FY::' + lyFyStr, 'TERTIARY'), flt);
+
+        if (!lyFyTot.hasData || (lyFyTot.qty === 0 && lyFyTot.net === 0)) {
+            valEl.innerHTML = '<span style="color:#94a3b8;font-size:12px;">No LY Data</span>';
+            subEl.textContent = 'No LY Data (FY ' + lyFyStr + ')';
+            return;
+        }
+
+        var curFyMonths = getMonthsForFy87(fyStr);
+        var lyFyMonths  = getMonthsForFy87(lyFyStr);
+        var lastClosedMonth = isMonthClosed87(curFyMonths[curFyMonths.length - 1]);
+        var grFy = lyFyTot.net > 0 ? (((curFyTot.net - lyFyTot.net) / lyFyTot.net) * 100).toFixed(1) : '0.0';
+        var grFySign = Number(grFy) >= 0 ? '+' : '';
+
+        if (lastClosedMonth) {
+            valEl.innerHTML = '<span class="pv-qty">' + fmtQ87(lyFyTot.qty) + ' Qty</span><span class="pv-amt">' + fmtI87(lyFyTot.net) + '</span>';
+            subEl.textContent = 'LY FY ' + lyFyStr + ' Actual Closing | Cur vs LY: ' + grFySign + grFy + '%';
+            return;
+        }
+
+        var remLyQty = 0, remLyVal = 0, remMonthsCnt = 0;
+        var now = getCurrentCalYm87();
+        for (var mi = 0; mi < curFyMonths.length; mi++) {
+            var cmk = curFyMonths[mi];
+            var lmk = lyFyMonths[mi];
+            var cmMeta = parseMonKey87(cmk);
+            if (!cmMeta) continue;
+            var isPast = (cmMeta.year < now.year) || (cmMeta.year === now.year && cmMeta.monNum < now.monNum);
+            if (isPast) continue;
+
+            var lmObj = getPeriodObj87(lmk, 'TERTIARY');
+            var lmFull = sumPeriodFull87(lmObj, flt);
+            if (!lmFull.hasData) continue;
+
+            if (cmMeta.year === now.year && cmMeta.monNum === now.monNum) {
+                var cObj = getPeriodObj87(cmk, 'TERTIARY');
+                var cCut = getStrictCutoffDayForMonth87(cmk, cObj);
+                var lmTill = sumPeriodDailyStrict87(lmk, lmObj, 1, cCut.day, flt);
+                var rDays = Math.max(0, cCut.totalDays - cCut.day);
+                remLyQty += lmTill.hasData ? Math.max(0, lmFull.qty - lmTill.qty) : ((lmFull.qty / cCut.totalDays) * rDays);
+                remLyVal += lmTill.hasData ? Math.max(0, lmFull.net - lmTill.net) : ((lmFull.net / cCut.totalDays) * rDays);
+                remMonthsCnt++;
+            } else {
+                remLyQty += lmFull.qty;
+                remLyVal += lmFull.net;
+                remMonthsCnt++;
+            }
+        }
+
+        var expFyQty = curFyTot.qty + remLyQty;
+        var expFyVal = curFyTot.net + remLyVal;
+        valEl.innerHTML = '<span class="pv-qty">' + fmtQ87(expFyQty) + ' Qty</span><span class="pv-amt">' + fmtI87(expFyVal) + '</span>';
+        subEl.textContent = 'Cur YTD + LY Rem (' + remMonthsCnt + 'M) | LY Full: ' + fmtI87(lyFyTot.net);
+    }
+
+    function runBothFixes87() {
+        try { fixHeroTillDateRows87(); } catch (e) {}
+        try { fixExpectedClosingLyTrend87(); } catch (e) {}
+    }
+
+    ['renderApp', 'updateStoreTableBodyOnly', 'applyHeroHeaderConnectedLyV1649', 'applyAllMultiTypeTablesV1631', 'applyGlobalFilterEverywhereV1637', 'runAllV1648'].forEach(function(fn) {
+        if (typeof window[fn] === 'function' && !window[fn]._v1687) {
+            var orig = window[fn];
+            window[fn] = function() {
+                var res = orig.apply(this, arguments);
+                runBothFixes87();
+                setTimeout(runBothFixes87, 80);
+                setTimeout(runBothFixes87, 220);
+                return res;
+            };
+            window[fn]._v1687 = true;
+        }
+    });
+
+    window.addEventListener('change', function() {
+        setTimeout(runBothFixes87, 60);
+        setTimeout(runBothFixes87, 200);
+    }, true);
+
+    window.addEventListener('click', function(ev) {
+        var t = ev.target;
+        if (t && t.closest && (t.closest('#kritoHeroHdrSelV1649') || t.closest('.attr-bar') || t.closest('[data-cal71-act]') || t.closest('.brand-btn') || t.closest('.dtype-btn'))) {
+            setTimeout(runBothFixes87, 80);
+            setTimeout(runBothFixes87, 240);
+        }
+    }, true);
+
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+        runBothFixes87();
+        setTimeout(runBothFixes87, 300);
+    }
+
+})();
+</script>
 </body>
 </html>
