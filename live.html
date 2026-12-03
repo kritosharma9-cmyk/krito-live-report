@@ -35593,5 +35593,206 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: YEAR-WISE SPLIT LOADER (v16.86B — live.html)
+     - Paste right at the bottom of live.html after v16.77 & before </body>
+     - 0% change to UI, layout, graphs, Calendar, BA Portal, or calculations
+     - Transparently loads all live_data_fy_*.json files in parallel & merges them
+       into LIVE_PAYLOAD (works for Main Page, 30s/60s Poll, BA Portal & Stock Tab)
+     ============================================================================ -->
+<script>
+(function installYearWiseSplitLiveLoaderV1686B() {
+
+    if (window._kritoV1686BYearSplitLoaderInstalled) return;
+    window._kritoV1686BYearSplitLoaderInstalled = true;
+
+    var origFetch86 = (typeof window.fetch === 'function') ? window.fetch.bind(window) : null;
+    var cachedMergedIso = '';
+    var cachedMergedObj = null;
+    var cachedMergedJsonStr = '';
+    var inflightIso = '';
+    var inflightPromise = null;
+
+    function isMainLiveDataGet86(urlStr, method) {
+        var m = String(method || 'GET').toUpperCase();
+        if (m !== 'GET') return false;
+        var clean = String(urlStr || '').split('?')[0].split('#')[0].toLowerCase();
+        return clean === 'live_data.json' || clean === './live_data.json' || clean.slice(-15) === '/live_data.json';
+    }
+
+    function mergeShardDatasets86(targetDs, shardDs) {
+        if (!shardDs || typeof shardDs !== 'object') return;
+        Object.keys(shardDs).forEach(function(tKey) {
+            var tObj = shardDs[tKey];
+            if (!tObj || typeof tObj !== 'object') return;
+            if (!targetDs[tKey]) targetDs[tKey] = {};
+            Object.keys(tObj).forEach(function(br) {
+                var bObj = tObj[br];
+                if (!bObj || typeof bObj !== 'object') return;
+                if (!targetDs[tKey][br]) targetDs[tKey][br] = {};
+                Object.keys(bObj).forEach(function(pk) {
+                    targetDs[tKey][br][pk] = bObj[pk];
+                });
+            });
+        });
+    }
+
+    async function hydrateSplitManifestObj86(manifest, baseManifestUrl) {
+        if (!manifest || typeof manifest !== 'object') return manifest;
+        var meta = manifest._kritoSplitV1686;
+        if (!meta || !Array.isArray(meta.files) || meta.files.length === 0) {
+            if (!manifest.brands && manifest.datasets && manifest.datasets.TERTIARY) {
+                manifest.brands = manifest.datasets.TERTIARY;
+            }
+            return manifest;
+        }
+
+        var verKey = String(meta.generatedAtIso || manifest.generatedAtIso || '');
+        if (verKey && cachedMergedIso === verKey && cachedMergedObj) {
+            return cachedMergedObj;
+        }
+        if (verKey && inflightIso === verKey && inflightPromise) {
+            return await inflightPromise;
+        }
+
+        var work = (async function() {
+            var baseUrlObj;
+            try {
+                baseUrlObj = new URL(baseManifestUrl || './live_data.json', window.location.href);
+            } catch (e) {
+                baseUrlObj = new URL('./live_data.json', window.location.href);
+            }
+
+            var mergedDatasets = {};
+            if (manifest.datasets && typeof manifest.datasets === 'object') {
+                mergeShardDatasets86(mergedDatasets, manifest.datasets);
+            }
+
+            var shardPromises = meta.files.map(function(fEntry) {
+                if (!fEntry || !fEntry.path) return Promise.resolve(null);
+                var shardUrl = new URL(fEntry.path, baseUrlObj);
+                shardUrl.searchParams.set('_v', verKey || String(Date.now()));
+                return origFetch86(shardUrl.toString(), { cache: 'no-store' })
+                    .then(function(r) { return r && r.ok ? r.json() : null; })
+                    .catch(function() { return null; });
+            });
+
+            var shardResults = await Promise.all(shardPromises);
+            for (var i = 0; i < shardResults.length; i++) {
+                var sh = shardResults[i];
+                if (sh && sh.datasets) mergeShardDatasets86(mergedDatasets, sh.datasets);
+            }
+
+            var assembled = Object.assign({}, manifest, {
+                datasets: mergedDatasets,
+                brands: mergedDatasets.TERTIARY || {},
+                _kritoSplitMergedV1686: true
+            });
+
+            if (verKey) {
+                cachedMergedIso = verKey;
+                cachedMergedObj = assembled;
+                cachedMergedJsonStr = '';
+            }
+            return assembled;
+        })();
+
+        inflightIso = verKey;
+        inflightPromise = work;
+        try {
+            return await work;
+        } finally {
+            if (inflightPromise === work) {
+                inflightPromise = null;
+                inflightIso = '';
+            }
+        }
+    }
+
+    // 1. TRANSPARENT window.fetch INTERCEPTOR (30s refresh, 60s poll, BA Portal & Stock tab)
+    if (origFetch86 && !window.fetch._v1686B) {
+        window.fetch = async function(input, init) {
+            var urlStr = (typeof input === 'string') ? input : (input && input.url ? String(input.url) : '');
+            var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+
+            if (isMainLiveDataGet86(urlStr, method)) {
+                var res = await origFetch86(input, init);
+                if (!res || !res.ok) return res;
+
+                var rawTxt = await res.text();
+                var parsed = null;
+                try { parsed = JSON.parse(rawTxt); } catch (e) {}
+
+                if (!parsed || !parsed._kritoSplitV1686 || !Array.isArray(parsed._kritoSplitV1686.files)) {
+                    return new Response(rawTxt, {
+                        status: res.status,
+                        statusText: res.statusText,
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                }
+
+                var assembled = await hydrateSplitManifestObj86(parsed, urlStr);
+                var verKey = String((parsed._kritoSplitV1686 && parsed._kritoSplitV1686.generatedAtIso) || parsed.generatedAtIso || '');
+                var outStr = (verKey && cachedMergedIso === verKey && cachedMergedJsonStr)
+                    ? cachedMergedJsonStr
+                    : JSON.stringify(assembled);
+                if (verKey && cachedMergedIso === verKey && !cachedMergedJsonStr) {
+                    cachedMergedJsonStr = outStr;
+                }
+
+                return new Response(outStr, {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            }
+
+            return origFetch86(input, init);
+        };
+        window.fetch._v1686B = true;
+    }
+
+    // 2. CATCH EARLY PAGE-LOAD FETCH FROM LINE 2040 IF IT RETURNED THE UNMERGED MANIFEST
+    var earlyHydrating = false;
+
+    function checkAndHydrateLivePayloadNow86() {
+        if (earlyHydrating) return false;
+        if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return false;
+        if (!LIVE_PAYLOAD._kritoSplitV1686 || LIVE_PAYLOAD._kritoSplitMergedV1686) return false;
+
+        earlyHydrating = true;
+        var manifestCopy = LIVE_PAYLOAD;
+        var fCount = (manifestCopy._kritoSplitV1686 && Array.isArray(manifestCopy._kritoSplitV1686.files))
+            ? manifestCopy._kritoSplitV1686.files.length
+            : 0;
+        var appEl = document.getElementById('app');
+        if (appEl && (!appEl.querySelector('table') || appEl.textContent.indexOf('Loading') !== -1)) {
+            appEl.innerHTML = '<div class="lock-screen">⏳ Loading Full Multi-Year Live Data (' + fCount + ' Year Files)...</div>';
+        }
+
+        hydrateSplitManifestObj86(manifestCopy, './live_data.json').then(function(assembled) {
+            LIVE_PAYLOAD = assembled;
+            if (typeof ACTIVE_MONTH !== 'undefined') ACTIVE_MONTH = '';
+            earlyHydrating = false;
+            if (typeof window.renderApp === 'function') window.renderApp();
+        }).catch(function(err) {
+            earlyHydrating = false;
+            console.error('[v16.86B] Year-wise split load failed:', err);
+        });
+        return true;
+    }
+
+    if (typeof window.renderApp === 'function' && !window.renderApp._v1686B) {
+        var origRender86 = window.renderApp;
+        window.renderApp = renderApp = function() {
+            if (checkAndHydrateLivePayloadNow86()) return;
+            return origRender86.apply(this, arguments);
+        };
+        window.renderApp._v1686B = true;
+    }
+
+    checkAndHydrateLivePayloadNow86();
+
+})();
+</script>
 </body>
 </html>
