@@ -36544,5 +36544,651 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     📦 SURGICAL LIVE LINK ADDON ONLY: BA STAFF EXCEL PIVOT STOCK TAB (v16.90B)
+     - Paste right at the bottom of live.html before </body> (no delete needed)
+     - Runs ONLY inside BA Staff Portal (?ba=1) — 0% touch to main Dashboard
+     - Renders exact Excel Pivot format: NAME (CustomerNameActive) + BRAND filter,
+       DEPARTMENT -> ITEM NAME -> DESIGN (collapsible -/+) x SIZE + Grand Total
+     ============================================================================ -->
+<script>
+(function installBaStaffExcelPivotStockTabV1690B() {
+
+    if (window._kritoV1690BBaPivotStockInstalled) return;
+    window._kritoV1690BBaPivotStockInstalled = true;
+
+    var sp90 = new URLSearchParams(window.location.search || '');
+    var IS_BA_PORTAL = (sp90.get('ba') === '1' || sp90.has('ba_unit') || sp90.has('unit_name'));
+    if (!IS_BA_PORTAL) return;
+
+    var FB_PROJECT = 'krito-8feb5';
+    var FS_COL     = 'krito_ba_sales';
+    var DOC_ID     = 'CFG_BA_PERMS_V1663';
+    var LS_KEY     = 'krito_ba_link_perms_v1663';
+
+    var css = [
+        'body.kba90-pivot-ready #kritoBaStockViewV1666.is-open{display:none !important;}',
+        '#kritoBaPivotStockViewV1690{display:none;color:#0f172a;font-family:Calibri,system-ui,-apple-system,"Segoe UI",sans-serif;}',
+        'body.kba90-pivot-ready #kritoBaPivotStockViewV1690.is-open{display:block !important;}',
+        '.kpiv90-card{background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(15,23,42,0.08);}',
+        '.kpiv90-topgrid{display:grid;grid-template-columns:minmax(180px,280px) minmax(160px,240px) 1fr;gap:8px;align-items:end;margin-bottom:10px;}',
+        '@media (max-width:760px){.kpiv90-topgrid{grid-template-columns:1fr;}}',
+        '.kpiv90-fbox{display:flex;align-items:center;border:1px solid #94a3b8;border-radius:6px;overflow:hidden;background:#fff;}',
+        '.kpiv90-flbl{background:#f1f5f9;color:#0f172a;font-size:11.5px;font-weight:900;padding:6px 10px;border-right:1px solid #cbd5e1;min-width:68px;white-space:nowrap;}',
+        '.kpiv90-fsel{flex:1;border:none;outline:none;padding:6px 8px;font-size:12px;font-weight:800;color:#0f172a;background:#fff;cursor:pointer;min-width:0;}',
+        '.kpiv90-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;}',
+        '.kpiv90-btn{background:#f8fafc;color:#1e293b;border:1px solid #94a3b8;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:800;cursor:pointer;}',
+        '.kpiv90-btn:hover{background:#e2e8f0;}',
+        '.kpiv90-upd{background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:800;}',
+        '.kpiv90-wrap{overflow:auto;max-height:70vh;border:1px solid #94a3b8;border-radius:6px;background:#fff;}',
+        '.kpiv90-tbl{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;}',
+        '.kpiv90-tbl th,.kpiv90-tbl td{border:1px solid #cbd5e1;padding:4px 8px;white-space:nowrap;}',
+        '.kpiv90-tbl thead tr.kpiv90-r1 th{background:#f8fafc;color:#0f172a;font-weight:800;text-align:left;position:sticky;top:0;z-index:6;border-bottom:1px solid #94a3b8;}',
+        '.kpiv90-tbl thead tr.kpiv90-r2 th{background:#e2e8f0;color:#0f172a;font-weight:900;position:sticky;top:27px;z-index:6;border-bottom:2px solid #64748b;}',
+        '.kpiv90-tbl thead tr.kpiv90-r2 th.num{text-align:right;}',
+        '.kpiv90-tbl tbody tr:hover td{background:#f0f9ff;}',
+        '.kpiv90-tbl td.num{text-align:right;font-weight:600;color:#0f172a;}',
+        '.kpiv90-tbl td.gt{text-align:right;font-weight:900;color:#0f172a;background:#f8fafc;}',
+        '.kpiv90-tbl tr.kpiv90-sub td{background:#f1f5f9 !important;font-weight:800 !important;}',
+        '.kpiv90-tbl tr.kpiv90-dept-sep td{border-top:1.5px solid #94a3b8;}',
+        '.kpiv90-tbl tr.kpiv90-item-sep td:nth-child(n+2){border-top:1px solid #94a3b8;}',
+        '.kpiv90-tbl tfoot tr td{background:#e2e8f0;color:#0f172a;font-weight:900;border-top:2px solid #475569;position:sticky;bottom:0;z-index:5;}',
+        '.kpiv90-tbl tfoot tr td.num{text-align:right;}',
+        '.kpiv90-tog{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-right:5px;border:1px solid #64748b;background:#fff;color:#0f172a;font-size:11px;font-weight:900;line-height:1;cursor:pointer;border-radius:2px;vertical-align:middle;padding:0;}',
+        '.kpiv90-tog:hover{background:#dbeafe;border-color:#2563eb;}',
+        '.kpiv90-th-sel{margin-left:4px;font-size:10.5px;font-weight:800;border:1px solid #94a3b8;border-radius:4px;padding:1px 4px;background:#fff;color:#0f172a;max-width:125px;cursor:pointer;}'
+    ].join('\n');
+
+    var stEl = document.createElement('style');
+    stEl.id = 'kritoV1690BPivotStockCss';
+    stEl.textContent = css;
+    document.head.appendChild(stEl);
+
+    function esc90(s) {
+        return String(s == null ? '' : s)
+            .split('&').join('&amp;').split('<').join('&lt;')
+            .split('>').join('&gt;').split('"').join('&quot;');
+    }
+    function normUp90(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+    function comp90(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+    function canonBr90(s) {
+        var u = normUp90(s);
+        if (!u) return 'ARROW';
+        if (u === 'FM' || u.indexOf('FLYING') !== -1) return 'FLYING MACHINE';
+        if (u === 'ARW' || u.indexOf('ARROW') !== -1) return 'ARROW';
+        if (u === 'BS' || u.indexOf('BEN') !== -1) return 'BENSHERMAN';
+        return u;
+    }
+    function fmtQ90(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+
+    var SIZE_ORDER_90 = {
+        'XXS':1, '2XS':1, 'XS':2, 'S':3, 'SMALL':3, 'M':4, 'MEDIUM':4, 'L':5, 'LARGE':5,
+        'XL':6, 'XXL':7, '2XL':7, '3XL':8, 'XXXL':8, '4XL':9, '5XL':10, '6XL':11, 'FREE':99, 'OS':99
+    };
+
+    function sortSizes90(arr) {
+        return (arr || []).slice().sort(function(a, b) {
+            var ua = normUp90(a), ub = normUp90(b);
+            var oa = SIZE_ORDER_90[ua], ob = SIZE_ORDER_90[ub];
+            if (oa !== undefined && ob !== undefined) return oa - ob;
+            var na = parseFloat(ua), nb = parseFloat(ub);
+            var aIsNum = /^\d+(\.\d+)?$/.test(ua), bIsNum = /^\d+(\.\d+)?$/.test(ub);
+            if (aIsNum && bIsNum) return na - nb;
+            if (oa !== undefined && bIsNum) return -1;
+            if (ob !== undefined && aIsNum) return 1;
+            return ua.localeCompare(ub);
+        });
+    }
+
+    function resolveBaCtx90() {
+        var br = canonBr90(sp90.get('brand') || sp90.get('ba_brand') || '');
+        var un = String(sp90.get('unit_name') || sp90.get('unit') || sp90.get('ba_unit') || '').trim();
+        var pt = String(sp90.get('party') || sp90.get('ba_party') || '').trim();
+        if (!un) {
+            var inps = document.querySelectorAll('input[type="text"], input:not([type])');
+            for (var i = 0; i < inps.length; i++) {
+                var lbl = inps[i].previousElementSibling;
+                if (lbl && (lbl.textContent || '').toUpperCase().indexOf('STORE / UNIT') !== -1 && inps[i].value) {
+                    un = inps[i].value.trim(); break;
+                }
+            }
+        }
+        return { brand: br || 'ARROW', unit: un, party: pt || un };
+    }
+
+    var PERMS90 = { units: {} };
+    function loadLocalPerms90() {
+        try {
+            var raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+            if (raw && raw.units) PERMS90.units = raw.units;
+        } catch (e) {}
+    }
+    async function fetchCloudPerms90() {
+        try {
+            var url = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT +
+                      '/databases/(default)/documents/' + FS_COL + '/' + encodeURIComponent(DOC_ID);
+            var res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) return;
+            var doc = await res.json();
+            if (doc && doc.fields && doc.fields.payloadJson && doc.fields.payloadJson.stringValue) {
+                var parsed = JSON.parse(doc.fields.payloadJson.stringValue);
+                if (parsed && parsed.units) PERMS90.units = parsed.units;
+            }
+        } catch (e) {}
+    }
+    function getOwnPerm90(brand, unit) {
+        var k1 = canonBr90(brand) + '||' + comp90(unit);
+        var rec = PERMS90.units[k1];
+        if (!rec) {
+            var uc = comp90(unit), ks = Object.keys(PERMS90.units);
+            for (var i = 0; i < ks.length; i++) {
+                if (ks[i].split('||')[1] === uc) { rec = PERMS90.units[ks[i]]; break; }
+            }
+        }
+        return {
+            tab_stock: !(rec && rec.tab_stock === false),
+            stockScope: (rec && (rec.stockScope === 'ALL' || rec.stockScope === 'CUSTOM')) ? rec.stockScope : 'OWN',
+            stockAllowedUnits: (rec && Array.isArray(rec.stockAllowedUnits)) ? rec.stockAllowedUnits : []
+        };
+    }
+    loadLocalPerms90();
+
+    var MATRIX = {
+        data: null,
+        loaded: false,
+        loading: false,
+        selBrand: '',
+        selUnit: '',
+        selDept: 'ALL',
+        selItem: 'ALL',
+        selSize: 'ALL',
+        search: '',
+        collapsedDepts: new Set(),
+        collapsedItems: new Set()
+    };
+
+    async function loadMatrixFile90(forceReload) {
+        if (MATRIX.loading) return MATRIX.data;
+        if (MATRIX.loaded && MATRIX.data && !forceReload) return MATRIX.data;
+        MATRIX.loading = true;
+        try {
+            var res = await fetch('./live_stock_matrix.json?_cb=' + Date.now(), { cache: 'no-store' });
+            if (res && res.ok) {
+                var json = await res.json();
+                if (json && json.brands && Array.isArray(json.d)) {
+                    MATRIX.data = json;
+                    MATRIX.loaded = true;
+                    document.body.classList.add('kba90-pivot-ready');
+                }
+            }
+        } catch (e) {} finally {
+            MATRIX.loading = false;
+        }
+        return MATRIX.data;
+    }
+
+    var pivotView = document.createElement('div');
+    pivotView.id = 'kritoBaPivotStockViewV1690';
+
+    function ensurePivotContainerMounted90() {
+        var oldView = document.getElementById('kritoBaStockViewV1666');
+        if (!oldView || !oldView.parentElement) return null;
+        if (pivotView.parentElement !== oldView.parentElement) {
+            oldView.insertAdjacentElement('afterend', pivotView);
+        }
+        var isOpen = oldView.classList.contains('is-open');
+        pivotView.classList.toggle('is-open', isOpen);
+        return { oldView: oldView, isOpen: isOpen };
+    }
+
+    function renderPivotStockView90() {
+        var st = ensurePivotContainerMounted90();
+        if (!st || !st.isOpen) return;
+        if (!MATRIX.data) {
+            loadMatrixFile90(false).then(function(d) {
+                if (d) renderPivotStockView90();
+            });
+            return;
+        }
+
+        var M = MATRIX.data;
+        var ctx = resolveBaCtx90();
+        var perm = getOwnPerm90(ctx.brand, ctx.unit);
+        var ownC = comp90(ctx.unit);
+        var ownPC = comp90(ctx.party);
+
+        var allowSet = new Set([ownC]);
+        if (perm.stockScope === 'CUSTOM' && Array.isArray(perm.stockAllowedUnits)) {
+            perm.stockAllowedUnits.forEach(function(u) { var c = comp90(u); if (c) allowSet.add(c); });
+        }
+
+        function isUnitPermitted(uObj) {
+            if (!uObj) return false;
+            if (perm.stockScope === 'ALL') return true;
+            var uc = comp90(uObj.u);
+            var pc = comp90(uObj.p);
+            if (uc === ownC || (ownPC && pc === ownPC && uc === ownPC)) return true;
+            return allowSet.has(uc);
+        }
+
+        var allBrandKeys = Object.keys(M.brands || {}).sort();
+        var availBrands = allBrandKeys.filter(function(br) {
+            var uMap = (M.brands[br] && M.brands[br].units) ? M.brands[br].units : {};
+            return Object.keys(uMap).some(function(uk) { return isUnitPermitted(uMap[uk]); });
+        });
+        if (availBrands.length === 0) availBrands = allBrandKeys;
+
+        if (!MATRIX.selBrand || (MATRIX.selBrand !== 'ALL' && availBrands.indexOf(MATRIX.selBrand) === -1)) {
+            MATRIX.selBrand = availBrands.indexOf(ctx.brand) !== -1 ? ctx.brand : (availBrands[0] || 'ALL');
+        }
+
+        var activeBrandKeys = (MATRIX.selBrand === 'ALL') ? availBrands : [MATRIX.selBrand];
+
+        // Gather permitted units (STRICTLY CustomerNameActive) for selected Brand(s)
+        var unitEntriesMap = {};
+        for (var bi = 0; bi < activeBrandKeys.length; bi++) {
+            var bKey = activeBrandKeys[bi];
+            var uMap = (M.brands[bKey] && M.brands[bKey].units) ? M.brands[bKey].units : {};
+            Object.keys(uMap).forEach(function(uk) {
+                var uObj = uMap[uk];
+                if (!isUnitPermitted(uObj)) return;
+                if (!unitEntriesMap[uObj.u]) {
+                    unitEntriesMap[uObj.u] = { name: uObj.u, comp: comp90(uObj.u), qty: 0, upd: uObj.upd || '', mth: uObj.mth || '', sources: [] };
+                }
+                unitEntriesMap[uObj.u].qty += Number(uObj.q) || 0;
+                if (uObj.upd && !unitEntriesMap[uObj.u].upd) unitEntriesMap[uObj.u].upd = uObj.upd;
+                unitEntriesMap[uObj.u].sources.push(uObj);
+            });
+        }
+
+        var permUnitNames = Object.keys(unitEntriesMap).sort(function(a, b) {
+            var aOwn = (comp90(a) === ownC) ? 0 : 1;
+            var bOwn = (comp90(b) === ownC) ? 0 : 1;
+            return (aOwn - bOwn) || a.localeCompare(b);
+        });
+
+        var hasMultiUnits = (permUnitNames.length > 1);
+        var ownUnitName = permUnitNames.find(function(n) { return comp90(n) === ownC; }) || permUnitNames[0] || '';
+        if (!MATRIX.selUnit || (MATRIX.selUnit !== 'ALL' && !unitEntriesMap[MATRIX.selUnit])) {
+            MATRIX.selUnit = ownUnitName || (hasMultiUnits ? 'ALL' : '');
+        }
+
+        var selectedUnitNames = (MATRIX.selUnit === 'ALL' && hasMultiUnits) ? permUnitNames : (MATRIX.selUnit && unitEntriesMap[MATRIX.selUnit] ? [MATRIX.selUnit] : []);
+
+        var dDict = M.d || [], iDict = M.i || [], gDict = M.g || [], zDict = M.z || [];
+        var allDeptsSet = new Set();
+        var allItemsSet = new Set();
+        var allSizesSet = new Set();
+        var rawTriples = {};
+        var latestUpd = '';
+        var activeMth = '';
+
+        for (var ui = 0; ui < selectedUnitNames.length; ui++) {
+            var uInfo = unitEntriesMap[selectedUnitNames[ui]];
+            if (!uInfo) continue;
+            if (uInfo.upd && !latestUpd) latestUpd = uInfo.upd;
+            if (uInfo.mth && !activeMth) activeMth = uInfo.mth;
+
+            for (var si = 0; si < uInfo.sources.length; si++) {
+                var src = uInfo.sources[si];
+                var rArr = Array.isArray(src.r) ? src.r : [];
+                for (var ri = 0; ri < rArr.length; ri++) {
+                    var tup = rArr[ri];
+                    var dept = dDict[tup[0]] || '(BLANK)';
+                    var item = iDict[tup[1]] || '(BLANK)';
+                    var des  = gDict[tup[2]] || '(BLANK)';
+                    var szPairs = tup[3] || [];
+
+                    allDeptsSet.add(dept);
+                    if (MATRIX.selDept === 'ALL' || MATRIX.selDept === dept) allItemsSet.add(item);
+
+                    var k = dept + '\x01' + item + '\x01' + des;
+                    var rec = rawTriples[k];
+                    if (!rec) {
+                        rec = { dept: dept, item: item, design: des, sz: {}, total: 0 };
+                        rawTriples[k] = rec;
+                    }
+                    for (var zi = 0; zi < szPairs.length; zi++) {
+                        var szName = zDict[szPairs[zi][0]] || 'FREE';
+                        var qv = Number(szPairs[zi][1]) || 0;
+                        if (qv <= 0) continue;
+                        allSizesSet.add(szName);
+                        rec.sz[szName] = (rec.sz[szName] || 0) + qv;
+                        rec.total += qv;
+                    }
+                }
+            }
+        }
+
+        var allDepts = Array.from(allDeptsSet).sort();
+        if (MATRIX.selDept !== 'ALL' && allDepts.indexOf(MATRIX.selDept) === -1) MATRIX.selDept = 'ALL';
+        var allItems = Array.from(allItemsSet).sort();
+        if (MATRIX.selItem !== 'ALL' && allItems.indexOf(MATRIX.selItem) === -1) MATRIX.selItem = 'ALL';
+        var allSizesMaster = sortSizes90(Array.from(allSizesSet));
+        if (MATRIX.selSize !== 'ALL' && allSizesMaster.indexOf(MATRIX.selSize) === -1) MATRIX.selSize = 'ALL';
+
+        var qLow = String(MATRIX.search || '').trim().toLowerCase();
+        var filtered = Object.values(rawTriples).filter(function(r) {
+            if (MATRIX.selDept !== 'ALL' && r.dept !== MATRIX.selDept) return false;
+            if (MATRIX.selItem !== 'ALL' && r.item !== MATRIX.selItem) return false;
+            if (MATRIX.selSize !== 'ALL' && !(r.sz[MATRIX.selSize] > 0)) return false;
+            if (qLow) {
+                return r.dept.toLowerCase().indexOf(qLow) !== -1 ||
+                       r.item.toLowerCase().indexOf(qLow) !== -1 ||
+                       r.design.toLowerCase().indexOf(qLow) !== -1;
+            }
+            return true;
+        });
+
+        var visSizesSet = new Set();
+        filtered.forEach(function(r) {
+            Object.keys(r.sz).forEach(function(sn) {
+                if (MATRIX.selSize !== 'ALL' && sn !== MATRIX.selSize) return;
+                if (r.sz[sn] > 0) visSizesSet.add(sn);
+            });
+        });
+        var visSizes = sortSizes90(Array.from(visSizesSet));
+
+        var tree = {};
+        filtered.forEach(function(r) {
+            if (!tree[r.dept]) tree[r.dept] = { dept: r.dept, items: {}, sz: {}, total: 0 };
+            var dNode = tree[r.dept];
+            if (!dNode.items[r.item]) dNode.items[r.item] = { item: r.item, rows: [], sz: {}, total: 0 };
+            var iNode = dNode.items[r.item];
+
+            var rowTotal = 0;
+            for (var s = 0; s < visSizes.length; s++) {
+                var sn = visSizes[s];
+                var q = r.sz[sn] || 0;
+                if (q > 0) {
+                    rowTotal += q;
+                    iNode.sz[sn] = (iNode.sz[sn] || 0) + q;
+                    dNode.sz[sn] = (dNode.sz[sn] || 0) + q;
+                }
+            }
+            if (rowTotal > 0) {
+                iNode.rows.push({ dept: r.dept, item: r.item, design: r.design, sz: r.sz, total: rowTotal });
+                iNode.total += rowTotal;
+                dNode.total += rowTotal;
+            }
+        });
+
+        var sortedDepts = Object.keys(tree).sort();
+        var grandSizeTotals = {};
+        var grandTotalQty = 0;
+        var tbodyParts = [];
+
+        for (var di = 0; di < sortedDepts.length; di++) {
+            var dKey = sortedDepts[di];
+            var dNode = tree[dKey];
+            grandTotalQty += dNode.total;
+            for (var zs = 0; zs < visSizes.length; zs++) {
+                var szK = visSizes[zs];
+                grandSizeTotals[szK] = (grandSizeTotals[szK] || 0) + (dNode.sz[szK] || 0);
+            }
+
+            var isDeptCollapsed = MATRIX.collapsedDepts.has(dKey);
+            if (isDeptCollapsed) {
+                var dCells = visSizes.map(function(sn) {
+                    var v = dNode.sz[sn] || 0;
+                    return '<td class="num">' + (v > 0 ? fmtQ90(v) : '') + '</td>';
+                }).join('');
+                tbodyParts.push(
+                    '<tr class="kpiv90-sub kpiv90-dept-sep">' +
+                      '<td><button type="button" class="kpiv90-tog" data-piv90-dept="' + esc90(dKey) + '">+</button>' + esc90(dKey) + '</td>' +
+                      '<td style="color:#64748b;">(' + Object.keys(dNode.items).length + ' Items)</td>' +
+                      '<td style="color:#64748b;">Total</td>' +
+                      dCells +
+                      '<td class="gt">' + fmtQ90(dNode.total) + '</td>' +
+                    '</tr>'
+                );
+                continue;
+            }
+
+            var sortedItems = Object.keys(dNode.items).sort();
+            var isFirstRowOfDept = true;
+
+            for (var ii = 0; ii < sortedItems.length; ii++) {
+                var iKey = sortedItems[ii];
+                var iNode = dNode.items[iKey];
+                var itemCompKey = dKey + '\x01' + iKey;
+                var isItemCollapsed = MATRIX.collapsedItems.has(itemCompKey);
+
+                if (isItemCollapsed) {
+                    var iCells = visSizes.map(function(sn) {
+                        var v = iNode.sz[sn] || 0;
+                        return '<td class="num">' + (v > 0 ? fmtQ90(v) : '') + '</td>';
+                    }).join('');
+                    var deptCellHtml = isFirstRowOfDept
+                        ? ('<button type="button" class="kpiv90-tog" data-piv90-dept="' + esc90(dKey) + '">−</button>' + esc90(dKey))
+                        : esc90(dKey);
+                    tbodyParts.push(
+                        '<tr class="kpiv90-sub' + (isFirstRowOfDept ? ' kpiv90-dept-sep' : ' kpiv90-item-sep') + '">' +
+                          '<td>' + deptCellHtml + '</td>' +
+                          '<td><button type="button" class="kpiv90-tog" data-piv90-item="' + esc90(itemCompKey) + '">+</button>' + esc90(iKey) + '</td>' +
+                          '<td style="color:#64748b;">(' + iNode.rows.length + ' Designs)</td>' +
+                          iCells +
+                          '<td class="gt">' + fmtQ90(iNode.total) + '</td>' +
+                        '</tr>'
+                    );
+                    isFirstRowOfDept = false;
+                    continue;
+                }
+
+                iNode.rows.sort(function(a, b) { return a.design.localeCompare(b.design); });
+
+                for (var ri2 = 0; ri2 < iNode.rows.length; ri2++) {
+                    var rowObj = iNode.rows[ri2];
+                    var isFirstOfItem = (ri2 === 0);
+                    var sepCls = isFirstRowOfDept ? ' class="kpiv90-dept-sep"' : (isFirstOfItem ? ' class="kpiv90-item-sep"' : '');
+                    var deptCol = isFirstRowOfDept
+                        ? ('<button type="button" class="kpiv90-tog" data-piv90-dept="' + esc90(dKey) + '">−</button>' + esc90(dKey))
+                        : esc90(dKey);
+                    var itemCol = isFirstOfItem
+                        ? ('<button type="button" class="kpiv90-tog" data-piv90-item="' + esc90(itemCompKey) + '">−</button>' + esc90(iKey))
+                        : esc90(iKey);
+
+                    var szTds = visSizes.map(function(sn) {
+                        var v = rowObj.sz[sn] || 0;
+                        return '<td class="num">' + (v > 0 ? fmtQ90(v) : '') + '</td>';
+                    }).join('');
+
+                    tbodyParts.push(
+                        '<tr' + sepCls + '>' +
+                          '<td>' + deptCol + '</td>' +
+                          '<td>' + itemCol + '</td>' +
+                          '<td><b>' + esc90(rowObj.design) + '</b></td>' +
+                          szTds +
+                          '<td class="gt">' + fmtQ90(rowObj.total) + '</td>' +
+                        '</tr>'
+                    );
+                    isFirstRowOfDept = false;
+                }
+            }
+        }
+
+        var nameOptsHtml = (hasMultiUnits ? '<option value="ALL"' + (MATRIX.selUnit === 'ALL' ? ' selected' : '') + '>(All — ' + permUnitNames.length + ' Stores)</option>' : '') +
+            permUnitNames.map(function(u) {
+                return '<option value="' + esc90(u) + '"' + (MATRIX.selUnit === u ? ' selected' : '') + '>' + esc90(u) + '</option>';
+            }).join('');
+
+        var brandOptsHtml = (availBrands.length > 1 ? '<option value="ALL"' + (MATRIX.selBrand === 'ALL' ? ' selected' : '') + '>(All)</option>' : '') +
+            availBrands.map(function(b) {
+                return '<option value="' + esc90(b) + '"' + (MATRIX.selBrand === b ? ' selected' : '') + '>' + esc90(b) + '</option>';
+            }).join('');
+
+        var deptOptsHtml = '<option value="ALL"' + (MATRIX.selDept === 'ALL' ? ' selected' : '') + '>All</option>' +
+            allDepts.map(function(d) { return '<option value="' + esc90(d) + '"' + (MATRIX.selDept === d ? ' selected' : '') + '>' + esc90(d) + '</option>'; }).join('');
+
+        var itemOptsHtml = '<option value="ALL"' + (MATRIX.selItem === 'ALL' ? ' selected' : '') + '>All</option>' +
+            allItems.map(function(it) { return '<option value="' + esc90(it) + '"' + (MATRIX.selItem === it ? ' selected' : '') + '>' + esc90(it) + '</option>'; }).join('');
+
+        var sizeOptsHtml = '<option value="ALL"' + (MATRIX.selSize === 'ALL' ? ' selected' : '') + '>All</option>' +
+            allSizesMaster.map(function(sz) { return '<option value="' + esc90(sz) + '"' + (MATRIX.selSize === sz ? ' selected' : '') + '>' + esc90(sz) + '</option>'; }).join('');
+
+        var sizeThsHtml = visSizes.map(function(sn) { return '<th class="num">' + esc90(sn) + '</th>'; }).join('');
+        var footSizeTds = visSizes.map(function(sn) {
+            var v = grandSizeTotals[sn] || 0;
+            return '<td class="num">' + (v > 0 ? fmtQ90(v) : '') + '</td>';
+        }).join('');
+
+        var activeElId = document.activeElement ? document.activeElement.id : '';
+        var caretPos = (activeElId === 'kpiv90SearchInp') ? (document.activeElement.selectionStart || 0) : -1;
+
+        var updBadgeText = latestUpd || M.generatedAtHuman || activeMth || 'Latest';
+
+        pivotView.innerHTML =
+            '<div class="kpiv90-card">' +
+              '<div class="kpiv90-topgrid">' +
+                '<div class="kpiv90-fbox">' +
+                  '<span class="kpiv90-flbl">NAME</span>' +
+                  '<select id="kpiv90NameSel" class="kpiv90-fsel">' + (nameOptsHtml || '<option>' + esc90(ctx.unit || 'No Store') + '</option>') + '</select>' +
+                '</div>' +
+                '<div class="kpiv90-fbox">' +
+                  '<span class="kpiv90-flbl">BRAND</span>' +
+                  '<select id="kpiv90BrandSel" class="kpiv90-fsel">' + (brandOptsHtml || '<option>' + esc90(ctx.brand) + '</option>') + '</select>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;">' +
+                  '<span class="kpiv90-upd">🕒 Last Stock Update: ' + esc90(updBadgeText) + (activeMth ? (' (' + esc90(activeMth) + ')') : '') + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="kpiv90-toolbar">' +
+                '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                  '<input type="text" id="kpiv90SearchInp" value="' + esc90(MATRIX.search) + '" placeholder="🔍 Search Design / Item / Dept..." style="padding:5px 10px;border:1.5px solid #94a3b8;border-radius:6px;font-size:12px;width:230px;font-weight:700;">' +
+                  '<button type="button" id="kpiv90ExpAllBtn" class="kpiv90-btn">+ Expand All</button>' +
+                  '<button type="button" id="kpiv90ColAllBtn" class="kpiv90-btn">− Collapse All</button>' +
+                  ((MATRIX.selDept !== 'ALL' || MATRIX.selItem !== 'ALL' || MATRIX.selSize !== 'ALL' || MATRIX.search) ? '<button type="button" id="kpiv90ResetBtn" class="kpiv90-btn" style="background:#fee2e2;border-color:#fca5a5;color:#b91c1c;">✖ Clear Filter</button>' : '') +
+                '</div>' +
+                '<div style="font-size:12px;font-weight:900;color:#0f766e;">Total Closing Stock: ' + fmtQ90(grandTotalQty) + ' Pcs (' + filtered.length + ' Designs)</div>' +
+              '</div>' +
+              '<div class="kpiv90-wrap">' +
+                '<table class="kpiv90-tbl">' +
+                  '<thead>' +
+                    '<tr class="kpiv90-r1">' +
+                      '<th colspan="3">Sum of CLOSING_STOCK_QUANTITY</th>' +
+                      '<th colspan="' + Math.max(1, visSizes.length + 1) + '">SIZE <select id="kpiv90SizeSel" class="kpiv90-th-sel">' + sizeOptsHtml + '</select></th>' +
+                    '</tr>' +
+                    '<tr class="kpiv90-r2">' +
+                      '<th>DEPARTMENT <select id="kpiv90DeptSel" class="kpiv90-th-sel">' + deptOptsHtml + '</select></th>' +
+                      '<th>ITEM NAME <select id="kpiv90ItemSel" class="kpiv90-th-sel">' + itemOptsHtml + '</select></th>' +
+                      '<th>DESIGN</th>' +
+                      sizeThsHtml +
+                      '<th class="num">Grand Total</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody>' +
+                    (tbodyParts.length > 0 ? tbodyParts.join('') : '<tr><td colspan="' + (visSizes.length + 4) + '" style="text-align:center;padding:24px;color:#64748b;font-weight:700;">Is filter ke liye koi Closing Stock nahi mila.</td></tr>') +
+                  '</tbody>' +
+                  '<tfoot>' +
+                    '<tr>' +
+                      '<td colspan="3">Grand Total</td>' +
+                      footSizeTds +
+                      '<td class="num">' + fmtQ90(grandTotalQty) + '</td>' +
+                    '</tr>' +
+                  '</tfoot>' +
+                '</table>' +
+              '</div>' +
+            '</div>';
+
+        if (caretPos >= 0) {
+            var sInp = document.getElementById('kpiv90SearchInp');
+            if (sInp) { sInp.focus(); try { sInp.setSelectionRange(caretPos, caretPos); } catch (e) {} }
+        }
+    }
+
+    window.addEventListener('change', function(ev) {
+        var el = ev.target;
+        if (!el) return;
+        if (el.id === 'kpiv90NameSel') {
+            MATRIX.selUnit = el.value; MATRIX.selDept = 'ALL'; MATRIX.selItem = 'ALL'; MATRIX.selSize = 'ALL';
+            renderPivotStockView90();
+        } else if (el.id === 'kpiv90BrandSel') {
+            MATRIX.selBrand = el.value; MATRIX.selUnit = ''; MATRIX.selDept = 'ALL'; MATRIX.selItem = 'ALL'; MATRIX.selSize = 'ALL';
+            renderPivotStockView90();
+        } else if (el.id === 'kpiv90DeptSel') {
+            MATRIX.selDept = el.value; MATRIX.selItem = 'ALL';
+            renderPivotStockView90();
+        } else if (el.id === 'kpiv90ItemSel') {
+            MATRIX.selItem = el.value;
+            renderPivotStockView90();
+        } else if (el.id === 'kpiv90SizeSel') {
+            MATRIX.selSize = el.value;
+            renderPivotStockView90();
+        }
+    }, true);
+
+    window.addEventListener('input', function(ev) {
+        if (ev.target && ev.target.id === 'kpiv90SearchInp') {
+            MATRIX.search = ev.target.value || '';
+            renderPivotStockView90();
+        }
+    }, true);
+
+    window.addEventListener('click', function(ev) {
+        var t = ev.target;
+        if (!t || !t.closest) return;
+
+        var dBtn = t.closest('[data-piv90-dept]');
+        if (dBtn) {
+            var dk = dBtn.getAttribute('data-piv90-dept');
+            if (MATRIX.collapsedDepts.has(dk)) MATRIX.collapsedDepts.delete(dk);
+            else MATRIX.collapsedDepts.add(dk);
+            renderPivotStockView90();
+            return;
+        }
+        var iBtn = t.closest('[data-piv90-item]');
+        if (iBtn) {
+            var ik = iBtn.getAttribute('data-piv90-item');
+            if (MATRIX.collapsedItems.has(ik)) MATRIX.collapsedItems.delete(ik);
+            else MATRIX.collapsedItems.add(ik);
+            renderPivotStockView90();
+            return;
+        }
+        if (t.id === 'kpiv90ExpAllBtn') {
+            MATRIX.collapsedDepts.clear(); MATRIX.collapsedItems.clear();
+            renderPivotStockView90();
+            return;
+        }
+        if (t.id === 'kpiv90ColAllBtn') {
+            var btns = pivotView.querySelectorAll('[data-piv90-dept]');
+            for (var i = 0; i < btns.length; i++) MATRIX.collapsedDepts.add(btns[i].getAttribute('data-piv90-dept'));
+            renderPivotStockView90();
+            return;
+        }
+        if (t.id === 'kpiv90ResetBtn') {
+            MATRIX.selDept = 'ALL'; MATRIX.selItem = 'ALL'; MATRIX.selSize = 'ALL'; MATRIX.search = '';
+            renderPivotStockView90();
+            return;
+        }
+        if (t.closest('#kritoBaTabStockBtnV1666')) {
+            setTimeout(function() {
+                loadMatrixFile90(false).then(function() { renderPivotStockView90(); });
+            }, 60);
+        }
+    }, true);
+
+    function attachStockObserver90() {
+        var oldView = document.getElementById('kritoBaStockViewV1666');
+        if (!oldView) {
+            setTimeout(attachStockObserver90, 350);
+            return;
+        }
+        ensurePivotContainerMounted90();
+        if (!oldView._v1690Obs) {
+            oldView._v1690Obs = true;
+            var obs = new MutationObserver(function() {
+                var st = ensurePivotContainerMounted90();
+                if (st && st.isOpen) renderPivotStockView90();
+            });
+            obs.observe(oldView, { attributes: true, attributeFilter: ['class'] });
+        }
+    }
+
+    attachStockObserver90();
+    loadMatrixFile90(false);
+    fetchCloudPerms90().then(function() { renderPivotStockView90(); });
+
+})();
+</script>
 </body>
 </html>
