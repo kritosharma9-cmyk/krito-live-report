@@ -40138,5 +40138,153 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK HANG FIX ONLY: STOP v16.97A OBSERVER LOOP (v16.98)
+     - Paste right at the very bottom of live.html before </body> (no delete needed)
+     - 0% change to index.html, BA Portal, Category Sale Popup, or any other section
+     - Disarms v16.97A's watchTfootLock97 infinite MutationObserver loop & syncs
+       Top Σ TOTAL row cleanly with zero DOM churn
+     ============================================================================ -->
+<script>
+(function fixV1697PageHangAndSafeTopTotalsV1698() {
+
+  if (window._kritoV1698HangFixInstalled) return;
+  window._kritoV1698HangFixInstalled = true;
+
+  // 1. Disarm v16.97A's watchTfootLock97 infinite MutationObserver before it can attach
+  try {
+    if (typeof HTMLTableElement !== 'undefined' && HTMLTableElement.prototype) {
+      HTMLTableElement.prototype._k97FootWatched = true;
+    }
+  } catch (e) {}
+
+  var sp98 = new URLSearchParams(window.location.search || '');
+  if (sp98.get('ba') === '1' || sp98.has('ba_unit') || sp98.has('unit_name')) return;
+
+  function fmtQ98(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI98(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function growthBadge98(cy, ly) {
+    var c = Number(cy) || 0, l = Number(ly) || 0;
+    if (l <= 0 && c > 0) return '<span class="gr-new">★ NEW</span>';
+    if (l <= 0 && c <= 0) return '<span class="gr-flat">0.0%</span>';
+    var p = ((c - l) / Math.abs(l)) * 100;
+    return '<span class="' + (p >= 0 ? 'gr-pos' : 'gr-neg') + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
+  }
+
+  function renderTotCell98(spec, vals) {
+    var k = spec.key;
+    var zQ = '<span style="color:#94a3b8;font-weight:600;">0</span>';
+    var zV = '<span style="color:#94a3b8;font-weight:600;">₹0</span>';
+    function fv(n, b) { return !n ? zV : (b ? ('<b style="color:#0284c7;">' + fmtI98(n) + '</b>') : fmtI98(n)); }
+    function fq(n, b) { return !n ? zQ : (b ? ('<b>' + fmtQ98(n) + '</b>') : fmtQ98(n)); }
+
+    if (k === 'V_CUR')        return fv(vals.vCur, true);
+    if (k === 'V_LY_TILL')    return fv(vals.vLyTill, false);
+    if (k === 'V_LY_TILL_GR') return growthBadge98(vals.vCur, vals.vLyTill);
+    if (k === 'V_LY_FULL')    return fv(vals.vLyFull, false);
+    if (k === 'V_LY_FULL_GR') return growthBadge98(vals.vCur, vals.vLyFull);
+    if (k === 'V_CY_YTD')     return fv(vals.vCyYtd, false);
+    if (k === 'V_LY_YTD')     return fv(vals.vLyYtd, false);
+    if (k === 'V_YTD_GR')     return growthBadge98(vals.vCyYtd, vals.vLyYtd);
+    if (k === 'V_LY_REM')     return fv(vals.vLyRem, false);
+    if (k.indexOf('V_FY_') === 0) return fv((vals.fyMap && vals.fyMap[spec.fy] ? vals.fyMap[spec.fy].net : 0) || 0, false);
+
+    if (k === 'Q_CUR')        return fq(vals.qCur, true);
+    if (k === 'Q_LY_TILL')    return fq(vals.qLyTill, false);
+    if (k === 'Q_LY_TILL_GR') return growthBadge98(vals.qCur, vals.qLyTill);
+    if (k === 'Q_LY_FULL')    return fq(vals.qLyFull, false);
+    if (k === 'Q_LY_FULL_GR') return growthBadge98(vals.qCur, vals.qLyFull);
+    if (k === 'Q_CY_YTD')     return fq(vals.qCyYtd, false);
+    if (k === 'Q_LY_YTD')     return fq(vals.qLyYtd, false);
+    if (k === 'Q_YTD_GR')     return growthBadge98(vals.qCyYtd, vals.qLyYtd);
+    if (k === 'Q_LY_REM')     return fq(vals.qLyRem, false);
+    if (k.indexOf('Q_FY_') === 0) return fq((vals.fyMap && vals.fyMap[spec.fy] ? vals.fyMap[spec.fy].qty : 0) || 0, false);
+
+    if (k === 'MRP') return fv(vals.mrp, false);
+    if (k === 'DIS_PCT') {
+      var dp = vals.mrp > 0 ? ((vals.disc / vals.mrp) * 100).toFixed(2) : '0.00';
+      return '<span style="color:#dc2626;font-weight:700;">' + dp + '%</span>';
+    }
+    return '-';
+  }
+
+  // 2. Zero-loop safe Top TOTAL sync (no MutationObserver — updates only when changed)
+  function syncTableTopTotalSafe98(table) {
+    if (!table || !table._k97GrandState) return;
+    var st = table._k97GrandState;
+    var tfoot = table.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    var theadRow = table.querySelector('thead tr');
+    if (!tfoot || !theadRow || tfoot.children.length === 0) return;
+
+    var totTr = tfoot.children[0];
+    var ths = Array.from(theadRow.children);
+    var metricStartIdx = -1;
+    for (var i = 0; i < ths.length; i++) {
+      if (ths[i].classList.contains('k97-metric-th') || ths[i].classList.contains('k96-metric-th')) {
+        metricStartIdx = i;
+        break;
+      }
+    }
+    if (metricStartIdx < 0) return;
+
+    while (totTr.children.length > ths.length) totTr.lastElementChild.remove();
+    while (totTr.children.length < ths.length) {
+      var pad = document.createElement('td'); pad.textContent = '-'; totTr.appendChild(pad);
+    }
+
+    for (var m = 0; m < st.specs.length; m++) {
+      var colI = metricStartIdx + m;
+      var td = totTr.children[colI];
+      if (!td) continue;
+      var html = renderTotCell98(st.specs[m], st.grandAcc);
+      if (td.getAttribute('data-k98-val') !== html) {
+        td.innerHTML = html;
+        td.setAttribute('data-k98-val', html);
+        td.style.textAlign = 'right';
+      }
+      if (ths[colI]) td.classList.toggle('krito-col-hidden-v1626', ths[colI].classList.contains('krito-col-hidden-v1626'));
+    }
+  }
+
+  var timer98 = null;
+  function scheduleSafeTotalsSync98(delayMs) {
+    if (timer98) clearTimeout(timer98);
+    timer98 = setTimeout(function() {
+      timer98 = null;
+      var storeTb = document.getElementById('liveStoreTbody');
+      if (storeTb) syncTableTopTotalSafe98(storeTb.closest('table'));
+      ['subStoreModalRoot', 'kritoUnitFsModalRootV1634'].forEach(function(id) {
+        var r = document.getElementById(id);
+        var t = r ? r.querySelector('.fs-modal-card table') : null;
+        if (t) syncTableTopTotalSafe98(t);
+      });
+    }, delayMs || 260);
+  }
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyAllMultiTypeTablesV1631', 'applyGlobalFilterEverywhereV1637'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v1698) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        scheduleSafeTotalsSync98(850);
+        return res;
+      };
+      window[fn]._v1698 = true;
+    }
+  });
+
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (t && t.closest && (t.closest('#kritoMultiTypeBtnBarV1631') || t.closest('.party-plus-btn') || t.closest('.krito-sub-unit-btn-v1633') || t.closest('.krito-ufm-typebar-v1634') || t.closest('#kritoHideColWrapV1626'))) {
+      scheduleSafeTotalsSync98(650);
+    }
+  }, true);
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    scheduleSafeTotalsSync98(850);
+  }
+
+})();
+</script>
 </body>
 </html>
