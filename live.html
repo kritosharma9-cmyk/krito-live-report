@@ -41343,5 +41343,536 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: 4 TARGETED FIXES (v16.102 — live.html ONLY)
+     - Paste right at the very bottom of live.html before </body> (no delete needed)
+     - 0% change to index.html, BA Portal (?ba=1), or any other layout/feature
+     - 1. Graph 1 & 2 (Category Sale): shows 100% of CY & LY bar labels (never skips)
+     - 2. Hero 4 KPI Cards: populates blank "-" on Curr Mth LY (Full) & Curr Yr LY (Full)
+     - 3. Keeps "📊 Graph Header Filter" bar strictly inside Visual Graph View only
+     - 4. Anti-Blank Chart Guard: auto-heals any visible chart that goes blank/0x0
+     ============================================================================ -->
+<script>
+(function fixCatLabelsHeroLyFullGraphBarAndBlankChartsV16102() {
+
+  if (window._kritoV16102FourFixesInstalled) return;
+  window._kritoV16102FourFixesInstalled = true;
+
+  var sp102 = new URLSearchParams(window.location.search || '');
+  if (sp102.get('ba') === '1' || sp102.has('ba_unit') || sp102.has('unit_name')) return;
+
+  var MON_NUM102 = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+
+  if (!document.getElementById('kritoV16102Css')) {
+    var stCss = document.createElement('style');
+    stCss.id = 'kritoV16102Css';
+    stCss.textContent = '#kritoVgHdrBarV1650.k102-hide-vgbar{display:none !important;}';
+    document.head.appendChild(stCss);
+  }
+
+  function normUp(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function fmtQ(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtShortI(v) {
+    var n = Number(v) || 0, a = Math.abs(n), sg = n < 0 ? '-' : '';
+    if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(2) + 'Cr';
+    if (a >= 100000) return sg + '₹' + (a / 100000).toFixed(2) + 'L';
+    if (a >= 1000) return sg + '₹' + (a / 1000).toFixed(1) + 'k';
+    return sg + '₹' + Math.round(a);
+  }
+  function parseMon(pk) {
+    var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
+    return (m && MON_NUM102[m[1]]) ? { mon3: m[1], monNum: MON_NUM102[m[1]], year: parseInt(m[2], 10) } : null;
+  }
+  function shiftMon(pk, dy) { var p = parseMon(pk); return p ? (p.mon3 + '-' + (p.year + dy)) : ''; }
+  function monToFy(pk) {
+    var p = parseMon(pk); if (!p) return '';
+    var sy = p.monNum <= 3 ? (p.year - 1) : p.year, ey = (sy + 1) % 100;
+    return sy + '-' + (ey < 10 ? ('0' + ey) : String(ey));
+  }
+  function shiftFy(fy, dy) {
+    var m = String(fy || '').match(/^(\d{4})-(\d{2})$/); if (!m) return '';
+    var sy = parseInt(m[1], 10) + dy, ey = (sy + 1) % 100;
+    return sy + '-' + (ey < 10 ? ('0' + ey) : String(ey));
+  }
+  function fyMonths(fy) {
+    var m = String(fy || '').match(/^(\d{4})-(\d{2})$/); if (!m) return [];
+    var sy = parseInt(m[1], 10);
+    return ['APR-' + sy, 'MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy, 'AUG-' + sy, 'SEP-' + sy, 'OCT-' + sy, 'NOV-' + sy, 'DEC-' + sy, 'JAN-' + (sy + 1), 'FEB-' + (sy + 1), 'MAR-' + (sy + 1)];
+  }
+  function getCaseEntry102(obj, key) {
+    if (!obj || !key) return null;
+    if (obj[key] !== undefined) return obj[key];
+    var ku = normUp(key), ks = Object.keys(obj);
+    for (var i = 0; i < ks.length; i++) { if (normUp(ks[i]) === ku) return obj[ks[i]]; }
+    return null;
+  }
+  function getBrandBucket102() {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return null;
+    var tk = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? ACTIVE_DATA_TYPE : 'TERTIARY';
+    var br = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+    if (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[tk] && LIVE_PAYLOAD.datasets[tk][br]) return LIVE_PAYLOAD.datasets[tk][br];
+    if (tk === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br]) return LIVE_PAYLOAD.brands[br];
+    return null;
+  }
+
+  // =========================================================================
+  // FIX 1: SHOW 100% OF CY + LY LABELS ON GRAPH 1 & GRAPH 2 (NEVER SKIP ANY!)
+  // =========================================================================
+  function drawAllCatBarLabelsNoSkip102(chart, isVal) {
+    try {
+      var ctx = chart.ctx;
+      if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
+
+      ctx.save();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.font = isVal
+        ? '700 9.5px "Segoe UI", Roboto, -apple-system, Arial, sans-serif'
+        : '700 10.5px "Segoe UI", Roboto, -apple-system, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+
+      var placed = [];
+      for (var dIdx = 0; dIdx < chart.data.datasets.length; dIdx++) {
+        var meta = chart.getDatasetMeta(dIdx);
+        if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
+        var vals = chart.data.datasets[dIdx].data || [];
+        var xNudge = (chart.data.datasets.length >= 2) ? (dIdx === 0 ? -2 : 2) : 0;
+
+        for (var i = 0; i < meta.data.length; i++) {
+          var rawV = Number(vals[i]);
+          if (!isFinite(rawV) || rawV <= 0) continue;
+          var el = meta.data[i];
+          if (!el) continue;
+
+          var bx = Math.round((el.x !== undefined ? el.x : 0) + xNudge);
+          var by = Math.round(el.y !== undefined ? el.y : 0);
+          var lbl = isVal ? fmtShortI(rawV) : fmtQ(rawV);
+          var tw = ctx.measureText(lbl).width + 3;
+          var drawY = Math.max(12, by - 4);
+          var x1 = bx - tw / 2, x2 = bx + tw / 2;
+
+          var tries = 0;
+          while (tries < 3) {
+            var hit = false;
+            for (var p = 0; p < placed.length; p++) {
+              var b = placed[p];
+              if (x1 < b.x2 && x2 > b.x1 && Math.abs(drawY - b.y) < 11) { hit = true; break; }
+            }
+            if (!hit) break;
+            drawY = Math.max(10, drawY - 12);
+            tries++;
+          }
+
+          placed.push({ x1: x1, x2: x2, y: drawY });
+          ctx.fillStyle = (dIdx === 1 && isVal) ? '#047857' : '#0f172a';
+          ctx.fillText(lbl, bx, drawY);
+        }
+      }
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  function patchCatBarLabelsAndPadding102() {
+    if (typeof window.Chart === 'undefined') return false;
+    var p = null;
+    try { if (window.Chart.registry && window.Chart.registry.plugins) p = window.Chart.registry.plugins.get('kritoDataLabelsV1652'); } catch (e) {}
+    if (!p && window.Chart.plugins && typeof window.Chart.plugins.getAll === 'function') {
+      var all = window.Chart.plugins.getAll();
+      for (var i = 0; i < all.length; i++) { if (all[i] && all[i].id === 'kritoDataLabelsV1652') { p = all[i]; break; } }
+    }
+    if (!p || typeof p.afterDatasetsDraw !== 'function') return false;
+
+    if (!p.beforeLayout || !p.beforeLayout._v16102) {
+      var prevLayout102 = p.beforeLayout;
+      p.beforeLayout = function(chart) {
+        if (typeof prevLayout102 === 'function') prevLayout102.apply(this, arguments);
+        try {
+          var cid = (chart && chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
+          if (cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar') {
+            if (!chart.options.layout) chart.options.layout = {};
+            if (!chart.options.layout.padding || typeof chart.options.layout.padding !== 'object') {
+              chart.options.layout.padding = { top: 34, right: 10, bottom: 0, left: 0 };
+            } else if ((chart.options.layout.padding.top || 0) < 34) {
+              chart.options.layout.padding.top = 34;
+            }
+          }
+        } catch (e) {}
+      };
+      p.beforeLayout._v16102 = true;
+    }
+
+    if (!p.afterDatasetsDraw._v16102) {
+      var prevDraw102 = p.afterDatasetsDraw;
+      p.afterDatasetsDraw = function(chart) {
+        var cid = (chart && chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
+        if (cid === 'k97ChartValBar') {
+          drawAllCatBarLabelsNoSkip102(chart, true);
+          return;
+        }
+        if (cid === 'k97ChartQtyBar') {
+          drawAllCatBarLabelsNoSkip102(chart, false);
+          return;
+        }
+        return prevDraw102.apply(this, arguments);
+      };
+      p.afterDatasetsDraw._v16102 = true;
+    }
+    return true;
+  }
+
+  // =========================================================================
+  // FIX 2: HERO 4 KPI CARDS — POPULATE "Curr Mth LY (Full ...)" & "Curr Yr LY (Full ...)"
+  // =========================================================================
+  function getActiveFilters102() {
+    var clusterUp = '', partyLow = '';
+    try {
+      var gf = window._kritoGlobalFilterV1637;
+      if (gf) {
+        if (gf.cluster) clusterUp = String(gf.cluster).trim().toUpperCase();
+        if (gf.party) partyLow = String(gf.party).trim().toLowerCase();
+      }
+    } catch (e) {}
+    return { clusterUp: clusterUp, partyLow: partyLow };
+  }
+
+  function getAllowedSetForHeroHdr102(headerName) {
+    if (!headerName || headerName === 'ALL_WITH_PROMO') return null;
+    if (typeof window.getStrictAllowedHeaderSetV1641 === 'function') {
+      var s = window.getStrictAllowedHeaderSetV1641(headerName);
+      if (s instanceof Set && s.size > 0) return s;
+    }
+    try {
+      if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.allowedHeaderValues) {
+        var arr = getCaseEntry102(ACTIVE_LINK.allowedHeaderValues, headerName);
+        if (Array.isArray(arr) && arr.length > 0) {
+          var out = new Set();
+          arr.forEach(function(v) { out.add(normUp(v)); });
+          return out;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function isValAllowed102(valStr, allowSet) {
+    var u = normUp(valStr);
+    if (allowSet instanceof Set) return allowSet.has(u);
+    return u.indexOf('PROMO') === -1;
+  }
+
+  function sumPeriodHero102(pObj, headerName, flt) {
+    var out = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    if (!pObj) return out;
+    var hasFilter = !!(flt && (flt.clusterUp || flt.partyLow));
+
+    function sumFull() {
+      var f = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+      if (!hasFilter && pObj.grandTotal) {
+        f.qty = Number(pObj.grandTotal.qty) || 0; f.net = Number(pObj.grandTotal.net) || 0;
+        f.mrp = Number(pObj.grandTotal.mrp) || 0; f.disc = Number(pObj.grandTotal.disc) || 0;
+        f.hasData = (f.qty > 0 || f.net > 0 || f.mrp > 0);
+        return f;
+      }
+      if (Array.isArray(pObj.stores)) {
+        for (var i = 0; i < pObj.stores.length; i++) {
+          var s = pObj.stores[i];
+          if (!s) continue;
+          if (flt.clusterUp && normUp(s.manager) !== flt.clusterUp) continue;
+          if (flt.partyLow && String(s.party || '').toLowerCase().indexOf(flt.partyLow) === -1) continue;
+          f.qty += Number(s.qty) || 0; f.net += Number(s.net) || 0;
+          f.mrp += Number(s.mrp) || 0; f.disc += Number(s.disc) || 0;
+          f.hasData = true;
+        }
+      }
+      return f;
+    }
+
+    if (!headerName || headerName === 'ALL_WITH_PROMO') return sumFull();
+    var aObj = pObj.attributes ? getCaseEntry102(pObj.attributes, headerName) : null;
+    if (!aObj) return sumFull();
+
+    var allowSet = getAllowedSetForHeroHdr102(headerName);
+    if (!hasFilter && aObj.totalsMetrics) {
+      var ks = Object.keys(aObj.totalsMetrics);
+      for (var i = 0; i < ks.length; i++) {
+        var v = ks[i];
+        if (!isValAllowed102(v, allowSet)) continue;
+        var m = aObj.totalsMetrics[v];
+        if (!Array.isArray(m)) continue;
+        out.qty += Number(m[0]) || 0; out.net += Number(m[1]) || 0;
+        out.mrp += Number(m[2]) || 0; out.disc += Number(m[3]) || 0;
+        if (out.qty > 0 || out.net > 0) out.hasData = true;
+      }
+      if (out.hasData) return out;
+    }
+
+    if (Array.isArray(pObj.stores) && aObj.byStore) {
+      for (var si = 0; si < pObj.stores.length; si++) {
+        var st = pObj.stores[si];
+        if (!st) continue;
+        if (flt.clusterUp && normUp(st.manager) !== flt.clusterUp) continue;
+        if (flt.partyLow && String(st.party || '').toLowerCase().indexOf(flt.partyLow) === -1) continue;
+        var sMap = getCaseEntry102(aObj.byStore, st.party);
+        if (!sMap) continue;
+        var pq = 0, vks = Object.keys(sMap);
+        for (var j = 0; j < vks.length; j++) {
+          if (isValAllowed102(vks[j], allowSet)) pq += Number(sMap[vks[j]]) || 0;
+        }
+        var totQ = Number(st.qty) || 0;
+        if (pq > 0 && totQ > 0) {
+          var ratio = Math.min(1, pq / totQ);
+          out.qty += pq; out.net += (Number(st.net) || 0) * ratio;
+          out.mrp += (Number(st.mrp) || 0) * ratio; out.disc += (Number(st.disc) || 0) * ratio;
+          out.hasData = true;
+        }
+      }
+      if (out.hasData) {
+        out.qty = Math.round(out.qty); out.net = Math.round(out.net);
+        out.mrp = Math.round(out.mrp); out.disc = Math.round(out.disc);
+        return out;
+      }
+    }
+    return sumFull();
+  }
+
+  function sumFyAllMonthsHero102(ds, fyKey, headerName, flt) {
+    var acc = { qty: 0, net: 0, mrp: 0, disc: 0, hasData: false };
+    if (!ds || !fyKey) return acc;
+    var ms = fyMonths(fyKey);
+    for (var i = 0; i < ms.length; i++) {
+      if (!ds[ms[i]]) continue;
+      var part = sumPeriodHero102(ds[ms[i]], headerName, flt);
+      if (part.hasData) {
+        acc.qty += part.qty; acc.net += part.net; acc.mrp += part.mrp; acc.disc += part.disc;
+        acc.hasData = true;
+      }
+    }
+    if (!acc.hasData && ds['FULL_FY::' + fyKey]) {
+      return sumPeriodHero102(ds['FULL_FY::' + fyKey], headerName, flt);
+    }
+    return acc;
+  }
+
+  function pctBadgeHero102(curV, lyV) {
+    if (!lyV) {
+      return curV > 0
+        ? '<span class="krito-ly4-pct-v1648 is-new">★ NEW</span>'
+        : '<span class="krito-ly4-pct-v1648 is-na">-</span>';
+    }
+    var p = ((curV - lyV) / Math.abs(lyV)) * 100;
+    return '<span class="krito-ly4-pct-v1648 ' + (p >= 0 ? 'is-up' : 'is-dn') + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
+  }
+
+  function fixHeroBlankFullLyRows102() {
+    var wraps = document.querySelectorAll('.krito-ly4-wrap-v1648');
+    if (wraps.length === 0) return;
+
+    var ds = getBrandBucket102();
+    var activeM = (typeof ACTIVE_MONTH !== 'undefined') ? String(ACTIVE_MONTH || '') : '';
+    if (!ds || !activeM) return;
+
+    var refMonth = parseMon(activeM) ? activeM : '';
+    var refFy = refMonth ? monToFy(refMonth) : (activeM.indexOf('FULL_FY::') === 0 ? activeM.slice(9) : '');
+    if (!refMonth && refFy) {
+      var fms = fyMonths(refFy);
+      for (var i = fms.length - 1; i >= 0; i--) { if (ds[fms[i]]) { refMonth = fms[i]; break; } }
+    }
+    if (!refMonth || !refFy) return;
+
+    var lyMonth = shiftMon(refMonth, -1);
+    var lyFy = shiftFy(refFy, -1);
+    var hdrSel = document.getElementById('kritoHeroHdrSelV1649');
+    var headerName = (hdrSel && hdrSel.value) ? hdrSel.value : 'Master_GROUP NAME5';
+    var flt = getActiveFilters102();
+
+    var curMthFull = sumPeriodHero102(ds[refMonth], headerName, flt);
+    var lyMthFull  = sumPeriodHero102(ds[lyMonth], headerName, flt);
+    var curYrFull  = sumFyAllMonthsHero102(ds, refFy, headerName, flt);
+    var lyYrFull   = sumFyAllMonthsHero102(ds, lyFy, headerName, flt);
+
+    for (var w = 0; w < wraps.length; w++) {
+      var card = wraps[w].parentElement;
+      if (!card) continue;
+      var kt = (card.textContent || '').toUpperCase();
+      var mKey = card.getAttribute('data-khm55-metric') || '';
+      if (!mKey) {
+        if (kt.indexOf('DISCOUNT') !== -1) mKey = 'disc';
+        else if (kt.indexOf('TOTAL MRP') !== -1) mKey = 'mrp';
+        else if (kt.indexOf('VALUE') !== -1) mKey = 'net';
+        else if (kt.indexOf('QTY') !== -1) mKey = 'qty';
+      }
+      if (!mKey) continue;
+      var fmt = (mKey === 'qty') ? fmtQ : fmtI;
+
+      var rows = wraps[w].querySelectorAll('.krito-ly4-row-v1648');
+      for (var r = 0; r < rows.length; r++) {
+        var lblEl = rows[r].querySelector('.krito-ly4-lbl-v1648');
+        var rightEl = rows[r].querySelector('.krito-ly4-right-v1648');
+        if (!lblEl || !rightEl) continue;
+        var lTxt = (lblEl.textContent || '').toUpperCase();
+
+        if (lTxt.indexOf('CURR MTH LY') !== -1 && lTxt.indexOf('FULL') !== -1 && lyMthFull.hasData) {
+          var wantM = '<span class="krito-ly4-val-v1648">' + fmt(lyMthFull[mKey]) + '</span>' + pctBadgeHero102(curMthFull[mKey], lyMthFull[mKey]);
+          if (rightEl.innerHTML !== wantM) rightEl.innerHTML = wantM;
+        } else if (lTxt.indexOf('CURR YR LY') !== -1 && lTxt.indexOf('FULL') !== -1 && lyYrFull.hasData) {
+          var wantY = '<span class="krito-ly4-val-v1648">' + fmt(lyYrFull[mKey]) + '</span>' + pctBadgeHero102(curYrFull[mKey], lyYrFull[mKey]);
+          if (rightEl.innerHTML !== wantY) rightEl.innerHTML = wantY;
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // FIX 3: KEEP "📊 Graph Header Filter" STRICTLY INSIDE VISUAL GRAPH VIEW ONLY
+  // =========================================================================
+  function fixMisplacedGraphHeaderBar102() {
+    var bar = document.getElementById('kritoVgHdrBarV1650');
+    if (!bar) return;
+
+    var isGraphMode = (typeof VIEW_MODE !== 'undefined' && VIEW_MODE === 'GRAPHS');
+    var mainChart = document.getElementById('chartMonthComparison') || document.querySelector('#appRoot .charts-grid canvas');
+
+    if (!isGraphMode || !mainChart) {
+      bar.classList.add('k102-hide-vgbar');
+      return;
+    }
+
+    var chartsGrid = mainChart.closest('.charts-grid') || mainChart.closest('.chart-card');
+    if (chartsGrid && chartsGrid.parentElement) {
+      if (bar.nextElementSibling !== chartsGrid) {
+        chartsGrid.parentElement.insertBefore(bar, chartsGrid);
+      }
+      bar.classList.remove('k102-hide-vgbar');
+    } else {
+      bar.classList.add('k102-hide-vgbar');
+    }
+  }
+
+  // =========================================================================
+  // FIX 4: ANTI-BLANK CHART GUARD (PREVENTS CHARTS GOING BLANK ON TAB/MODAL SWITCH)
+  // =========================================================================
+  function installAntiBlankChartProtectors102() {
+    if (typeof window.Chart === 'undefined' || !window.Chart.prototype) return false;
+    var proto = window.Chart.prototype;
+
+    if (typeof proto.update === 'function' && !proto.update._v16102) {
+      var prevUpd102 = proto.update;
+      proto.update = function() {
+        if (this && this.canvas && (this.canvas.width === 0 || this.canvas.height === 0)) {
+          this._k100LastSig = '';
+          this._k100LastUpdMs = 0;
+          this._k100LastW = 0;
+          this._k100LastH = 0;
+        }
+        return prevUpd102.apply(this, arguments);
+      };
+      proto.update._v16102 = true;
+    }
+    return true;
+  }
+
+  function isCanvasCompletelyBlank102(cv) {
+    try {
+      if (!cv || cv.width < 10 || cv.height < 10) return true;
+      var ctx = cv.getContext('2d');
+      if (!ctx) return false;
+      var w = cv.width, h = cv.height;
+      var pts = [
+        [Math.floor(w * 0.25), Math.floor(h * 0.5)],
+        [Math.floor(w * 0.5),  Math.floor(h * 0.5)],
+        [Math.floor(w * 0.75), Math.floor(h * 0.5)],
+        [Math.floor(w * 0.5),  Math.floor(h * 0.25)],
+        [Math.floor(w * 0.5),  Math.floor(h * 0.75)]
+      ];
+      for (var i = 0; i < pts.length; i++) {
+        var d = ctx.getImageData(pts[i][0], pts[i][1], 1, 1).data;
+        if (d[3] > 0) return false;
+      }
+      var strip = ctx.getImageData(0, Math.floor(h * 0.5), w, 1).data;
+      for (var j = 3; j < strip.length; j += 16) {
+        if (strip[j] > 0) return false;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function healAnyBlankVisibleCharts102() {
+    if (typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') return;
+    var canvases = document.querySelectorAll('canvas');
+    for (var i = 0; i < canvases.length; i++) {
+      var cv = canvases[i];
+      if (!cv || cv.offsetParent === null) continue;
+      var ch = window.Chart.getChart(cv);
+      if (!ch || !ch.data || !Array.isArray(ch.data.datasets) || ch.data.datasets.length === 0) continue;
+
+      var hasAnyNonZero = ch.data.datasets.some(function(ds) {
+        return Array.isArray(ds.data) && ds.data.some(function(v) { return Number(v) !== 0 && isFinite(Number(v)); });
+      });
+      if (!hasAnyNonZero) continue;
+
+      var rect = cv.getBoundingClientRect();
+      if (rect.width < 20 || rect.height < 20) continue;
+
+      if (cv.width < 10 || cv.height < 10 || isCanvasCompletelyBlank102(cv)) {
+        try {
+          ch._k100LastSig = '';
+          ch._k100LastUpdMs = 0;
+          ch._k100LastW = 0;
+          ch._k100LastH = 0;
+          ch.resize();
+          ch.update('none');
+          if (typeof ch.draw === 'function') ch.draw();
+        } catch (e) {}
+      }
+    }
+  }
+
+  function runAll102() {
+    patchCatBarLabelsAndPadding102();
+    installAntiBlankChartProtectors102();
+    fixMisplacedGraphHeaderBar102();
+    fixHeroBlankFullLyRows102();
+    healAnyBlankVisibleCharts102();
+  }
+
+  document.addEventListener('click', function() {
+    setTimeout(runAll102, 120);
+    setTimeout(runAll102, 420);
+  }, true);
+
+  document.addEventListener('change', function() {
+    setTimeout(runAll102, 140);
+    setTimeout(runAll102, 450);
+  }, true);
+
+  window.addEventListener('resize', function() {
+    setTimeout(healAnyBlankVisibleCharts102, 180);
+  });
+
+  ['renderApp', 'applyHeroHeaderConnectedLyV1649', 'runAllV1650', 'syncVisualGraphsTrueQtyAndHdV1652', 'mountLiveDashboardCharts'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16102) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        setTimeout(runAll102, 110);
+        setTimeout(runAll102, 380);
+        return res;
+      };
+      window[fn]._v16102 = true;
+    }
+  });
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    setTimeout(runAll102, 180);
+    setTimeout(runAll102, 650);
+  }
+  window.addEventListener('load', function() { setTimeout(runAll102, 300); });
+
+})();
+</script>
 </body>
 </html>
