@@ -40286,5 +40286,90 @@ start30SecCountdownLoop();
 
 })();
 </script>
+ <!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: QTY CHART PLAIN NUMBERS (NO ₹) (v16.99)
+     - Paste right at the very bottom of live.html before </body> (no delete needed)
+     - 0% change to index.html, tables, or any other chart
+     - Fixes Graph 2 (#k97ChartQtyBar) in Category Sale Popup so Qty bars show
+       plain numbers (158, 166, 34...) instead of ₹
+     ============================================================================ -->
+<script>
+(function fixCatSaleQtyChartPlainNumbersOnlyV1699() {
+
+  if (window._kritoV1699QtyChartNumberFixInstalled) return;
+  window._kritoV1699QtyChartNumberFixInstalled = true;
+
+  function drawPlainQtyLabelsOnBarChart99(chart) {
+    try {
+      var ctx = chart.ctx;
+      if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
+      var area = chart.chartArea || { left: 0, right: chart.width, top: 0, bottom: chart.height };
+      var BAR_FONT = '600 11.5px "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+
+      ctx.save();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.font = BAR_FONT;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a';
+
+      for (var dIdx = 0; dIdx < chart.data.datasets.length; dIdx++) {
+        var meta = chart.getDatasetMeta(dIdx);
+        if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
+        var vals = chart.data.datasets[dIdx].data || [];
+        for (var i = 0; i < meta.data.length; i++) {
+          var rawV = Number(vals[i]);
+          if (!isFinite(rawV) || rawV === 0) continue;
+          var el = meta.data[i];
+          if (!el) continue;
+          var bx = Math.round(el.x !== undefined ? el.x : (el._model ? el._model.x : 0));
+          var by = Math.round(el.y !== undefined ? el.y : (el._model ? el._model.y : 0));
+          var lbl = Math.round(rawV).toLocaleString('en-IN');
+          ctx.textBaseline = rawV >= 0 ? 'bottom' : 'top';
+          var drawY = rawV >= 0
+            ? Math.max(Math.round(area.top) - 6, by - 4)
+            : Math.min(Math.round(area.bottom) + 6, by + 4);
+          ctx.fillText(lbl, bx, drawY);
+        }
+      }
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  function patchChartLabelPlugin99() {
+    if (typeof window.Chart === 'undefined') return false;
+    var p = null;
+    try {
+      if (window.Chart.registry && window.Chart.registry.plugins) {
+        p = window.Chart.registry.plugins.get('kritoDataLabelsV1652');
+      }
+    } catch (e) {}
+    if (!p && window.Chart.plugins && typeof window.Chart.plugins.getAll === 'function') {
+      var all = window.Chart.plugins.getAll();
+      for (var i = 0; i < all.length; i++) {
+        if (all[i] && all[i].id === 'kritoDataLabelsV1652') { p = all[i]; break; }
+      }
+    }
+    if (!p || typeof p.afterDatasetsDraw !== 'function' || p.afterDatasetsDraw._v1699) return !!p;
+
+    var origDraw99 = p.afterDatasetsDraw;
+    p.afterDatasetsDraw = function(chart) {
+      if (chart && chart.canvas && chart.canvas.id === 'k97ChartQtyBar') {
+        drawPlainQtyLabelsOnBarChart99(chart);
+        return;
+      }
+      return origDraw99.apply(this, arguments);
+    };
+    p.afterDatasetsDraw._v1699 = true;
+    return true;
+  }
+
+  if (!patchChartLabelPlugin99()) {
+    setTimeout(patchChartLabelPlugin99, 400);
+    window.addEventListener('load', patchChartLabelPlugin99);
+  }
+
+})();
+</script>
 </body>
 </html>
