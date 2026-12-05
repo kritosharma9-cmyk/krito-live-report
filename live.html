@@ -40371,5 +40371,254 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     ⚡ SURGICAL LIVE LINK FIX ONLY: SMOOTH GRAPHS + GROWTH % LABELS (v16.100)
+     - Paste right at the very bottom of live.html before </body> (no delete needed)
+     - 0% change to index.html, data calculations, BA Portal, or layout
+     - 1. Eliminates graph stutter (deduplicates v16.50/v16.52 update/resize storms,
+          sets crisp 250ms GPU animation, pauses background table observers while
+          Visual Graphs or Category Sale Modal are open)
+     - 2. Category Sale Graph 2 shows plain Qty numbers & Graph 4 shows +/- % (no ₹)
+     ============================================================================ -->
+<script>
+(function installSmoothGraphsAndGrowthPctFixV16100() {
+
+  if (window._kritoV16100SmoothGraphsInstalled) return;
+  window._kritoV16100SmoothGraphsInstalled = true;
+
+  var sp100 = new URLSearchParams(window.location.search || '');
+  if (sp100.get('ba') === '1' || sp100.has('ba_unit') || sp100.has('unit_name')) return;
+
+  // 1. GPU Compositing for Chart Canvases
+  if (!document.getElementById('kritoV16100SmoothChartCss')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16100SmoothChartCss';
+    st.textContent =
+      '.chart-box canvas, .chart-box-tall canvas, .k97-canvas-wrap canvas{transform:translateZ(0);will-change:transform;}' +
+      '.chart-card, .k97-chart-box{contain:layout style;}';
+    document.head.appendChild(st);
+  }
+
+  function isCatPopupCanvas100(chart) {
+    var id = (chart && chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
+    return id.indexOf('k97Chart') === 0;
+  }
+
+  function getChartDataSig100(chart) {
+    try {
+      if (!chart || !chart.data) return '';
+      var lbls = Array.isArray(chart.data.labels) ? chart.data.labels.join('|') : '';
+      var ds = Array.isArray(chart.data.datasets) ? chart.data.datasets : [];
+      var dParts = [];
+      for (var i = 0; i < ds.length; i++) {
+        var arr = Array.isArray(ds[i].data) ? ds[i].data : [];
+        dParts.push((ds[i].label || '') + ':' + arr.join(','));
+      }
+      return lbls + '##' + dParts.join(';;');
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function drawCustomCatChartLabels100(chart, mode) {
+    try {
+      var ctx = chart.ctx;
+      if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
+      var area = chart.chartArea || { left: 0, right: chart.width, top: 0, bottom: chart.height };
+      var BAR_FONT = '600 11.5px "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+
+      ctx.save();
+      ctx.font = BAR_FONT;
+
+      for (var dIdx = 0; dIdx < chart.data.datasets.length; dIdx++) {
+        var meta = chart.getDatasetMeta(dIdx);
+        if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
+        var vals = chart.data.datasets[dIdx].data || [];
+
+        for (var i = 0; i < meta.data.length; i++) {
+          var rawV = Number(vals[i]);
+          if (!isFinite(rawV) || rawV === 0) continue;
+          var el = meta.data[i];
+          if (!el) continue;
+
+          if (mode === 'QTY_VERT') {
+            var bx = Math.round(el.x !== undefined ? el.x : (el._model ? el._model.x : 0));
+            var by = Math.round(el.y !== undefined ? el.y : (el._model ? el._model.y : 0));
+            var lblQ = Math.round(rawV).toLocaleString('en-IN');
+            ctx.textAlign = 'center';
+            ctx.textBaseline = rawV >= 0 ? 'bottom' : 'top';
+            var drawY = rawV >= 0
+              ? Math.max(Math.round(area.top) - 6, by - 4)
+              : Math.min(Math.round(area.bottom) + 6, by + 4);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText(lblQ, bx, drawY);
+          } else if (mode === 'PCT_HORIZ') {
+            var hx = Math.round(el.x !== undefined ? el.x : (el._model ? el._model.x : 0));
+            var hy = Math.round(el.y !== undefined ? el.y : (el._model ? el._model.y : 0));
+            var lblP = (rawV > 0 ? '+' : '') + Number(rawV.toFixed(1)) + '%';
+            ctx.textBaseline = 'middle';
+            var tw = ctx.measureText(lblP).width;
+            if (rawV < 0) {
+              if (hx - tw - 10 < Math.round(area.left) + 2) {
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(lblP, hx + 6, hy);
+              } else {
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#b91c1c';
+                ctx.fillText(lblP, hx - 6, hy);
+              }
+            } else if (hx + tw + 10 > chart.width - 4) {
+              ctx.textAlign = 'right';
+              ctx.fillStyle = '#ffffff';
+              ctx.fillText(lblP, hx - 7, hy);
+            } else {
+              ctx.textAlign = 'left';
+              ctx.fillStyle = '#0f172a';
+              ctx.fillText(lblP, hx + 7, hy);
+            }
+          }
+        }
+      }
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  function applySmoothChartEngine100() {
+    if (typeof window.Chart === 'undefined') return false;
+
+    // 2. Crisp 250ms easeOutQuart animation & zero resize lag
+    try {
+      if (window.Chart.defaults) {
+        window.Chart.defaults.animation = { duration: 250, easing: 'easeOutQuart' };
+        if (window.Chart.defaults.transitions) {
+          window.Chart.defaults.transitions.resize = { animation: { duration: 0 } };
+          window.Chart.defaults.transitions.active = { animation: { duration: 100 } };
+        }
+      }
+    } catch (e) {}
+
+    // 3. Deduplicate rapid update('none') & resize() storms that interrupt animations
+    var proto = window.Chart.prototype;
+    if (proto && typeof proto.update === 'function' && !proto.update._v16100) {
+      var origUpdate100 = proto.update;
+      proto.update = function(mode) {
+        var now = Date.now();
+        var sig = getChartDataSig100(this);
+
+        if (mode === 'none' && isCatPopupCanvas100(this)) {
+          if (this._k100LastSig === sig) return;
+        }
+        if (mode === 'none' && this._k100LastSig === sig && this._k100LastUpdMs && (now - this._k100LastUpdMs) < 900) {
+          return;
+        }
+
+        this._k100LastSig = sig;
+        this._k100LastUpdMs = now;
+        return origUpdate100.apply(this, arguments);
+      };
+      proto.update._v16100 = true;
+    }
+
+    if (proto && typeof proto.resize === 'function' && !proto.resize._v16100) {
+      var origResize100 = proto.resize;
+      proto.resize = function(w, h) {
+        try {
+          if (w === undefined && h === undefined && this.canvas && this.canvas.parentElement) {
+            var pw = this.canvas.parentElement.clientWidth || 0;
+            var ph = this.canvas.parentElement.clientHeight || 0;
+            if (pw > 0 && ph > 0 && this._k100LastW === pw && this._k100LastH === ph) {
+              return;
+            }
+            this._k100LastW = pw;
+            this._k100LastH = ph;
+          }
+        } catch (e) {}
+        return origResize100.apply(this, arguments);
+      };
+      proto.resize._v16100 = true;
+    }
+
+    // 4. Clean Graph 2 (plain Qty) & Graph 4 (+/- %) labels inside kritoDataLabelsV1652
+    var p = null;
+    try {
+      if (window.Chart.registry && window.Chart.registry.plugins) {
+        p = window.Chart.registry.plugins.get('kritoDataLabelsV1652');
+      }
+    } catch (e) {}
+    if (!p && window.Chart.plugins && typeof window.Chart.plugins.getAll === 'function') {
+      var all = window.Chart.plugins.getAll();
+      for (var i = 0; i < all.length; i++) {
+        if (all[i] && all[i].id === 'kritoDataLabelsV1652') { p = all[i]; break; }
+      }
+    }
+
+    if (p && typeof p.afterDatasetsDraw === 'function' && !p.afterDatasetsDraw._v16100) {
+      var prevDraw100 = p.afterDatasetsDraw;
+      p.afterDatasetsDraw = function(chart) {
+        if (chart && chart.canvas) {
+          var cid = chart.canvas.id || '';
+          if (cid === 'k97ChartQtyBar') {
+            drawCustomCatChartLabels100(chart, 'QTY_VERT');
+            return;
+          }
+          if (cid === 'k97ChartGrowthBar') {
+            drawCustomCatChartLabels100(chart, 'PCT_HORIZ');
+            return;
+          }
+        }
+        return prevDraw100.apply(this, arguments);
+      };
+      p.afterDatasetsDraw._v16100 = true;
+    }
+
+    return true;
+  }
+
+  // 5. Pause heavy background table reconcilers while Graphs or Category Sale Modal are active
+  function isGraphOrCatModalActive100() {
+    if (typeof VIEW_MODE !== 'undefined' && VIEW_MODE === 'GRAPHS') return true;
+    var catMod = document.getElementById('kritoCatSaleModalRootV1697');
+    if (catMod && catMod.children.length > 0) return true;
+    return false;
+  }
+
+  ['runFullLyPartiesAndSingleTotalV1660', 'syncExcelFreezeAllTablesV1640'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16100) {
+      var origFn = window[fn];
+      window[fn] = function() {
+        if (isGraphOrCatModalActive100()) return;
+        return origFn.apply(this, arguments);
+      };
+      window[fn]._v16100 = true;
+    }
+  });
+
+  // Coalesce duplicate runAllV1650 & syncVisualGraphsTrueQtyAndHdV1652 calls into 1 animation frame
+  ['runAllV1650', 'syncVisualGraphsTrueQtyAndHdV1652'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16100) {
+      var origFn = window[fn];
+      var rafId = 0;
+      window[fn] = function() {
+        var catMod = document.getElementById('kritoCatSaleModalRootV1697');
+        if (catMod && catMod.children.length > 0) return;
+        var ctx = this, args = arguments;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(function() {
+          rafId = 0;
+          origFn.apply(ctx, args);
+        });
+      };
+      window[fn]._v16100 = true;
+    }
+  });
+
+  if (!applySmoothChartEngine100()) {
+    setTimeout(applySmoothChartEngine100, 350);
+    window.addEventListener('load', applySmoothChartEngine100);
+  }
+
+})();
+</script>
 </body>
 </html>
