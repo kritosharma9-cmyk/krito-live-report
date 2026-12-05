@@ -42900,5 +42900,815 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX — PART 1 OF 2: TILL-DATE + ZERO-BLINK FREEZE (v16.105A)
+     - Paste right after v16.104 & before </body> in live.html (no delete needed)
+     - 0% change to index.html, BA Portal (?ba=1), Hero Cards, or other layouts
+     - 1. Shields LY Till-Date & LY Full headers from v16.60's 1-sec overwrite so
+          LY Val (Till 4-Dec-26) & LY Qty (Till 4-Dec-26) ALWAYS show exact Till Date
+     - 2. Eliminates table/total blinking on Stock/Sell Out & clicks (syncs hidden
+          tr.total-row to Top TOTAL & preserves BA Qty/Value on Full Screen)
+     - 3. Single-authority Bulletproof Freeze Panes (zero pixel drift, zero cut-off)
+     ============================================================================ -->
+<script>
+(function installZeroBlinkTillDateFixAndBulletproofFreezeV16105A() {
+
+  if (window._kritoV16105AZeroBlinkTillDateInstalled) return;
+  window._kritoV16105AZeroBlinkTillDateInstalled = true;
+
+  var sp105 = new URLSearchParams(window.location.search || '');
+  if (sp105.get('ba') === '1' || sp105.has('ba_unit') || sp105.has('unit_name')) return;
+
+  var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var SHORT_MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  if (!document.getElementById('kritoV16105AFreezeCss')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16105AFreezeCss';
+    st.textContent = [
+      'table.k105-frz-tbl{border-collapse:separate !important;border-spacing:0 !important;width:max-content !important;min-width:100% !important;}',
+      'table.k105-frz-tbl > tfoot.krito-top-total-tfoot-v1639{display:table-header-group !important;}',
+      'table.k105-frz-tbl > tfoot.krito-top-total-tfoot-v1639 > tr > td{position:sticky !important;z-index:62 !important;background:#eef2ff !important;background-clip:padding-box !important;border-bottom:1.5px solid #c7d2fe !important;}',
+      'table.k105-frz-tbl > tfoot.krito-top-total-tfoot-v1639 > tr > td.k105-frz-col{z-index:84 !important;background:#e0e7ff !important;}',
+      'table.k105-frz-tbl > thead > tr > th{position:sticky !important;z-index:56 !important;background-clip:padding-box !important;}',
+      'table.k105-frz-tbl > thead > tr > th.k105-frz-col{z-index:78 !important;background:#f8fafc !important;}',
+      'table.k105-frz-tbl > tbody > tr > td.k105-frz-col{position:sticky !important;z-index:28 !important;background:#ffffff !important;background-clip:padding-box !important;}',
+      'table.k105-frz-tbl > tbody > tr.krito-lyonly-row-v1660 > td.k105-frz-col{background:#fffbeb !important;}',
+      'table.k105-frz-tbl > tbody > tr.krito-type-subrow-v1631 > td.k105-frz-col{background:#f8fafc !important;}',
+      'table.k105-frz-tbl > tbody > tr.k105-frz-row > td{position:sticky !important;z-index:38 !important;background:#f0f9ff !important;background-clip:padding-box !important;}',
+      'table.k105-frz-tbl > tbody > tr.k105-frz-row > td.k105-frz-col{z-index:48 !important;background:#e0f2fe !important;}',
+      'table.k105-frz-tbl > tbody > tr.k105-frz-row-edge > td{border-bottom:2px solid #0284c7 !important;box-shadow:0 3px 6px -2px rgba(2,132,199,0.28) !important;}',
+      '.k105-frz-edge{border-right:2.5px solid #0284c7 !important;box-shadow:4px 0 8px -3px rgba(2,132,199,0.36) !important;}',
+      'tr.k105-frz-row-edge > td.k105-frz-edge{box-shadow:4px 3px 8px -2px rgba(2,132,199,0.42) !important;}',
+      '.k105-frz-btn{margin-left:5px;padding:1px 5px;border-radius:4px;border:1px solid #cbd5e1;background:#ffffff;color:#475569;font-size:10px;font-weight:800;cursor:pointer;vertical-align:middle;line-height:1.3;}',
+      '.k105-frz-btn:hover{border-color:#0284c7;color:#0284c7;background:#e0f2fe;}',
+      '.k105-frz-btn.is-frozen{background:#0284c7;color:#ffffff;border-color:#0369a1;}',
+      '.k105-frz-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:7px;background:#e0f2fe;border:1.5px solid #38bdf8;color:#0369a1;font-size:11.5px;font-weight:800;white-space:nowrap;}',
+      '.k105-frz-pill button{background:#0284c7;color:#ffffff;border:none;border-radius:5px;padding:2px 7px;font-size:10.5px;font-weight:800;cursor:pointer;}',
+      '.k105-frz-pill button:hover{background:#0369a1;}',
+      'tr.krito-type-subrow-v1631{transition:none !important;animation:none !important;}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function esc(s) {
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function stripBrand(s) {
+    return normUp(s).replace(/\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function comp(s) { return stripBrand(s).replace(/[^A-Z0-9]/g, ''); }
+  function fmtQ(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function daysInMonth(yr, mon1) { return new Date(yr, mon1, 0).getDate(); }
+  function parseMon(pk) {
+    var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
+    return (m && MON_NUM[m[1]]) ? { mon3: m[1], monNum: MON_NUM[m[1]], year: parseInt(m[2], 10) } : null;
+  }
+  function monToFy(pk) {
+    var p = parseMon(pk); if (!p) return '';
+    var sy = p.monNum <= 3 ? (p.year - 1) : p.year;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function shiftMon(pk, dy) { var p = parseMon(pk); return p ? (p.mon3 + '-' + (p.year + dy)) : ''; }
+  function shiftFy(fy, dy) {
+    var m = String(fy || '').match(/^(\d{4})-(\d{2})$/); if (!m) return '';
+    var sy = parseInt(m[1], 10) + dy;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function fyMonths(fy) {
+    var m = String(fy || '').match(/^(\d{4})-(\d{2})$/); if (!m) return [];
+    var sy = parseInt(m[1], 10);
+    return ['APR-' + sy, 'MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy, 'AUG-' + sy, 'SEP-' + sy, 'OCT-' + sy, 'NOV-' + sy, 'DEC-' + sy, 'JAN-' + (sy + 1), 'FEB-' + (sy + 1), 'MAR-' + (sy + 1)];
+  }
+  function growthBadge(cy, ly) {
+    var c = Number(cy) || 0, l = Number(ly) || 0;
+    if (l <= 0 && c > 0) return '<span class="gr-new">★ NEW</span>';
+    if (l <= 0 && c <= 0) return '<span class="gr-flat">0.0%</span>';
+    var p = ((c - l) / Math.abs(l)) * 100;
+    return '<span class="' + (p >= 0 ? 'gr-pos' : 'gr-neg') + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
+  }
+  function getYesterdayCutoff105(refMonth) {
+    var p = parseMon(refMonth);
+    if (!p) return { day: 31, totalDays: 31, isClosed: true, shortLabel: '' };
+    var totalDays = daysInMonth(p.year, p.monNum);
+    var now = new Date();
+    var nowY = now.getFullYear(), nowM = now.getMonth() + 1, nowD = now.getDate();
+    var monShort = SHORT_MON[p.monNum] || p.mon3;
+    var yr2 = String(p.year).slice(-2);
+    if (p.year < nowY || (p.year === nowY && p.monNum < nowM)) {
+      return { day: totalDays, totalDays: totalDays, isClosed: true, shortLabel: totalDays + '-' + monShort + '-' + yr2 };
+    }
+    var day = (p.year === nowY && p.monNum === nowM) ? Math.max(1, Math.min(nowD - 1, totalDays)) : 1;
+    return { day: day, totalDays: totalDays, isClosed: false, shortLabel: day + '-' + monShort + '-' + yr2 };
+  }
+  function getBrandBucket(typeKey) {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return null;
+    var tk = typeKey || (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE ? ACTIVE_DATA_TYPE : 'TERTIARY');
+    var br = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+    if (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[tk] && LIVE_PAYLOAD.datasets[tk][br]) return LIVE_PAYLOAD.datasets[tk][br];
+    if (tk === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br]) return LIVE_PAYLOAD.brands[br];
+    return null;
+  }
+  function getCleanTh105(th) {
+    if (!th) return '';
+    var raw = th.getAttribute('data-k105-label') || th.getAttribute('data-orig-title-v1624') || th.getAttribute('data-orig-title-v1626') || th.textContent || '';
+    return raw.replace(/❄️|Frozen|Freeze|📌/g, '').replace(/\+\s*$/, '').replace(/\s+/g, ' ').trim();
+  }
+
+  // =========================================================================
+  // 1. SINGLE-AUTHORITY BULLETPROOF FREEZE ENGINE (MAIN TABLE + UNIT POPUPS)
+  // =========================================================================
+  var FREEZE_STATE_105 = {
+    STORE: { colKey: 'PARTY / STORE NAME', rowIdx: -1, unfroze: false },
+    UNIT:  { colKey: 'CUSTOMER NAME (AS PER ACTIVE)', rowIdx: -1, unfroze: false }
+  };
+
+  function getTableScope105(table) {
+    if (!table) return '';
+    if (table.querySelector('#liveStoreTbody')) return 'STORE';
+    if (table.closest('#subStoreModalRoot') || table.closest('#kritoUnitFsModalRootV1634')) return 'UNIT';
+    return '';
+  }
+
+  function applyBulletproofFreeze105(table) {
+    var scope = getTableScope105(table);
+    if (!scope) return;
+    var fState = FREEZE_STATE_105[scope];
+    var theadRow = table.querySelector('thead tr');
+    var tbody = table.querySelector('tbody');
+    if (!theadRow || !tbody) return;
+
+    var ths = Array.from(theadRow.children);
+    var colCount = ths.length;
+    if (colCount < 2) return;
+
+    table.classList.add('k105-frz-tbl');
+
+    var frozenIdx = -1;
+    if (!fState.unfroze && fState.colKey) {
+      for (var i = 0; i < colCount; i++) {
+        var u = getCleanTh105(ths[i]).toUpperCase();
+        if (u === fState.colKey || (scope === 'UNIT' && fState.colKey === 'CUSTOMER NAME (AS PER ACTIVE)' && (u.indexOf('CUSTOMER NAME') !== -1 || u.indexOf('ACTIVE STORE') !== -1))) {
+          frozenIdx = i;
+          break;
+        }
+      }
+      if (frozenIdx < 0 && scope === 'UNIT') {
+        for (var j = 0; j < colCount; j++) {
+          var u2 = getCleanTh105(ths[j]).toUpperCase();
+          if (u2.indexOf('PARTY / STORE') !== -1 || u2.indexOf('UNIT / LOCATION') !== -1) { frozenIdx = j; break; }
+        }
+      }
+    }
+
+    for (var b = 0; b < colCount; b++) {
+      var thB = ths[b];
+      var lbl = getCleanTh105(thB);
+      var lblUp = lbl.toUpperCase();
+      thB.setAttribute('data-k105-label', lbl);
+
+      var oldBtns = thB.querySelectorAll('.krito-freeze-th-btn-v1624, .k105-frz-btn');
+      var existing = (oldBtns.length === 1 && oldBtns[0].classList.contains('k105-frz-btn')) ? oldBtns[0] : null;
+      if (!existing) {
+        for (var ob = 0; ob < oldBtns.length; ob++) oldBtns[ob].remove();
+        existing = document.createElement('button');
+        existing.type = 'button';
+        existing.className = 'k105-frz-btn';
+        thB.appendChild(existing);
+      }
+      var isAct = (b === frozenIdx);
+      var isDefCol = (scope === 'STORE' ? (lblUp.indexOf('PARTY / STORE') !== -1) : (lblUp.indexOf('CUSTOMER NAME') !== -1 || lblUp.indexOf('ACTIVE STORE') !== -1));
+      existing.setAttribute('data-k105-frz-scope', scope);
+      existing.setAttribute('data-k105-frz-key', lblUp);
+      existing.classList.toggle('is-frozen', isAct);
+      var wantTxt = isDefCol ? (isAct ? '❄️ Frozen' : '❄️ Freeze') : (isAct ? '❄️ Frozen' : '❄️');
+      if (existing.textContent !== wantTxt) existing.textContent = wantTxt;
+    }
+
+    var tfoot = table.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    var allBodyRows = Array.from(tbody.children);
+    var oldCls = [
+      'krito-frozen-col-cell-v1624', 'krito-frozen-col-edge-v1624',
+      'krito-xfrz-hdr-v1640', 'krito-xfrz-body-v1640', 'krito-xfrz-tot-v1640', 'krito-xfrz-edge-v1640',
+      'krito-top-tot-frozen-v1639', 'krito-top-tot-frozen-edge-v1639',
+      'k96-frz-col', 'k96-frz-edge', 'k105-frz-col', 'k105-frz-edge'
+    ];
+
+    var leftOffsets = new Array(colCount).fill(-1);
+    var lastVisFrozen = -1;
+    if (frozenIdx >= 0) {
+      var cumLeft = 0;
+      for (var fc = 0; fc <= frozenIdx; fc++) {
+        var thC = ths[fc];
+        if (thC.classList.contains('krito-col-hidden-v1626') || thC.style.display === 'none') continue;
+        leftOffsets[fc] = cumLeft;
+        lastVisFrozen = fc;
+        var rw = thC.getBoundingClientRect().width || thC.offsetWidth || 0;
+        cumLeft += rw;
+      }
+    }
+
+    var cumTop = 0;
+    if (tfoot) {
+      var tRows = Array.from(tfoot.children);
+      for (var ti = 0; ti < tRows.length; ti++) {
+        var tTr = tRows[ti];
+        var tH = Math.round(tTr.getBoundingClientRect().height || tTr.offsetHeight || 34);
+        for (var tc = 0; tc < colCount && tc < tTr.children.length; tc++) {
+          var tCell = tTr.children[tc];
+          tCell.classList.remove.apply(tCell.classList, oldCls);
+          tCell.style.setProperty('top', cumTop + 'px', 'important');
+          if (leftOffsets[tc] >= 0) {
+            tCell.classList.add('k105-frz-col');
+            if (tc === lastVisFrozen) tCell.classList.add('k105-frz-edge');
+            tCell.style.setProperty('left', leftOffsets[tc].toFixed(2) + 'px', 'important');
+          } else {
+            tCell.style.removeProperty('left');
+          }
+        }
+        cumTop += tH;
+      }
+      table.style.setProperty('--krito-top-tot-h-v1639', cumTop + 'px');
+    }
+
+    for (var hc = 0; hc < colCount; hc++) {
+      var thH = ths[hc];
+      thH.classList.remove.apply(thH.classList, oldCls);
+      thH.style.setProperty('top', cumTop + 'px', 'important');
+      if (leftOffsets[hc] >= 0) {
+        thH.classList.add('k105-frz-col');
+        if (hc === lastVisFrozen) thH.classList.add('k105-frz-edge');
+        thH.style.setProperty('left', leftOffsets[hc].toFixed(2) + 'px', 'important');
+      } else {
+        thH.style.removeProperty('left');
+      }
+    }
+
+    var theadH = Math.round(theadRow.getBoundingClientRect().height || theadRow.offsetHeight || 35);
+    var bodyTopStart = cumTop + theadH;
+
+    var dataRows = [];
+    for (var br = 0; br < allBodyRows.length; br++) {
+      var bTr = allBodyRows[br];
+      if (!bTr || bTr.tagName !== 'TR') continue;
+      if (bTr.classList.contains('expand-drawer-row') || bTr.classList.contains('krito-inline-attr-drawer-v1634') || bTr.classList.contains('krito-sub-unit-drawer-v1633') || bTr.classList.contains('total-row') || bTr.classList.contains('is-total-sub')) continue;
+      dataRows.push(bTr);
+      bTr.classList.remove('krito-frozen-row-v1624', 'krito-frozen-row-edge-v1624', 'k96-frz-row', 'k96-frz-row-edge', 'k105-frz-row', 'k105-frz-row-edge');
+
+      for (var bc = 0; bc < bTr.children.length; bc++) {
+        var bCell = bTr.children[bc];
+        bCell.classList.remove.apply(bCell.classList, oldCls);
+        bCell.style.removeProperty('top');
+        if (bc <= frozenIdx && leftOffsets[bc] >= 0) {
+          bCell.classList.add('k105-frz-col');
+          if (bc === lastVisFrozen) bCell.classList.add('k105-frz-edge');
+          bCell.style.setProperty('left', leftOffsets[bc].toFixed(2) + 'px', 'important');
+        } else {
+          bCell.style.removeProperty('left');
+        }
+      }
+    }
+
+    if (fState.rowIdx >= 0 && dataRows.length > 0) {
+      var effRow = Math.min(fState.rowIdx, dataRows.length - 1);
+      var rTop = bodyTopStart;
+      for (var fr = 0; fr <= effRow; fr++) {
+        var fTr = dataRows[fr];
+        if (fTr.style.display === 'none') continue;
+        fTr.classList.add('k105-frz-row');
+        if (fr === effRow) fTr.classList.add('k105-frz-row-edge');
+        for (var fc2 = 0; fc2 < fTr.children.length; fc2++) {
+          fTr.children[fc2].style.setProperty('top', rTop + 'px', 'important');
+        }
+        rTop += Math.round(fTr.getBoundingClientRect().height || fTr.offsetHeight || 32);
+      }
+    }
+
+    if (scope === 'STORE') {
+      var badge = document.getElementById('kritoFreezeStatusBadgeV1624');
+      if (frozenIdx < 0 && fState.rowIdx < 0) {
+        if (badge) badge.remove();
+      } else {
+        var parts = [];
+        if (frozenIdx >= 0) parts.push('Col: ' + getCleanTh105(ths[frozenIdx]));
+        if (fState.rowIdx >= 0) parts.push('Rows: 1–' + (fState.rowIdx + 1));
+        if (!badge) {
+          var anchor = document.getElementById('kritoHideColWrapV1626');
+          badge = document.createElement('span');
+          badge.id = 'kritoFreezeStatusBadgeV1624';
+          badge.className = 'krito-freeze-status-v1624';
+          if (anchor && anchor.parentElement) anchor.insertAdjacentElement('afterend', badge);
+        }
+        if (badge) {
+          var bHtml = '<span>❄️ ' + esc(parts.join(' | ')) + '</span><button type="button" data-k105-unfrz="STORE">✖ Unfreeze</button>';
+          if (badge.innerHTML !== bHtml) badge.innerHTML = bHtml;
+        }
+      }
+    } else if (scope === 'UNIT') {
+      var modalCard = table.closest('.fs-modal-card');
+      var typeBar = modalCard ? (modalCard.querySelector('.krito-ufm-typebar-v1634') || modalCard.querySelector('.fs-modal-head')) : null;
+      if (typeBar) {
+        var uBadge = modalCard.querySelector('#kritoUnitFreezePillV16105');
+        if (frozenIdx < 0) {
+          if (uBadge) uBadge.remove();
+        } else {
+          if (!uBadge) {
+            uBadge = document.createElement('span');
+            uBadge.id = 'kritoUnitFreezePillV16105';
+            uBadge.className = 'k105-frz-pill';
+            uBadge.style.marginLeft = 'auto';
+            typeBar.appendChild(uBadge);
+          }
+          var uHtml = '<span>❄️ Frozen: ' + esc(getCleanTh105(ths[frozenIdx])) + '</span><button type="button" data-k105-unfrz="UNIT">✖ Unfreeze</button>';
+          if (uBadge.innerHTML !== uHtml) uBadge.innerHTML = uHtml;
+        }
+      }
+    }
+  }
+
+  window.syncExcelFreezeAllTablesV1640 = function() {
+    var sTb = document.getElementById('liveStoreTbody');
+    if (sTb) applyBulletproofFreeze105(sTb.closest('table'));
+    ['subStoreModalRoot', 'kritoUnitFsModalRootV1634'].forEach(function(id) {
+      var r = document.getElementById(id);
+      var t = r ? r.querySelector('.fs-modal-card table') : null;
+      if (t) applyBulletproofFreeze105(t);
+    });
+  };
+  window.syncExcelFreezeAllTablesV1640._v16105A = true;
+
+  // =========================================================================
+  // 2. SHIELD LY HEADERS FROM v16.60 OVERWRITE + EXACT TILL-DATE + BA PRESERVE
+  // =========================================================================
+  var cachedBaHtmlByParty105 = {};
+
+  function idxPartyDailyTill105(pk, pObj, maxDay) {
+    var byUp = {}, bySt = {}, byCp = {};
+    var p = parseMon(pk);
+    if (!p || !pObj || !pObj.daily || !Array.isArray(pObj.daily.r)) return { byUp: byUp, bySt: bySt, byCp: byCp };
+    var ym = p.year + '-' + pad2(p.monNum) + '-';
+    var pDict = pObj.daily.p || [];
+    for (var i = 0; i < pObj.daily.r.length; i++) {
+      var dr = pObj.daily.r[i], iso = String(dr[0] || '');
+      if (iso.indexOf(ym) !== 0 || iso.length < 10) continue;
+      var dd = parseInt(iso.slice(8, 10), 10);
+      if (dd < 1 || dd > maxDay) continue;
+      var ents = Array.isArray(dr[6]) ? dr[6] : [];
+      for (var j = 0; j < ents.length; j++) {
+        var e = ents[j], pn = pDict[e[0]] || '';
+        if (!pn) continue;
+        var u = normUp(pn), st = stripBrand(pn), cp = comp(pn);
+        if (!byUp[u]) byUp[u] = { qty: 0, net: 0 };
+        byUp[u].qty += Number(e[2]) || 0;
+        byUp[u].net += Number(e[3]) || 0;
+        if (st && !bySt[st]) bySt[st] = byUp[u];
+        if (cp && !byCp[cp]) byCp[cp] = byUp[u];
+      }
+    }
+    return { byUp: byUp, bySt: bySt, byCp: byCp };
+  }
+
+  function idxPartyFull105(pObj) {
+    var byUp = {}, bySt = {}, byCp = {};
+    if (!pObj || !Array.isArray(pObj.stores)) return { byUp: byUp, bySt: bySt, byCp: byCp };
+    for (var i = 0; i < pObj.stores.length; i++) {
+      var s = pObj.stores[i];
+      if (!s || !s.party) continue;
+      var u = normUp(s.party), st = stripBrand(s.party), cp = comp(s.party);
+      if (!byUp[u]) byUp[u] = { qty: 0, net: 0 };
+      byUp[u].qty += Number(s.qty) || 0;
+      byUp[u].net += Number(s.net) || 0;
+      if (st && !bySt[st]) bySt[st] = byUp[u];
+      if (cp && !byCp[cp]) byCp[cp] = byUp[u];
+    }
+    return { byUp: byUp, bySt: bySt, byCp: byCp };
+  }
+
+  function lookupParty105(idx, name) {
+    if (!idx || !name) return { qty: 0, net: 0 };
+    var u = normUp(name);
+    if (idx.byUp[u]) return idx.byUp[u];
+    var st = stripBrand(name);
+    if (st && idx.bySt[st]) return idx.bySt[st];
+    var cp = comp(name);
+    if (cp && idx.byCp[cp]) return idx.byCp[cp];
+    return { qty: 0, net: 0 };
+  }
+
+  function fixStoreTillDateShieldV1660AndZeroBlink105() {
+    var tbody = document.getElementById('liveStoreTbody');
+    if (!tbody) return;
+    var table = tbody.closest('table');
+    if (!table) return;
+    var theadRow = table.querySelector('thead tr');
+    if (!theadRow) return;
+
+    var cal = window._kritoTopCalendarStateV1648 || { active: false };
+    if (cal.active && cal.fromIso && cal.toIso) {
+      applyBulletproofFreeze105(table);
+      return;
+    }
+
+    var activeType = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? ACTIVE_DATA_TYPE : 'TERTIARY';
+    var activeMonth = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? ACTIVE_MONTH : '';
+    var ds = getBrandBucket(activeType);
+    if (!ds || !activeMonth) return;
+
+    var refMonth = parseMon(activeMonth) ? activeMonth : '';
+    var refFy = refMonth ? monToFy(refMonth) : (String(activeMonth).indexOf('FULL_FY::') === 0 ? String(activeMonth).slice(9) : '');
+    if (!refMonth && refFy) {
+      var fms = fyMonths(refFy);
+      for (var fi = fms.length - 1; fi >= 0; fi--) { if (ds[fms[fi]]) { refMonth = fms[fi]; break; } }
+    }
+    var lyMonth = refMonth ? shiftMon(refMonth, -1) : '';
+    var lyFy = refFy ? shiftFy(refFy, -1) : '';
+    var cut = getYesterdayCutoff105(refMonth);
+
+    var ths = Array.from(theadRow.children);
+    var partyIdx = -1, baQIdx = -1, baVIdx = -1;
+    var vLyTillIdx = -1, vLyTillGrIdx = -1, vLyRemIdx = -1;
+    var qLyTillIdx = -1, qLyTillGrIdx = -1, qLyRemIdx = -1;
+
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      var mKey = th.getAttribute('data-k97-key') || th.getAttribute('data-k96-key') || '';
+      var lbl = getCleanTh105(th);
+      var u = lbl.toUpperCase();
+
+      if (partyIdx < 0 && u.indexOf('PARTY / STORE') !== -1) partyIdx = i;
+      if (u === 'BA QTY') baQIdx = i;
+      else if (u === 'BA VALUE' || u === 'BA VAL') baVIdx = i;
+
+      // Shield LY columns so v16.60's 1-second observer NEVER overwrites Till-Date with Full Month!
+      if (mKey === 'V_LY_TILL') {
+        vLyTillIdx = i;
+        th.setAttribute('data-orig-title-v1626', 'Till ' + cut.shortLabel + ' LY Val');
+      } else if (mKey === 'V_LY_TILL_GR') vLyTillGrIdx = i;
+      else if (mKey === 'V_LY_FULL') {
+        th.setAttribute('data-orig-title-v1626', 'Full Mth LY Val (' + (lyMonth || 'LY') + ')');
+      } else if (mKey === 'V_LY_YTD') {
+        th.setAttribute('data-orig-title-v1626', 'YTD LY Val (01 Apr–' + cut.shortLabel + ')');
+      } else if (mKey === 'V_LY_REM') {
+        vLyRemIdx = i;
+        th.setAttribute('data-orig-title-v1626', 'Rem Mth LY Val');
+      } else if (mKey === 'Q_LY_TILL') {
+        qLyTillIdx = i;
+        th.setAttribute('data-orig-title-v1626', 'Till ' + cut.shortLabel + ' LY Qty');
+      } else if (mKey === 'Q_LY_TILL_GR') qLyTillGrIdx = i;
+      else if (mKey === 'Q_LY_FULL') {
+        th.setAttribute('data-orig-title-v1626', 'Full Mth LY Qty (' + (lyMonth || 'LY') + ')');
+      } else if (mKey === 'Q_LY_YTD') {
+        th.setAttribute('data-orig-title-v1626', 'YTD LY Qty (01 Apr–' + cut.shortLabel + ')');
+      } else if (mKey === 'Q_LY_REM') {
+        qLyRemIdx = i;
+        th.setAttribute('data-orig-title-v1626', 'Rem Mth LY Qty');
+      }
+    }
+
+    if (partyIdx < 0 || (vLyTillIdx < 0 && qLyTillIdx < 0)) {
+      applyBulletproofFreeze105(table);
+      return;
+    }
+
+    var curFullIdx = idxPartyFull105(ds[activeMonth] || ds[refMonth]);
+    var lyFullIdx  = idxPartyFull105(String(activeMonth).indexOf('FULL_FY::') === 0 ? ds['FULL_FY::' + lyFy] : ds[lyMonth]);
+    var lyTillIdx  = cut.isClosed ? lyFullIdx : idxPartyDailyTill105(lyMonth, ds[lyMonth], cut.day);
+
+    var totCurV = 0, totLyTillV = 0, totLyFullV = 0, totLyRemV = 0;
+    var totCurQ = 0, totLyTillQ = 0, totLyFullQ = 0, totLyRemQ = 0;
+
+    var rows = Array.from(tbody.children);
+    for (var r = 0; r < rows.length; r++) {
+      var tr = rows[r];
+      if (!tr || tr.tagName !== 'TR') continue;
+      if (tr.classList.contains('total-row') || tr.classList.contains('is-total-sub') || tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('expand-drawer-row') || tr.classList.contains('krito-inline-attr-drawer-v1634') || tr.classList.contains('krito-sub-unit-drawer-v1633')) continue;
+      if (!tr.children[partyIdx]) continue;
+
+      var bEl = tr.children[partyIdx].querySelector('b');
+      var pName = String(bEl ? bEl.textContent : tr.children[partyIdx].textContent || '').replace(/LY ONLY/i, '').trim();
+      var pKey = normUp(pName);
+
+      if (baQIdx >= 0 && baVIdx >= 0 && tr.children[baQIdx] && tr.children[baVIdx]) {
+        var qTxt = String(tr.children[baQIdx].textContent || '').trim();
+        if (qTxt !== '' && qTxt !== '0' && qTxt !== '-') {
+          cachedBaHtmlByParty105[pKey] = { q: tr.children[baQIdx].innerHTML, v: tr.children[baVIdx].innerHTML };
+        } else if (cachedBaHtmlByParty105[pKey] && !tr.classList.contains('krito-lyonly-row-v1660')) {
+          if (tr.children[baQIdx].innerHTML !== cachedBaHtmlByParty105[pKey].q) tr.children[baQIdx].innerHTML = cachedBaHtmlByParty105[pKey].q;
+          if (tr.children[baVIdx].innerHTML !== cachedBaHtmlByParty105[pKey].v) tr.children[baVIdx].innerHTML = cachedBaHtmlByParty105[pKey].v;
+        }
+      }
+
+      var cur = lookupParty105(curFullIdx, pName);
+      var lyT = lookupParty105(lyTillIdx, pName);
+      var lyF = lookupParty105(lyFullIdx, pName);
+      var remV = cut.isClosed ? 0 : Math.max(0, lyF.net - lyT.net);
+      var remQ = cut.isClosed ? 0 : Math.max(0, lyF.qty - lyT.qty);
+
+      var isVis = (tr.style.display !== 'none' && !tr.classList.contains('krito-gfilt-hidden-v1637'));
+      if (isVis) {
+        totCurV += cur.net; totLyTillV += lyT.net; totLyFullV += lyF.net; totLyRemV += remV;
+        totCurQ += cur.qty; totLyTillQ += lyT.qty; totLyFullQ += lyF.qty; totLyRemQ += remQ;
+      }
+
+      var zV = '<span style="color:#94a3b8;font-weight:600;">₹0</span>';
+      var zQ = '<span style="color:#94a3b8;font-weight:600;">0</span>';
+
+      if (vLyTillIdx >= 0 && tr.children[vLyTillIdx]) {
+        var wantVT = lyT.net ? fmtI(lyT.net) : zV;
+        if (tr.children[vLyTillIdx].innerHTML !== wantVT) tr.children[vLyTillIdx].innerHTML = wantVT;
+      }
+      if (vLyTillGrIdx >= 0 && tr.children[vLyTillGrIdx]) {
+        var wantVG = growthBadge(cur.net, lyT.net);
+        if (tr.children[vLyTillGrIdx].innerHTML !== wantVG) tr.children[vLyTillGrIdx].innerHTML = wantVG;
+      }
+      if (vLyRemIdx >= 0 && tr.children[vLyRemIdx]) {
+        var wantRV = remV ? fmtI(remV) : zV;
+        if (tr.children[vLyRemIdx].innerHTML !== wantRV) tr.children[vLyRemIdx].innerHTML = wantRV;
+      }
+      if (qLyTillIdx >= 0 && tr.children[qLyTillIdx]) {
+        var wantQT = lyT.qty ? fmtQ(lyT.qty) : zQ;
+        if (tr.children[qLyTillIdx].innerHTML !== wantQT) tr.children[qLyTillIdx].innerHTML = wantQT;
+      }
+      if (qLyTillGrIdx >= 0 && tr.children[qLyTillGrIdx]) {
+        var wantQG = growthBadge(cur.qty, lyT.qty);
+        if (tr.children[qLyTillGrIdx].innerHTML !== wantQG) tr.children[qLyTillGrIdx].innerHTML = wantQG;
+      }
+      if (qLyRemIdx >= 0 && tr.children[qLyRemIdx]) {
+        var wantRQ = remQ ? fmtQ(remQ) : zQ;
+        if (tr.children[qLyRemIdx].innerHTML !== wantRQ) tr.children[qLyRemIdx].innerHTML = wantRQ;
+      }
+    }
+
+    if (table._k97GrandState && table._k97GrandState.grandAcc) {
+      var ga = table._k97GrandState.grandAcc;
+      ga.vLyTill = totLyTillV; ga.vLyFull = totLyFullV; ga.vLyRem = totLyRemV;
+      ga.qLyTill = totLyTillQ; ga.qLyFull = totLyFullQ; ga.qLyRem = totLyRemQ;
+    }
+
+    var tfoot = table.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    var totTr = (tfoot && tfoot.children[0]) ? tfoot.children[0] : null;
+    if (totTr) {
+      if (vLyTillIdx >= 0 && totTr.children[vLyTillIdx]) {
+        var tv = '<b>' + fmtI(totLyTillV) + '</b>';
+        if (totTr.children[vLyTillIdx].innerHTML !== tv) totTr.children[vLyTillIdx].innerHTML = tv;
+      }
+      if (vLyTillGrIdx >= 0 && totTr.children[vLyTillGrIdx]) {
+        var tvg = growthBadge(totCurV, totLyTillV);
+        if (totTr.children[vLyTillGrIdx].innerHTML !== tvg) totTr.children[vLyTillGrIdx].innerHTML = tvg;
+      }
+      if (vLyRemIdx >= 0 && totTr.children[vLyRemIdx]) {
+        var trv = '<b>' + fmtI(totLyRemV) + '</b>';
+        if (totTr.children[vLyRemIdx].innerHTML !== trv) totTr.children[vLyRemIdx].innerHTML = trv;
+      }
+      if (qLyTillIdx >= 0 && totTr.children[qLyTillIdx]) {
+        var tq = '<b>' + fmtQ(totLyTillQ) + '</b>';
+        if (totTr.children[qLyTillIdx].innerHTML !== tq) totTr.children[qLyTillIdx].innerHTML = tq;
+      }
+      if (qLyTillGrIdx >= 0 && totTr.children[qLyTillGrIdx]) {
+        var tqg = growthBadge(totCurQ, totLyTillQ);
+        if (totTr.children[qLyTillGrIdx].innerHTML !== tqg) totTr.children[qLyTillGrIdx].innerHTML = tqg;
+      }
+      if (qLyRemIdx >= 0 && totTr.children[qLyRemIdx]) {
+        var trq = '<b>' + fmtQ(totLyRemQ) + '</b>';
+        if (totTr.children[qLyRemIdx].innerHTML !== trq) totTr.children[qLyRemIdx].innerHTML = trq;
+      }
+
+      // Sync hidden bottom tr.total-row to exact totTr HTML so v16.39 clone NEVER blinks!
+      var botTot = tbody.querySelector('tr.total-row');
+      if (botTot && botTot.innerHTML !== totTr.innerHTML) {
+        botTot.innerHTML = totTr.innerHTML;
+      }
+    }
+
+    applyBulletproofFreeze105(table);
+  }
+
+  window._kritoV16105Shared = {
+    applyBulletproofFreeze: applyBulletproofFreeze105,
+    freezeState: FREEZE_STATE_105,
+    getYesterdayCutoff: getYesterdayCutoff105,
+    fixStoreTillDateAndFreeze: fixStoreTillDateShieldV1660AndZeroBlink105
+  };
+
+  var raf105 = 0;
+  function schedule105() {
+    if (raf105) cancelAnimationFrame(raf105);
+    raf105 = requestAnimationFrame(function() {
+      raf105 = 0;
+      try { fixStoreTillDateShieldV1660AndZeroBlink105(); } catch (e) {}
+    });
+  }
+
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var frzBtn = t.closest('[data-k105-frz-key]');
+    if (frzBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var sc = frzBtn.getAttribute('data-k105-frz-scope') || 'STORE';
+      var ky = frzBtn.getAttribute('data-k105-frz-key') || '';
+      var fs = FREEZE_STATE_105[sc];
+      if (!fs.unfroze && fs.colKey === ky) { fs.unfroze = true; fs.colKey = ''; }
+      else { fs.unfroze = false; fs.colKey = ky; }
+      var tbl = frzBtn.closest('table');
+      if (tbl) applyBulletproofFreeze105(tbl);
+      return;
+    }
+
+    var unBtn = t.closest('[data-k105-unfrz]');
+    if (unBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var sc2 = unBtn.getAttribute('data-k105-unfrz') || 'STORE';
+      FREEZE_STATE_105[sc2].unfroze = true;
+      FREEZE_STATE_105[sc2].colKey = '';
+      FREEZE_STATE_105[sc2].rowIdx = -1;
+      if (sc2 === 'STORE') {
+        var sTb = document.getElementById('liveStoreTbody');
+        if (sTb) applyBulletproofFreeze105(sTb.closest('table'));
+      } else {
+        ['subStoreModalRoot', 'kritoUnitFsModalRootV1634'].forEach(function(id) {
+          var r = document.getElementById(id), tbl2 = r ? r.querySelector('.fs-modal-card table') : null;
+          if (tbl2) applyBulletproofFreeze105(tbl2);
+        });
+      }
+      return;
+    }
+
+    var rFrzBtn = t.closest('.krito-freeze-row-btn-v1624');
+    if (rFrzBtn && rFrzBtn.closest('#liveStoreTbody')) {
+      ev.preventDefault(); ev.stopPropagation();
+      var ri = parseInt(rFrzBtn.getAttribute('data-freeze-row-v1624') || '-1', 10);
+      FREEZE_STATE_105.STORE.rowIdx = (FREEZE_STATE_105.STORE.rowIdx === ri) ? -1 : ri;
+      var sTb2 = document.getElementById('liveStoreTbody');
+      if (sTb2) applyBulletproofFreeze105(sTb2.closest('table'));
+      return;
+    }
+
+    if (t.closest('#kritoMultiTypeBtnBarV1631') || t.closest('.krito-mtmon-wrap-v1640') || t.closest('#kritoStoreExpandFsBtnV1624') || t.closest('#kritoHideColWrapV1626')) {
+      var wrap = document.getElementById('liveStoreScrollWrap');
+      var savedL = wrap ? wrap.scrollLeft : 0;
+      setTimeout(function() {
+        schedule105();
+        if (wrap && savedL > 0 && wrap.scrollLeft === 0) wrap.scrollLeft = savedL;
+      }, 160);
+      setTimeout(function() {
+        schedule105();
+        if (wrap && savedL > 0 && wrap.scrollLeft === 0) wrap.scrollLeft = savedL;
+      }, 480);
+      setTimeout(schedule105, 920);
+    }
+  }, true);
+
+  window.addEventListener('resize', function() {
+    window.syncExcelFreezeAllTablesV1640();
+  });
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyAllMultiTypeTablesV1631', 'applyGlobalFilterEverywhereV1637'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16105A) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        setTimeout(schedule105, 220);
+        setTimeout(schedule105, 680);
+        setTimeout(schedule105, 1150);
+        return res;
+      };
+      window[fn]._v16105A = true;
+    }
+  });
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    setTimeout(schedule105, 320);
+    setTimeout(schedule105, 900);
+    setTimeout(schedule105, 1450);
+  }
+
+})();
+</script>
+<!-- ============================================================================
+     ❄️ SURGICAL LIVE LINK ADDON — PART 2 OF 2: UNIT/LOCATION FREEZE (v16.105B)
+     - Paste right after PART 1 (v16.105A) & before </body> in live.html
+     - 0% change to index.html, BA Portal (?ba=1), Hero Cards, or other layouts
+     - 1. Adds Bulletproof Freeze Panel inside Unit / Location Popups (Active Stores
+          Breakdown & Multi-Unit), frozen BY DEFAULT right after Party / Store Name
+     - 2. Locks upgraded Till-Date / FY / Category Sale columns inside Unit/Location
+          so closing Category Sale never reverts Unit/Location back to old columns
+     ============================================================================ -->
+<script>
+(function installUnitModalFreezeAndPermanentColLockV16105B() {
+
+  if (window._kritoV16105BUnitFreezeInstalled) return;
+  window._kritoV16105BUnitFreezeInstalled = true;
+
+  var sp105B = new URLSearchParams(window.location.search || '');
+  if (sp105B.get('ba') === '1' || sp105B.has('ba_unit') || sp105B.has('unit_name')) return;
+
+  var S = window._kritoV16105Shared;
+  if (!S) return;
+
+  function ensureUnitModalFullLayoutAndFreeze105(rootEl) {
+    if (!rootEl || !rootEl.firstElementChild) return;
+    var table = rootEl.querySelector('.fs-modal-card table');
+    if (!table) return;
+    var theadRow = table.querySelector('thead tr');
+    var tbody = table.querySelector('tbody');
+    if (!theadRow || !tbody) return;
+
+    // 1. Keep upgraded Value/Qty/Till-Date/FY + Category Sale columns locked (fixes 04:12 revert!)
+    var hasMetricCols = !!theadRow.querySelector('th.k97-metric-th, th.k96-metric-th');
+    var hasCatSaleCol = !!theadRow.querySelector('th.k97-th-catsale');
+
+    if (!hasMetricCols && window._kritoV1697AHelpers && typeof window._kritoV1697AHelpers.runAll === 'function') {
+      try { window._kritoV1697AHelpers.runAll(); } catch (e) {}
+    }
+    if (!hasCatSaleCol && window._kritoV1697BShared && typeof window._kritoV1697BShared.injectAllCategorySaleCols === 'function') {
+      try { window._kritoV1697BShared.injectAllCategorySaleCols(); } catch (e) {}
+    }
+
+    // 2. Shield Unit modal LY headers & sync hidden bottom tr.total-row (zero blink!)
+    var ths = Array.from(theadRow.children);
+    for (var i = 0; i < ths.length; i++) {
+      var mKey = ths[i].getAttribute('data-k97-key') || ths[i].getAttribute('data-k96-key') || '';
+      if (mKey === 'V_LY_TILL' || mKey === 'V_LY_FULL' || mKey === 'Q_LY_TILL' || mKey === 'Q_LY_FULL' || mKey === 'V_LY_YTD' || mKey === 'Q_LY_YTD' || mKey === 'V_LY_REM' || mKey === 'Q_LY_REM') {
+        var cur26 = ths[i].getAttribute('data-orig-title-v1626') || '';
+        if (cur26.toUpperCase().indexOf('LY ') === 0) {
+          ths[i].setAttribute('data-orig-title-v1626', 'Unit_' + mKey);
+        }
+      }
+    }
+
+    var tfoot = table.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    if (tfoot && tfoot.children[0]) {
+      while (tfoot.children.length > 1) tfoot.lastElementChild.remove();
+      var botTot = tbody.querySelector('tr.total-row');
+      if (botTot && botTot.innerHTML !== tfoot.children[0].innerHTML) {
+        botTot.innerHTML = tfoot.children[0].innerHTML;
+      }
+    }
+
+    // 3. Clean sticky overflow container + Default Freeze right after Party / Active Store Name
+    var scrollWrap = table.closest('.table-scroll');
+    if (scrollWrap) {
+      scrollWrap.style.position = 'relative';
+      scrollWrap.style.overflow = 'auto';
+    }
+
+    S.applyBulletproofFreeze(table);
+  }
+
+  function runAllUnitModals105() {
+    ensureUnitModalFullLayoutAndFreeze105(document.getElementById('subStoreModalRoot'));
+    ensureUnitModalFullLayoutAndFreeze105(document.getElementById('kritoUnitFsModalRootV1634'));
+  }
+
+  // Re-lock Unit/Location layout & Freeze Panes whenever Category Sale popup closes
+  if (typeof window.closeCatSaleModalV1697 === 'function' && !window.closeCatSaleModalV1697._v16105B) {
+    var origCloseCat = window.closeCatSaleModalV1697;
+    window.closeCatSaleModalV1697 = function() {
+      var res = origCloseCat.apply(this, arguments);
+      setTimeout(runAllUnitModals105, 60);
+      setTimeout(runAllUnitModals105, 220);
+      return res;
+    };
+    window.closeCatSaleModalV1697._v16105B = true;
+  }
+
+  function attachUnitObservers105() {
+    ['subStoreModalRoot', 'kritoUnitFsModalRootV1634'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (!el || el._k105UnitObs) return;
+      el._k105UnitObs = true;
+      var obs = new MutationObserver(function() {
+        if (!el.firstElementChild) return;
+        setTimeout(function() { ensureUnitModalFullLayoutAndFreeze105(el); }, 180);
+        setTimeout(function() { ensureUnitModalFullLayoutAndFreeze105(el); }, 420);
+      });
+      obs.observe(el, { childList: true });
+    });
+  }
+  attachUnitObservers105();
+  setTimeout(attachUnitObservers105, 900);
+
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.party-plus-btn') || t.closest('#kritoMultiUnitBtnV1634') || t.closest('.krito-ufm-typebar-v1634') || t.closest('#kritoUnitFsModalRootV1634') || t.closest('#subStoreModalRoot')) {
+      setTimeout(runAllUnitModals105, 200);
+      setTimeout(runAllUnitModals105, 480);
+    }
+  }, true);
+
+  document.addEventListener('input', function(ev) {
+    if (ev.target && (ev.target.id === 'kritoUfmSearchV1634' || ev.target.id === 'subStoreSearchInp')) {
+      setTimeout(runAllUnitModals105, 200);
+    }
+  }, true);
+
+})();
+</script>
 </body>
 </html>
