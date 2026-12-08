@@ -55076,5 +55076,557 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL ADDON ONLY: PER-GRAPH "Compare LY" TOGGLE ON EVERY GRAPH (v16.127)
+     - Paste right after v16.126 & before </body> in live.html (no delete needed)
+     - 0% setInterval / 0% MutationObserver / 0% change to any other section
+     - Adds an independent "⬜ Compare LY" toggle button to EVERY graph header
+       across Sell In, Sell Out, Tertiary & Stock (Trend + Group-Wise charts)
+     ============================================================================ -->
+<script>
+(function addPerGraphCompareLyToggleV16127() {
+
+  if (window._kritoV16127PerGraphLyInstalled) return;
+  window._kritoV16127PerGraphLyInstalled = true;
+
+  var sp127 = new URLSearchParams(window.location.search || '');
+  if (sp127.get('ba') === '1' || sp127.has('ba_unit') || sp127.has('unit_name')) return;
+
+  var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var FY_MON_ORDER = ['APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN','FEB','MAR'];
+  var PANEL_LY_ON = {};
+
+  if (!document.getElementById('kritoV16127Css')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16127Css';
+    st.textContent = [
+      '.k127-panel-tools{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;}',
+      '.k127-g-ly-btn{display:inline-flex;align-items:center;gap:4px;padding:2.5px 9px;border-radius:99px;border:1.5px solid #94a3b8;background:#ffffff;color:#475569;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;transition:all 0.15s ease;}',
+      '.k127-g-ly-btn:hover{border-color:#10b981;color:#065f46;background:#ecfdf5;}',
+      '.k127-g-ly-btn.is-on{background:linear-gradient(135deg,#059669,#10b981);color:#ffffff;border-color:#047857;box-shadow:0 2px 8px rgba(16,185,129,0.3);}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function normUp(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function daysInMon(yr, m1) { return new Date(yr, m1, 0).getDate(); }
+  function parseMon(pk) {
+    var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
+    return (m && MON_NUM[m[1]]) ? { mon3: m[1], monNum: MON_NUM[m[1]], year: parseInt(m[2], 10) } : null;
+  }
+  function fyStart(fy) {
+    var m = String(fy || '').match(/^(\d{4})-(\d{2})$/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+  function shiftFy(fy, dy) {
+    var sy = fyStart(fy); if (!sy) return '';
+    var ns = sy + dy;
+    return ns + '-' + pad2((ns + 1) % 100);
+  }
+  function fyMonthsList(fy) {
+    var sy = fyStart(fy); if (!sy) return [];
+    return ['APR-' + sy, 'MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy, 'AUG-' + sy, 'SEP-' + sy, 'OCT-' + sy, 'NOV-' + sy, 'DEC-' + sy, 'JAN-' + (sy + 1), 'FEB-' + (sy + 1), 'MAR-' + (sy + 1)];
+  }
+  function getCaseEntry(obj, key) {
+    if (!obj || !key) return null;
+    if (obj[key] !== undefined) return obj[key];
+    var ku = normUp(key), ks = Object.keys(obj);
+    for (var i = 0; i < ks.length; i++) if (normUp(ks[i]) === ku) return obj[ks[i]];
+    return null;
+  }
+  function getDatasetForType(typeKey) {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return {};
+    var br = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+    if (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[typeKey] && LIVE_PAYLOAD.datasets[typeKey][br]) {
+      return LIVE_PAYLOAD.datasets[typeKey][br];
+    }
+    if (typeKey === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br]) return LIVE_PAYLOAD.brands[br];
+    return {};
+  }
+  function getAllowedSet(headerName) {
+    if (!headerName || headerName === 'ALL_WITH_PROMO') return null;
+    if (typeof window.getStrictAllowedHeaderSetV1641 === 'function') {
+      var s41 = window.getStrictAllowedHeaderSetV1641(headerName);
+      if (s41 instanceof Set && s41.size > 0) return s41;
+    }
+    if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.allowedHeaderValues && Array.isArray(ACTIVE_LINK.allowedHeaderValues[headerName])) {
+      var s = new Set();
+      ACTIVE_LINK.allowedHeaderValues[headerName].forEach(function(v) { s.add(normUp(v)); });
+      if (s.size > 0) return s;
+    }
+    return null;
+  }
+  function isSubValOk(valName, allowSet, subCatFilter) {
+    var vu = normUp(valName);
+    if (subCatFilter && subCatFilter !== 'ALL') return vu === normUp(subCatFilter);
+    if (allowSet) return allowSet.has(vu);
+    return vu.indexOf('PROMO') === -1;
+  }
+
+  function getFySpec127(selFy) {
+    var now = new Date();
+    var ny = now.getFullYear(), nm = now.getMonth() + 1, nd = now.getDate();
+    var curFyStart = (nm <= 3) ? (ny - 1) : ny;
+    var curFy = curFyStart + '-' + pad2((curFyStart + 1) % 100);
+    if (selFy !== curFy) {
+      return { isRunningFy: false, maxIdx: fyStart(selFy) > curFyStart ? -1 : 11, cutDay: 31 };
+    }
+    var fyIdx = (nm >= 4) ? (nm - 4) : (nm + 8);
+    var cutDay = Math.max(1, Math.min(nd - 1, daysInMon(ny, nm)));
+    return { isRunningFy: true, maxIdx: fyIdx, cutDay: cutDay };
+  }
+
+  function getPeriodMetrics127(pObj, headerName, subCatFilter) {
+    var out = { qty: 0, net: 0, hasData: false };
+    if (!pObj) return out;
+    var hasSub = !!(subCatFilter && subCatFilter !== 'ALL');
+    if ((!headerName || headerName === 'ALL_WITH_PROMO') && !hasSub) {
+      var gt = pObj.grandTotal || pObj.summary;
+      if (gt && (Number(gt.qty) || Number(gt.net))) return { qty: Math.round(Number(gt.qty) || 0), net: Math.round(Number(gt.net) || 0), hasData: true };
+      if (Array.isArray(pObj.stores)) {
+        for (var i = 0; i < pObj.stores.length; i++) {
+          out.qty += Number(pObj.stores[i].qty) || 0;
+          out.net += Number(pObj.stores[i].net) || 0;
+          out.hasData = true;
+        }
+        out.qty = Math.round(out.qty); out.net = Math.round(out.net);
+      }
+      return out;
+    }
+    var aObj = (pObj.attributes && headerName) ? getCaseEntry(pObj.attributes, headerName) : null;
+    if (!aObj) return hasSub ? out : getPeriodMetrics127(pObj, 'ALL_WITH_PROMO', 'ALL');
+    var allowSet = getAllowedSet(headerName);
+    if (aObj.totalsMetrics) {
+      var ks = Object.keys(aObj.totalsMetrics);
+      for (var k = 0; k < ks.length; k++) {
+        if (!isSubValOk(ks[k], allowSet, subCatFilter)) continue;
+        var arr = aObj.totalsMetrics[ks[k]];
+        if (!Array.isArray(arr)) continue;
+        out.qty += Number(arr[0]) || 0; out.net += Number(arr[1]) || 0; out.hasData = true;
+      }
+      out.qty = Math.round(out.qty); out.net = Math.round(out.net);
+      return out;
+    }
+    if (aObj.totals) {
+      var full = getPeriodMetrics127(pObj, 'ALL_WITH_PROMO', 'ALL');
+      var sumQ = 0, totAllQ = 0;
+      Object.keys(aObj.totals).forEach(function(v) {
+        var q = Number(aObj.totals[v]) || 0;
+        totAllQ += q;
+        if (isSubValOk(v, allowSet, subCatFilter)) { sumQ += q; out.hasData = true; }
+      });
+      out.qty = Math.round(sumQ);
+      out.net = (totAllQ > 0 && full.net) ? Math.round(full.net * (sumQ / totAllQ)) : 0;
+      return out;
+    }
+    return hasSub ? out : getPeriodMetrics127(pObj, 'ALL_WITH_PROMO', 'ALL');
+  }
+
+  function getPeriodTillDay127(pk, pObj, maxDay, headerName, subCatFilter, isStock) {
+    if (!pObj) return { qty: 0, net: 0, hasData: false };
+    var fullF = getPeriodMetrics127(pObj, headerName, subCatFilter);
+    if (isStock || maxDay >= 31 || !pObj.daily || !Array.isArray(pObj.daily.r)) return fullF;
+    var p = parseMon(pk); if (!p) return fullF;
+    var ym = p.year + '-' + pad2(p.monNum) + '-', dQ = 0, dN = 0, hasD = false;
+    for (var i = 0; i < pObj.daily.r.length; i++) {
+      var iso = String(pObj.daily.r[i][0] || '');
+      if (iso.indexOf(ym) !== 0 || iso.length < 10) continue;
+      var dn = parseInt(iso.slice(8, 10), 10);
+      if (dn < 1 || dn > maxDay) continue;
+      dQ += Number(pObj.daily.r[i][2]) || 0; dN += Number(pObj.daily.r[i][3]) || 0; hasD = true;
+    }
+    if (!hasD) return fullF;
+    var fullA = getPeriodMetrics127(pObj, 'ALL_WITH_PROMO', 'ALL');
+    if ((!headerName || headerName === 'ALL_WITH_PROMO') && (!subCatFilter || subCatFilter === 'ALL')) {
+      return { qty: Math.round(dQ), net: Math.round(dN), hasData: true };
+    }
+    return {
+      qty: fullA.qty > 0 ? Math.round(dQ * (fullF.qty / fullA.qty)) : 0,
+      net: fullA.net > 0 ? Math.round(dN * (fullF.net / fullA.net)) : 0,
+      hasData: fullF.hasData
+    };
+  }
+
+  function getCatBreakdown127(ds, periodKeys, headerName, isStock, tillDay) {
+    var map = {};
+    if (!ds || !headerName || headerName === 'ALL_WITH_PROMO') return map;
+    var allowSet = getAllowedSet(headerName);
+    var keys = periodKeys.slice();
+    if (isStock) {
+      var lat = '';
+      for (var li = periodKeys.length - 1; li >= 0; li--) {
+        var p = ds[periodKeys[li]];
+        if (p && p.grandTotal && (Number(p.grandTotal.qty) > 0 || Number(p.grandTotal.net) > 0)) { lat = periodKeys[li]; break; }
+      }
+      keys = lat ? [lat] : [];
+    }
+    for (var i = 0; i < keys.length; i++) {
+      var pk = keys[i], pObj = ds[pk];
+      if (!pObj || !pObj.attributes) continue;
+      var aObj = getCaseEntry(pObj.attributes, headerName);
+      if (!aObj) continue;
+      var qR = 1, nR = 1;
+      if (!isStock && tillDay && tillDay < 31 && i === keys.length - 1) {
+        var fA = getPeriodMetrics127(pObj, 'ALL_WITH_PROMO', 'ALL');
+        var dA = getPeriodTillDay127(pk, pObj, tillDay, 'ALL_WITH_PROMO', 'ALL', false);
+        if (fA.qty > 0 && dA.hasData) qR = Math.min(1, dA.qty / fA.qty);
+        if (fA.net > 0 && dA.hasData) nR = Math.min(1, dA.net / fA.net);
+      }
+      if (aObj.totalsMetrics) {
+        Object.keys(aObj.totalsMetrics).forEach(function(v) {
+          if (!isSubValOk(v, allowSet, 'ALL')) return;
+          var arr = aObj.totalsMetrics[v]; if (!Array.isArray(arr)) return;
+          var vu = normUp(v);
+          if (!map[vu]) map[vu] = { name: v, qty: 0, net: 0 };
+          map[vu].qty += (Number(arr[0]) || 0) * qR;
+          map[vu].net += (Number(arr[1]) || 0) * nR;
+        });
+      } else if (aObj.totals) {
+        var full = getPeriodMetrics127(pObj, 'ALL_WITH_PROMO', 'ALL'), totQ = 0;
+        Object.keys(aObj.totals).forEach(function(v) { totQ += Number(aObj.totals[v]) || 0; });
+        Object.keys(aObj.totals).forEach(function(v) {
+          if (!isSubValOk(v, allowSet, 'ALL')) return;
+          var q = Number(aObj.totals[v]) || 0, vu = normUp(v);
+          if (!map[vu]) map[vu] = { name: v, qty: 0, net: 0 };
+          map[vu].qty += q * qR;
+          if (totQ > 0 && full.net) map[vu].net += (full.net * (q / totQ)) * nR;
+        });
+      }
+    }
+    Object.keys(map).forEach(function(k) { map[k].qty = Math.round(map[k].qty); map[k].net = Math.round(map[k].net); });
+    return map;
+  }
+
+  function getFyTotal127(ds, fy, headerName, subCat, isStock, maxIdx, cutDay) {
+    var ms = fyMonthsList(fy).slice(0, maxIdx + 1);
+    if (isStock) {
+      for (var i = ms.length - 1; i >= 0; i--) {
+        var m = getPeriodMetrics127(ds[ms[i]], headerName, subCat);
+        if (m.hasData && (m.qty > 0 || m.net > 0)) return m;
+      }
+      return { qty: 0, net: 0, hasData: false };
+    }
+    var q = 0, n = 0, has = false;
+    for (var j = 0; j < ms.length; j++) {
+      var p = (j === maxIdx && cutDay < 31)
+        ? getPeriodTillDay127(ms[j], ds[ms[j]], cutDay, headerName, subCat, false)
+        : getPeriodMetrics127(ds[ms[j]], headerName, subCat);
+      if (p.hasData && (p.qty !== 0 || p.net !== 0)) { q += p.qty; n += p.net; has = true; }
+    }
+    return { qty: Math.round(q), net: Math.round(n), hasData: has };
+  }
+
+  function makeGreyGrad(isHoriz) {
+    return function(ctxObj) {
+      var chart = ctxObj.chart, area = chart.chartArea;
+      if (!area) return '#94a3b8';
+      var g = isHoriz
+        ? chart.ctx.createLinearGradient(area.left, 0, area.right, 0)
+        : chart.ctx.createLinearGradient(0, area.bottom, 0, area.top);
+      g.addColorStop(0, '#cbd5e1');
+      g.addColorStop(1, '#94a3b8');
+      return g;
+    };
+  }
+
+  function getUiContext127() {
+    var actFyBtn = document.querySelector('#kritoBossFyBarV16126 .k126-fy-tab.is-active');
+    var selFy = actFyBtn ? (actFyBtn.getAttribute('data-k126-fy') || '2026-27') : '2026-27';
+    var actGranBtn = document.querySelector('#kritoBossFyBarV16126 .k126-gran-btn.is-active');
+    var gran = actGranBtn ? (actGranBtn.getAttribute('data-k126-gran') || 'MONTH') : 'MONTH';
+    var sHdrEl = document.getElementById('k126SalesHdrSel');
+    var sCatEl = document.getElementById('k126SubCatSel');
+    var st2El  = document.getElementById('k126StockHdr2Sel');
+    var salesHdr = sHdrEl ? (sHdrEl.value || 'ALL_WITH_PROMO') : 'ALL_WITH_PROMO';
+    var subCat   = sCatEl ? (sCatEl.value || 'ALL') : 'ALL';
+    var stk2Hdr  = st2El  ? (st2El.value || '') : '';
+    var globLyBtn = document.getElementById('k126GlobalLyBtn');
+    var globalLyOn = !!(globLyBtn && globLyBtn.classList.contains('is-on'));
+    return { selFy: selFy, lyFy: shiftFy(selFy, -1), gran: gran, salesHdr: salesHdr, subCat: subCat, stk2Hdr: stk2Hdr, globalLyOn: globalLyOn };
+  }
+
+  function applyLyStateToSinglePanel127(canvasId, wantLy) {
+    if (typeof window.Chart === 'undefined') return;
+    var cv = document.getElementById(canvasId);
+    if (!cv) return;
+    var ch = window.Chart.getChart ? window.Chart.getChart(cv) : null;
+    if (!ch || !ch.data || !ch.data.datasets || !ch.data.datasets[0]) return;
+
+    var panel = cv.closest('.k126-chart-panel');
+    if (panel) {
+      var titleEl = panel.querySelector('.k126-panel-title');
+      if (titleEl) {
+        if (wantLy) titleEl.innerHTML = titleEl.innerHTML.replace(/CY Only/g, 'CY vs LY');
+        else titleEl.innerHTML = titleEl.innerHTML.replace(/CY vs LY/g, 'CY Only');
+      }
+      var btn = panel.querySelector('.k127-g-ly-btn');
+      if (btn) {
+        btn.classList.toggle('is-on', wantLy);
+        btn.textContent = wantLy ? '☑️ Compare LY: ON' : '⬜ Compare LY';
+      }
+    }
+
+    var m = canvasId.match(/^k126Asa_(SI|SO|TR|ST)_(TREND_VAL|TREND_QTY|GRP_VAL|GRP_QTY|G1_QTY|G2_QTY)$/);
+    if (!m) return;
+
+    var code = m[1], kind = m[2];
+    var typeMap = { SI: 'SELL_IN', SO: 'SELL_OUT', TR: 'TERTIARY', ST: 'STOCK' };
+    var ds = getDatasetForType(typeMap[code]);
+    var isStock = (code === 'ST');
+    var isVal = (kind.indexOf('_VAL') !== -1);
+    var isTrend = (kind.indexOf('TREND_') === 0);
+
+    var ctx = getUiContext127();
+    var fySpec = getFySpec127(ctx.selFy);
+    var cutD = fySpec.isRunningFy ? fySpec.cutDay : 31;
+
+    var hdr = ctx.salesHdr;
+    if (code === 'ST' && kind === 'G2_QTY') hdr = ctx.stk2Hdr;
+
+    if (isTrend) {
+      if (ctx.gran === 'FY') {
+        if (!wantLy) {
+          ch.data.datasets = [ch.data.datasets[0]];
+          ch.update();
+          return;
+        }
+        var fyLabels = ch.data.labels || [];
+        var prevArr = fyLabels.map(function(lbl) {
+          var fm = String(lbl || '').match(/(\d{4}-\d{2})/);
+          if (!fm) return 0;
+          var pFy = shiftFy(fm[1], -1);
+          var t = getFyTotal127(ds, pFy, hdr, ctx.subCat, isStock, fySpec.isRunningFy ? fySpec.maxIdx : 11, cutD);
+          return isVal ? t.net : t.qty;
+        });
+        ch.data.datasets = [
+          ch.data.datasets[0],
+          {
+            label: isVal ? 'Prev FY Value (₹)' : 'Prev FY Qty (Pcs)',
+            data: prevArr,
+            _isLy: true,
+            _lblCol: '#64748b',
+            backgroundColor: makeGreyGrad(false),
+            hoverBackgroundColor: '#64748b',
+            borderColor: '#94a3b8',
+            borderWidth: 1,
+            borderRadius: 6,
+            borderSkipped: false,
+            maxBarThickness: 34
+          }
+        ];
+        ch.update();
+        return;
+      }
+
+      var fyMs = fyMonthsList(ctx.selFy), lyMs = fyMonthsList(ctx.lyFy);
+      var labels = [], cyArr = [], lyArr = [];
+      for (var i = 0; i <= fySpec.maxIdx && i < fyMs.length; i++) {
+        var isCurRun = (fySpec.isRunningFy && i === fySpec.maxIdx);
+        var dCut = isCurRun ? fySpec.cutDay : 31;
+        var cm = isCurRun ? getPeriodTillDay127(fyMs[i], ds[fyMs[i]], dCut, hdr, ctx.subCat, isStock) : getPeriodMetrics127(ds[fyMs[i]], hdr, ctx.subCat);
+        var lm = isCurRun ? getPeriodTillDay127(lyMs[i], ds[lyMs[i]], dCut, hdr, ctx.subCat, isStock) : getPeriodMetrics127(ds[lyMs[i]], hdr, ctx.subCat);
+        if (cm.hasData || (wantLy && lm.hasData)) {
+          labels.push(isCurRun ? (FY_MON_ORDER[i] + ' (' + dCut + 'd)') : FY_MON_ORDER[i]);
+          cyArr.push(isVal ? cm.net : cm.qty);
+          lyArr.push(isVal ? lm.net : lm.qty);
+        }
+      }
+      ch.data.labels = labels;
+      ch.data.datasets[0].data = cyArr;
+      if (wantLy) {
+        ch.data.datasets = [
+          ch.data.datasets[0],
+          {
+            label: 'LY ' + ctx.lyFy + (isVal ? ' (₹)' : ' (Pcs)'),
+            data: lyArr,
+            _isLy: true,
+            _lblCol: '#64748b',
+            backgroundColor: makeGreyGrad(false),
+            hoverBackgroundColor: '#64748b',
+            borderColor: '#94a3b8',
+            borderWidth: 1,
+            borderRadius: 6,
+            borderSkipped: false,
+            maxBarThickness: 34
+          }
+        ];
+      } else {
+        ch.data.datasets = [ch.data.datasets[0]];
+      }
+      ch.update();
+      return;
+    }
+
+    var cyKeys = fyMonthsList(ctx.selFy).slice(0, fySpec.maxIdx + 1);
+    var lyKeys = fyMonthsList(ctx.lyFy).slice(0, fySpec.maxIdx + 1);
+    var cyM = getCatBreakdown127(ds, cyKeys, hdr, isStock, cutD);
+    var lyM = wantLy ? getCatBreakdown127(ds, lyKeys, hdr, isStock, cutD) : {};
+
+    var ks = Array.from(new Set([].concat(Object.keys(cyM), Object.keys(lyM))));
+    var allItems = ks.map(function(k) {
+      var c = cyM[k] || { name: '', qty: 0, net: 0 }, l = lyM[k] || { name: '', qty: 0, net: 0 };
+      return { name: c.name || l.name || k, cyV: c.net, lyV: l.net, cyQ: c.qty, lyQ: l.qty };
+    }).filter(function(x) {
+      return (isVal ? (x.cyV || (wantLy && x.lyV)) : (x.cyQ || (wantLy && x.lyQ))) && (ctx.subCat === 'ALL' || normUp(x.name) === normUp(ctx.subCat) || isStock);
+    });
+
+    var totCyAll = allItems.reduce(function(acc, x) { return acc + (isVal ? x.cyV : x.cyQ); }, 0) || 1;
+    var topItems = allItems.sort(function(a, b) {
+      return isVal ? ((b.cyV - a.cyV) || (b.lyV - a.lyV)) : ((b.cyQ - a.cyQ) || (b.lyQ - a.lyQ));
+    }).slice(0, 8);
+
+    if (topItems.length === 0) return;
+
+    ch.data.labels = topItems.map(function(x) {
+      var v = isVal ? x.cyV : x.cyQ;
+      var sh = totCyAll > 0 ? Math.round((v / totCyAll) * 100) : 0;
+      var nm = x.name.length > 15 ? (x.name.slice(0, 15) + '…') : x.name;
+      return nm + ' (' + sh + '%)';
+    });
+    ch.data.datasets[0].data = topItems.map(function(x) { return isVal ? x.cyV : x.cyQ; });
+
+    if (wantLy) {
+      ch.data.datasets = [
+        ch.data.datasets[0],
+        {
+          label: 'LY ' + ctx.lyFy,
+          data: topItems.map(function(x) { return isVal ? x.lyV : x.lyQ; }),
+          _isLy: true,
+          _lblCol: '#64748b',
+          backgroundColor: makeGreyGrad(true),
+          hoverBackgroundColor: '#64748b',
+          borderColor: '#94a3b8',
+          borderWidth: 1,
+          borderRadius: 6,
+          borderSkipped: false,
+          maxBarThickness: 15
+        }
+      ];
+    } else {
+      ch.data.datasets = [ch.data.datasets[0]];
+    }
+    ch.update();
+  }
+
+  function mountPerGraphLyButtons127() {
+    var root = document.getElementById('kritoAsaRootV16126');
+    if (root) {
+      var globLyBtn = document.getElementById('k126GlobalLyBtn');
+      var globalOn = !!(globLyBtn && globLyBtn.classList.contains('is-on'));
+      var panels = root.querySelectorAll('.k126-chart-panel');
+
+      for (var i = 0; i < panels.length; i++) {
+        var panel = panels[i];
+        var cv = panel.querySelector('canvas[id^="k126Asa_"]');
+        var head = panel.querySelector('.k126-panel-head');
+        if (!cv || !head) continue;
+        var cid = cv.id;
+        if (head.querySelector('.k127-g-ly-btn')) continue;
+
+        var isOn = (PANEL_LY_ON[cid] !== undefined) ? !!PANEL_LY_ON[cid] : globalOn;
+        var tagEl = head.querySelector('.k126-panel-tag');
+        var tools = document.createElement('span');
+        tools.className = 'k127-panel-tools';
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'k127-g-ly-btn' + (isOn ? ' is-on' : '');
+        btn.setAttribute('data-k127-cid', cid);
+        btn.textContent = isOn ? '☑️ Compare LY: ON' : '⬜ Compare LY';
+        tools.appendChild(btn);
+
+        if (tagEl) tools.appendChild(tagEl);
+        head.appendChild(tools);
+
+        if (isOn !== globalOn) {
+          applyLyStateToSinglePanel127(cid, isOn);
+        }
+      }
+    }
+
+    ['chartMonthComparison', 'chartManagerBar'].forEach(function(stdId) {
+      var cvS = document.getElementById(stdId);
+      if (!cvS || cvS.offsetParent === null) return;
+      var card = cvS.closest('.chart-card');
+      var head = card ? card.querySelector('.chart-card-head') : null;
+      if (!head || head.querySelector('.k127-g-ly-btn')) return;
+      var ch = (window.Chart && window.Chart.getChart) ? window.Chart.getChart(cvS) : null;
+      var lyVis = !!(ch && ch.data && ch.data.datasets && ch.data.datasets[1] && !ch.data.datasets[1].hidden);
+      var btnS = document.createElement('button');
+      btnS.type = 'button';
+      btnS.className = 'k127-g-ly-btn' + (lyVis ? ' is-on' : '');
+      btnS.setAttribute('data-k127-std-cid', stdId);
+      btnS.textContent = lyVis ? '☑️ Compare LY: ON' : '⬜ Compare LY';
+      head.appendChild(btnS);
+    });
+  }
+
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var pBtn = t.closest('[data-k127-cid]');
+    if (pBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var cid = pBtn.getAttribute('data-k127-cid');
+      var nextOn = !pBtn.classList.contains('is-on');
+      PANEL_LY_ON[cid] = nextOn;
+      applyLyStateToSinglePanel127(cid, nextOn);
+      return;
+    }
+
+    var sBtn = t.closest('[data-k127-std-cid]');
+    if (sBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var scid = sBtn.getAttribute('data-k127-std-cid');
+      var chS = (window.Chart && window.Chart.getChart) ? window.Chart.getChart(scid) : null;
+      if (chS && chS.data && chS.data.datasets && chS.data.datasets[1]) {
+        var nextS = !sBtn.classList.contains('is-on');
+        chS.data.datasets[1].hidden = !nextS;
+        chS.update();
+        sBtn.classList.toggle('is-on', nextS);
+        sBtn.textContent = nextS ? '☑️ Compare LY: ON' : '⬜ Compare LY';
+      }
+      return;
+    }
+
+    if (t.closest('#k126GlobalLyBtn')) {
+      PANEL_LY_ON = {};
+      setTimeout(mountPerGraphLyButtons127, 45);
+      return;
+    }
+
+    if (t.closest('[data-k126-fy]') || t.closest('[data-k126-gran]')) {
+      setTimeout(mountPerGraphLyButtons127, 50);
+    }
+  }, true);
+
+  document.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.id === 'kritoBossModeSelV16126' || el.id === 'k126SalesHdrSel' || el.id === 'k126SubCatSel' || el.id === 'k126StockHdr2Sel') {
+      setTimeout(mountPerGraphLyButtons127, 50);
+    }
+  }, true);
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16127) {
+    var origRender127 = window.renderApp;
+    window.renderApp = function() {
+      var res = origRender127.apply(this, arguments);
+      setTimeout(mountPerGraphLyButtons127, 60);
+      setTimeout(mountPerGraphLyButtons127, 320);
+      return res;
+    };
+    window.renderApp._v16127 = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    setTimeout(mountPerGraphLyButtons127, 180);
+    setTimeout(mountPerGraphLyButtons127, 600);
+  }
+
+})();
+</script>
 </body>
 </html>
