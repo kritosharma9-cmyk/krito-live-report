@@ -49110,5 +49110,116 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL FIX ONLY: REMOVE DUPLICATE ❄️ IN "#" FREEZE COLUMN (v16.118)
+     - Paste right after v16.117 & before </body> in live.html (no delete needed)
+     - 0% setInterval / 0% MutationObserver / 0% change to any other section
+     - Removes non-metric data-k96-key from "#", "Date Wise", etc. so State
+       switching NEVER adds extra ❄️ icons into Row 1 / Row 2 & cleans "#" col
+     ============================================================================ -->
+<script>
+(function fixDuplicateSnowflakeFreezeColV16118() {
+  if (window._kritoV16118FreezeColCleanInstalled) return;
+  window._kritoV16118FreezeColCleanInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  function isRealMetricKey118(k) {
+    if (!k) return false;
+    return k.indexOf('V_') === 0 || k.indexOf('Q_') === 0 || k === 'MRP' || k === 'DIS_PCT';
+  }
+
+  function cleanNonMetricKeysAndSerialCol118() {
+    var tbody = document.getElementById('liveStoreTbody');
+    if (!tbody) return;
+    var table = tbody.closest('table');
+    if (!table) return;
+    var thRow = table.querySelector('thead tr:first-child');
+    if (!thRow) return;
+
+    var ths = thRow.children;
+    for (var i = 0; i < ths.length; i++) {
+      var k96 = ths[i].getAttribute('data-k96-key') || '';
+      if (k96 && !isRealMetricKey118(k96)) {
+        ths[i].removeAttribute('data-k96-key');
+      }
+    }
+
+    var rows = tbody.children;
+    var shrunkAny = false;
+    for (var r = 0; r < rows.length; r++) {
+      var tr = rows[r];
+      if (!tr || tr.tagName !== 'TR') continue;
+      if (tr.classList.contains('total-row') || tr.classList.contains('is-total-sub') ||
+          tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('expand-drawer-row')) continue;
+
+      var td0 = tr.children[0];
+      if (!td0) continue;
+
+      var sp0 = td0.querySelector('span');
+      if (sp0 && /\u2744/.test(sp0.textContent || '')) {
+        sp0.textContent = (sp0.textContent || '').replace(/[\u2744\uFE0F]/g, '').trim();
+        shrunkAny = true;
+      }
+
+      var btns = td0.querySelectorAll('.krito-freeze-row-btn-v1624');
+      for (var b = 1; b < btns.length; b++) {
+        btns[b].remove();
+        shrunkAny = true;
+      }
+      if (btns.length === 1 && btns[0].textContent !== '❄️') {
+        btns[0].textContent = '❄️';
+        shrunkAny = true;
+      }
+    }
+
+    if (shrunkAny) {
+      requestAnimationFrame(function() {
+        try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      });
+    }
+  }
+
+  document.addEventListener('change', function(ev) {
+    if (ev.target && (ev.target.id === 'kritoStateFilterSelV16113' || ev.target.id === 'kritoStateFilterSelV16110')) {
+      setTimeout(cleanNonMetricKeysAndSerialCol118, 25);
+      setTimeout(cleanNonMetricKeysAndSerialCol118, 200);
+    }
+  }, true);
+
+  document.addEventListener('input', function(ev) {
+    if (ev.target && ev.target.id === 'kritoSmoothSearchInpV16109') {
+      setTimeout(cleanNonMetricKeysAndSerialCol118, 25);
+    }
+  }, true);
+
+  document.addEventListener('click', function(ev) {
+    if (ev.target && ev.target.closest && (ev.target.closest('#kritoSmoothSearchClrV16109') || ev.target.closest('.k105-frz-btn') || ev.target.closest('.krito-freeze-row-btn-v1624'))) {
+      setTimeout(cleanNonMetricKeysAndSerialCol118, 30);
+      setTimeout(cleanNonMetricKeysAndSerialCol118, 220);
+    }
+  }, true);
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyAllMultiTypeTablesV1631', 'applyGlobalFilterEverywhereV1637'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16118) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        cleanNonMetricKeysAndSerialCol118();
+        setTimeout(cleanNonMetricKeysAndSerialCol118, 220);
+        setTimeout(cleanNonMetricKeysAndSerialCol118, 950);
+        return res;
+      };
+      window[fn]._v16118 = true;
+    }
+  });
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    setTimeout(cleanNonMetricKeysAndSerialCol118, 150);
+    setTimeout(cleanNonMetricKeysAndSerialCol118, 950);
+  }
+})();
+</script>
 </body>
 </html>
