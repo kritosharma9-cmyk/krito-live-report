@@ -44923,17 +44923,17 @@ start30SecCountdownLoop();
 })();
 </script>
 <!-- ============================================================================
-     🛡️ SURGICAL LIVE LINK FIX ONLY (v16.109-FIX — REPLACES v16.108 & v16.109)
+     🛡️ SURGICAL LIVE LINK FIX ONLY (v16.109-FIX2 — REPLACES v16.109-FIX)
      - Paste right after v16.107 & before </body> in live.html
-     - FIXES: PIN Unlock hang/freeze completely (zero MutationObserver loops,
-       zero DOM tug-of-war with v16.26 / v16.34 / v16.41C / v16.60)
-     - INCLUDES: Fast IndexedDB Refresh + Zero-Blink Till Date + State Dropdown +
-       Outside Smooth Search + Icon-Only Full Screen + Single "⚙️ Options" Menu
+     - LEFT CORNER : [ 📊 Report: Individual Store Data (24) ▾ ]  [ 📍 State: ... ▾ ]
+     - RIGHT CORNER: [ 🔍 Search Party or Manager... ]  [ ⚙️ Options ▾ ]  [ ⛶ ]
+     - INCLUDES: Fast IndexedDB Refresh + Zero-Blink Till Date + Smooth Search
      ============================================================================ -->
 <script>
-(function installKritoSafeFastAndToolbarV16109Fix() {
+(function installKritoSafeFastAndToolbarV16109Fix2() {
 
-  if (window._kritoV16109FixInstalled) return;
+  if (window._kritoV16109Fix2Installed) return;
+  window._kritoV16109Fix2Installed = true;
   window._kritoV16109FixInstalled = true;
 
   var sp = new URLSearchParams(window.location.search || '');
@@ -45195,7 +45195,7 @@ start30SecCountdownLoop();
     return c === 'live_data.json' || c === './live_data.json' || c.slice(-15) === '/live_data.json';
   }
 
-  if (prevFetch && !window.fetch._v16109Fix) {
+  if (prevFetch && !window.fetch._v16109Fix2) {
     window.fetch = async function(input, init) {
       var u = (typeof input === 'string') ? input : (input && input.url ? String(input.url) : '');
       var m = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
@@ -45215,10 +45215,10 @@ start30SecCountdownLoop();
       }
       return prevFetch(input, init);
     };
-    window.fetch._v16109Fix = true;
+    window.fetch._v16109Fix2 = true;
   }
 
-  if (typeof window.fetchLiveReportData === 'function' && !window.fetchLiveReportData._v16109Fix) {
+  if (typeof window.fetchLiveReportData === 'function' && !window.fetchLiveReportData._v16109Fix2) {
     window.fetchLiveReportData = async function(isAutoTick) {
       if (typeof IS_FETCHING_NOW !== 'undefined' && IS_FETCHING_NOW) return;
       if (typeof IS_FETCHING_NOW !== 'undefined') IS_FETCHING_NOW = true;
@@ -45250,7 +45250,7 @@ start30SecCountdownLoop();
         if (el) el.textContent = '30s';
       }
     };
-    window.fetchLiveReportData._v16109Fix = true;
+    window.fetchLiveReportData._v16109Fix2 = true;
   }
 
   function interceptEarlyManifest() {
@@ -45278,7 +45278,7 @@ start30SecCountdownLoop();
   if (isBaPortal) return;
 
   // =========================================================================
-  // PART 2: SAFE ZERO-BLINK TILL-DATE LOCK (USES takeRecords() -> 0% LOOP!)
+  // PART 2: SAFE ZERO-BLINK TILL-DATE LOCK (takeRecords() -> 0% LOOP)
   // =========================================================================
   var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
   var SHORT_MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -45630,7 +45630,6 @@ start30SecCountdownLoop();
         }
       }
     } catch (e) {} finally {
-      // Flush our own mutations BEFORE unlocking so observers NEVER re-trigger on our writes!
       if (grandObs) grandObs.takeRecords();
       if (theadObs) theadObs.takeRecords();
       isSyncingBlink = false;
@@ -45645,7 +45644,6 @@ start30SecCountdownLoop();
       watchedGrand = gc;
       grandObs = new MutationObserver(function() {
         if (isSyncingBlink) return;
-        // Clear stamps only when an external script overwrote a Till-Date cell
         var els = gc.querySelectorAll('[data-k109s]');
         for (var i = 0; i < els.length; i++) els[i].removeAttribute('data-k109s');
         applyZeroBlinkSafe();
@@ -45665,36 +45663,34 @@ start30SecCountdownLoop();
   }
 
   // =========================================================================
-  // PART 3: STATE DROPDOWN + OUTSIDE SMOOTH SEARCH + ICON-ONLY FULL SCREEN
-  //         + SINGLE "⚙️ Options ▾" MENU (ZERO DOM MOVING -> ZERO FREEZE!)
+  // PART 3: EXACT TOOLBAR LAYOUT (ZERO CONFLICT WITH v16.24 / v16.26 / v16.96)
+  //   LEFT CORNER : [ 📊 Report: Individual Store Data (24) ▾ ]  [ 📍 State: ... ▾ ]
+  //   RIGHT CORNER: [ 🔍 Search Party or Manager... ]  [ ⚙️ Options ▾ ]  [ ⛶ ]
   // =========================================================================
-  if (!document.getElementById('kritoV16109FixCss')) {
+  if (!document.getElementById('kritoV16109Fix2Css')) {
     var css = document.createElement('style');
-    css.id = 'kritoV16109FixCss';
+    css.id = 'kritoV16109Fix2Css';
     css.textContent = [
       'tr.k109-row-hidden{display:none !important;}',
-      /* Hide original cluttered toolbar buttons safely via CSS (no DOM moving = zero conflict!) */
-      'body.k109f-on #kritoHideColWrapV1626, body.k109f-on #kritoFreezeStatusBadgeV1624, body.k109f-on #kritoDateFreezeStatusV1626, body.k109f-on #kritoMultiUnitBtnV1634, body.k109f-on #kritoBaLinksBtnV1641{display:none !important;}',
-      /* Icon-only Full Screen button */
-      '#kritoStoreExpandFsBtnV1624.k109-fs-icon{min-width:32px !important;width:32px !important;height:31px !important;padding:0 !important;margin-left:6px !important;justify-content:center !important;font-size:16px !important;line-height:1 !important;border-radius:8px !important;}',
-      /* State dropdown */
-      '.k109-state-wrap{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:3px 8px;border-radius:9px;border:1.5px solid #cbd5e1;background:#f8fafc;vertical-align:middle;}',
+      'body.k109f2-on #kritoStoreExpandFsBtnV1624, body.k109f2-on #kritoHideColWrapV1626, body.k109f2-on #kritoFreezeStatusBadgeV1624, body.k109f2-on #kritoDateFreezeStatusV1626, body.k109f2-on #kritoMultiUnitBtnV1634, body.k109f2-on #kritoBaLinksBtnV1641{display:none !important;}',
+      '.k109-hb-row{display:flex !important;align-items:center !important;justify-content:space-between !important;flex-wrap:wrap !important;gap:8px !important;width:100% !important;}',
+      '.k109-hb-left{display:inline-flex !important;align-items:center !important;flex-wrap:wrap !important;gap:6px !important;justify-content:flex-start !important;order:1 !important;}',
+      '.k109-hb-right{display:inline-flex !important;align-items:center !important;flex-wrap:wrap !important;gap:6px !important;justify-content:flex-end !important;margin-left:auto !important;order:2 !important;}',
+      '.k109-state-wrap{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:9px;border:1.5px solid #cbd5e1;background:#f8fafc;vertical-align:middle;height:32px;}',
       '.k109-state-wrap.is-active{border-color:#059669;background:#ecfdf5;}',
       '.k109-state-lbl{font-size:11.5px;font-weight:800;color:#334155;white-space:nowrap;}',
       '.k109-state-wrap.is-active .k109-state-lbl{color:#065f46;}',
-      '.k109-state-sel{border:none;outline:none;background:transparent;font-size:12px;font-weight:800;color:#0f172a;cursor:pointer;max-width:245px;padding:2px;}',
+      '.k109-state-sel{border:none;outline:none;background:transparent;font-size:12px;font-weight:800;color:#0f172a;cursor:pointer;max-width:255px;padding:2px;}',
       '.k109-state-wrap.is-active .k109-state-sel{color:#047857;}',
-      /* Smooth Search Box outside */
-      '.k109-search-wrap{position:relative;display:inline-flex;align-items:center;margin-left:6px;vertical-align:middle;}',
-      '.k109-search-inp{padding:6px 26px 6px 11px !important;border:1.5px solid #cbd5e1 !important;border-radius:8px !important;font-size:12.5px !important;font-weight:600 !important;width:225px !important;max-width:100% !important;background:#fff !important;color:#0f172a !important;outline:none !important;}',
+      '.k109-search-wrap{position:relative;display:inline-flex;align-items:center;vertical-align:middle;}',
+      '.k109-search-inp{padding:6px 26px 6px 11px !important;border:1.5px solid #cbd5e1 !important;border-radius:8px !important;font-size:12.5px !important;font-weight:600 !important;width:230px !important;max-width:100% !important;height:32px !important;background:#fff !important;color:#0f172a !important;outline:none !important;}',
       '.k109-search-inp:focus{border-color:#4f46e5 !important;box-shadow:0 0 0 2px rgba(79,70,229,0.14);}',
       '.k109-search-ph{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:600;color:#64748b;pointer-events:none;white-space:nowrap;}',
       '.k109-search-wrap.has-val .k109-search-ph{display:none;}',
       '.k109-search-clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:#e2e8f0;color:#475569;width:17px;height:17px;border-radius:99px;font-size:10px;font-weight:900;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0;}',
       '.k109-search-wrap.has-val .k109-search-clr{display:inline-flex;}',
-      /* Single Options button + Proxy Menu */
-      '.k109-opts-wrap{position:relative;display:inline-flex;align-items:center;margin-left:6px;vertical-align:middle;}',
-      '.k109-opts-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:8px;border:1.5px solid #6366f1;background:#eef2ff;color:#312e81;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;}',
+      '.k109-opts-wrap{position:relative;display:inline-flex;align-items:center;vertical-align:middle;}',
+      '.k109-opts-btn{display:inline-flex;align-items:center;gap:5px;padding:0 11px;height:32px;border-radius:8px;border:1.5px solid #6366f1;background:#eef2ff;color:#312e81;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;}',
       '.k109-opts-btn.is-open{background:#4f46e5;color:#fff;border-color:#4338ca;}',
       '.k109-opts-menu{position:absolute;top:calc(100% + 6px);right:0;min-width:255px;background:#fff;border:1.5px solid #c7d2fe;border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,0.2);padding:10px;z-index:100025;display:none;flex-direction:column;gap:7px;}',
       '.k109-opts-menu.is-open{display:flex;}',
@@ -45704,7 +45700,10 @@ start30SecCountdownLoop();
       '.k109-hcol-box{max-height:220px;overflow-y:auto;border:1px solid #ddd6fe;border-radius:8px;padding:6px;background:#faf5ff;display:none;flex-direction:column;gap:4px;}',
       '.k109-hcol-box.is-open{display:flex;}',
       '.k109-hcol-row{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:#334155;cursor:pointer;padding:2px 4px;border-radius:5px;}',
-      '.k109-hcol-row:hover{background:#ede9fe;}'
+      '.k109-hcol-row:hover{background:#ede9fe;}',
+      '.k109-fs-proxy{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;padding:0;border-radius:8px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1;font-size:16px;font-weight:800;line-height:1;cursor:pointer;flex-shrink:0;transition:0.15s;}',
+      '.k109-fs-proxy:hover{background:#e0f2fe;}',
+      '.k109-fs-proxy.is-expanded{background:#dc2626;border-color:#b91c1c;color:#fff;font-size:14px;}'
     ].join('\n');
     document.head.appendChild(css);
   }
@@ -45922,6 +45921,16 @@ start30SecCountdownLoop();
     }
   }
 
+  function syncFsProxyIcon() {
+    var realFs = document.getElementById('kritoStoreExpandFsBtnV1624');
+    var proxyFs = document.getElementById('kritoFsProxyBtnV16109');
+    if (!proxyFs) return;
+    var isExp = !!(realFs && realFs.classList.contains('is-expanded'));
+    proxyFs.classList.toggle('is-expanded', isExp);
+    proxyFs.textContent = isExp ? '✖' : '⛶';
+    proxyFs.title = isExp ? 'Exit Full Screen (Esc)' : 'Full Screen';
+  }
+
   function renderOptionsMenuContent() {
     var menu = document.getElementById('kritoMoreOptsMenuV16109');
     if (!menu || !OPTS_OPEN) return;
@@ -45932,8 +45941,8 @@ start30SecCountdownLoop();
 
     var hideTxt = hideBtn ? hideBtn.textContent.trim() : '👁️ Hide Columns';
     var frzSpan = frzBadge ? frzBadge.querySelector('span') : null;
-    var multiCnt = multiBtn ? (multiBtn.querySelector('.krito-multiunit-cnt-v1634')?.textContent || '') : '';
-    var baCnt = baBtn ? (baBtn.querySelector('.krito-ba-mgr-cnt-v1641')?.textContent || '') : '';
+    var multiCnt = multiBtn ? (multiBtn.querySelector('.krito-multiunit-cnt-v1634') ? multiBtn.querySelector('.krito-multiunit-cnt-v1634').textContent : '') : '';
+    var baCnt = baBtn ? (baBtn.querySelector('.krito-ba-mgr-cnt-v1641') ? baBtn.querySelector('.krito-ba-mgr-cnt-v1641').textContent : '') : '';
 
     var html = '<div style="font-size:11px;font-weight:800;color:#475569;padding-bottom:5px;border-bottom:1px solid #e2e8f0;">⚙️ TABLE OPTIONS</div>';
     if (hideBtn) {
@@ -45950,7 +45959,6 @@ start30SecCountdownLoop();
       html += '<button type="button" class="k109-opt-item" data-k109-act="BA"><span>🧑‍💼 BA Staff Links</span>' + (baCnt ? '<span class="k109-opt-badge" style="background:#059669;">' + esc(baCnt) + '</span>' : '') + '</button>';
     }
     menu.innerHTML = html;
-
     if (HCOL_SUB_OPEN) populateHideColsMirror();
   }
 
@@ -45972,89 +45980,105 @@ start30SecCountdownLoop();
     box.innerHTML = h;
   }
 
+  function findTitleDivSafe(headBar) {
+    if (!headBar) return null;
+    var kids = Array.from(headBar.children);
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i];
+      if (el.id === 'kritoRightToolsV16109' || el.tagName === 'INPUT' || el.tagName === 'BUTTON') continue;
+      if (el.querySelector('.krito-store-tabs-v1626') || el.querySelector('#liveStoreCountBadge') || (el.textContent || '').toUpperCase().indexOf('INDIVIDUAL STORE DATA') !== -1) {
+        return el;
+      }
+    }
+    return null;
+  }
+
   function syncToolbarSafe() {
     if (document.getElementById('viewerPinInp')) return;
     var tb = document.getElementById('liveStoreTbody');
     var tbl = tb ? tb.closest('table') : null;
     var scroll = tbl ? (tbl.closest('.table-scroll') || tbl.parentElement) : null;
     var headBar = scroll ? scroll.previousElementSibling : null;
-    var leftDiv = headBar ? headBar.firstElementChild : null;
-    if (!headBar || !leftDiv) return;
+    var titleEl = findTitleDivSafe(headBar);
+    if (!headBar || !titleEl) return;
 
-    document.body.classList.add('k109f-on');
+    document.body.classList.add('k109f2-on');
+    headBar.classList.add('k109-hb-row');
+    titleEl.classList.add('k109-hb-left');
 
-    // 1. Full Screen button -> Icon only (⛶ / ✖)
-    var fsBtn = document.getElementById('kritoStoreExpandFsBtnV1624');
-    if (fsBtn) {
-      fsBtn.classList.add('k109-fs-icon');
-      var isExp = fsBtn.classList.contains('is-expanded');
-      fsBtn.textContent = isExp ? '✖' : '⛶';
-      fsBtn.title = isExp ? 'Exit Full Screen (Esc)' : 'Full Screen';
+    var directInps = headBar.querySelectorAll(':scope > input[type="text"]');
+    for (var oi = 0; oi < directInps.length; oi++) {
+      directInps[oi].style.display = 'none';
+      directInps[oi].removeAttribute('oninput');
     }
 
-    // 2. State Dropdown right after Report dropdown (Red Box spot)
-    var tabWrap = leftDiv.querySelector('.krito-store-tabs-v1626');
-    if (tabWrap) {
-      var stInfo = buildStates();
-      var sWrap = document.getElementById('kritoStateFilterWrapV16109');
-      if (!sWrap) {
-        sWrap = document.createElement('span');
-        sWrap.id = 'kritoStateFilterWrapV16109';
-        sWrap.className = 'k109-state-wrap';
-        sWrap.innerHTML = '<span class="k109-state-lbl">📍 State:</span><select id="kritoStateFilterSelV16109" class="k109-state-sel"></select>';
-        tabWrap.insertAdjacentElement('afterend', sWrap);
-        sWrap.querySelector('select').addEventListener('change', function(ev) {
-          ev.stopPropagation();
-          SEL_STATE = this.value || '';
-          sWrap.classList.toggle('is-active', !!SEL_STATE);
-          applySmoothFilter();
-        });
-      }
-      var sel = document.getElementById('kritoStateFilterSelV16109');
-      if (sel) {
-        var totS = 0, totN = 0;
-        for (var i = 0; i < stInfo.summary.length; i++) { totS += stInfo.summary[i].curStores; totN += stInfo.summary[i].curNet; }
-        var sig = stateCtxKey + '|' + totS + '|' + Math.round(totN);
-        if (sel.getAttribute('data-sig') !== sig) {
-          sel.innerHTML = '';
-          var o0 = document.createElement('option');
-          o0.value = ''; o0.textContent = 'All States (' + totS + ') — ' + fmtShortI(totN);
-          sel.appendChild(o0);
-          for (var j = 0; j < stInfo.summary.length; j++) {
-            var st = stInfo.summary[j], o = document.createElement('option');
-            o.value = st.state;
-            o.textContent = st.state + ' (' + (st.curStores > 0 ? st.curStores : (st.lyOnly + ' LY')) + ')' + (st.curNet > 0 ? (' — ' + fmtShortI(st.curNet)) : '');
-            sel.appendChild(o);
-          }
-          sel.setAttribute('data-sig', sig);
-        }
-        sel.value = SEL_STATE;
+    // 1. LEFT CORNER: Report Dropdown stays intact (NO <input> in titleEl) + State Dropdown right beside it
+    var tabWrap = titleEl.querySelector('.krito-store-tabs-v1626');
+    var stInfo = buildStates();
+    var sWrap = document.getElementById('kritoStateFilterWrapV16109');
+    if (!sWrap) {
+      sWrap = document.createElement('span');
+      sWrap.id = 'kritoStateFilterWrapV16109';
+      sWrap.className = 'k109-state-wrap';
+      sWrap.innerHTML = '<span class="k109-state-lbl">📍 State:</span><select id="kritoStateFilterSelV16109" class="k109-state-sel" title="Filter by State & view State-wise Sale"></select>';
+      sWrap.querySelector('select').addEventListener('change', function(ev) {
+        ev.stopPropagation();
+        SEL_STATE = this.value || '';
         sWrap.classList.toggle('is-active', !!SEL_STATE);
-      }
+        applySmoothFilter();
+      });
+    }
+    if (tabWrap) {
+      if (sWrap.previousElementSibling !== tabWrap) tabWrap.insertAdjacentElement('afterend', sWrap);
+    } else if (sWrap.parentElement !== titleEl) {
+      titleEl.appendChild(sWrap);
     }
 
-    // 3. Smooth Search Box kept OUTSIDE
-    var oldInps = headBar.querySelectorAll('input[type="text"]');
-    for (var oi = 0; oi < oldInps.length; oi++) {
-      if (oldInps[oi].id !== 'kritoSmoothSearchInpV16109') {
-        oldInps[oi].style.display = 'none';
-        oldInps[oi].removeAttribute('oninput');
+    var sel = document.getElementById('kritoStateFilterSelV16109');
+    if (sel) {
+      var totS = 0, totN = 0;
+      for (var i = 0; i < stInfo.summary.length; i++) { totS += stInfo.summary[i].curStores; totN += stInfo.summary[i].curNet; }
+      var sig = stateCtxKey + '|' + totS + '|' + Math.round(totN);
+      if (sel.getAttribute('data-sig') !== sig) {
+        sel.innerHTML = '';
+        var o0 = document.createElement('option');
+        o0.value = ''; o0.textContent = 'All States (' + totS + ') — ' + fmtShortI(totN);
+        sel.appendChild(o0);
+        for (var j = 0; j < stInfo.summary.length; j++) {
+          var st = stInfo.summary[j], o = document.createElement('option');
+          o.value = st.state;
+          o.textContent = st.state + ' (' + (st.curStores > 0 ? st.curStores : (st.lyOnly + ' LY')) + ')' + (st.curNet > 0 ? (' — ' + fmtShortI(st.curNet)) : '');
+          sel.appendChild(o);
+        }
+        sel.setAttribute('data-sig', sig);
       }
+      sel.value = SEL_STATE;
+      sWrap.classList.toggle('is-active', !!SEL_STATE);
     }
-    var qWrap = document.getElementById('kritoSmoothSearchWrapV16109');
-    if (!qWrap) {
-      qWrap = document.createElement('span');
-      qWrap.id = 'kritoSmoothSearchWrapV16109';
-      qWrap.className = 'k109-search-wrap';
-      qWrap.innerHTML =
-        '<input type="text" id="kritoSmoothSearchInpV16109" class="k109-search-inp" placeholder="" autocomplete="off">' +
-        '<span class="k109-search-ph">🔍 Search Party or Manager...</span>' +
-        '<button type="button" id="kritoSmoothSearchClrV16109" class="k109-search-clr">✖</button>';
-      var stAnchor = document.getElementById('kritoStateFilterWrapV16109') || tabWrap || leftDiv.lastElementChild;
-      if (stAnchor) stAnchor.insertAdjacentElement('afterend', qWrap);
-      else leftDiv.appendChild(qWrap);
 
-      var qInp = qWrap.querySelector('#kritoSmoothSearchInpV16109'), qClr = qWrap.querySelector('#kritoSmoothSearchClrV16109');
+    // 2. RIGHT CORNER CONTAINER: Search + Options + Icon-Only Full Screen
+    var rightBox = document.getElementById('kritoRightToolsV16109');
+    if (!rightBox) {
+      rightBox = document.createElement('div');
+      rightBox.id = 'kritoRightToolsV16109';
+      rightBox.className = 'k109-hb-right';
+      rightBox.innerHTML =
+        '<span id="kritoSmoothSearchWrapV16109" class="k109-search-wrap">' +
+          '<input type="text" id="kritoSmoothSearchInpV16109" class="k109-search-inp" placeholder="" autocomplete="off">' +
+          '<span class="k109-search-ph">🔍 Search Party or Manager...</span>' +
+          '<button type="button" id="kritoSmoothSearchClrV16109" class="k109-search-clr" title="Clear Search">✖</button>' +
+        '</span>' +
+        '<span id="kritoMoreOptsWrapV16109" class="k109-opts-wrap">' +
+          '<button type="button" id="kritoMoreOptsBtnV16109" class="k109-opts-btn">⚙️ Options ▾</button>' +
+          '<div id="kritoMoreOptsMenuV16109" class="k109-opts-menu"></div>' +
+        '</span>' +
+        '<button type="button" id="kritoFsProxyBtnV16109" class="k109-fs-proxy" title="Full Screen">⛶</button>';
+
+      headBar.appendChild(rightBox);
+
+      var qWrap = rightBox.querySelector('#kritoSmoothSearchWrapV16109');
+      var qInp = rightBox.querySelector('#kritoSmoothSearchInpV16109');
+      var qClr = rightBox.querySelector('#kritoSmoothSearchClrV16109');
       var raf = 0;
       qInp.addEventListener('input', function(ev) {
         ev.stopPropagation();
@@ -46068,26 +46092,9 @@ start30SecCountdownLoop();
         SMOOTH_Q = ''; qInp.value = ''; qWrap.classList.remove('has-val');
         applySmoothFilter(); qInp.focus();
       });
-    }
-    var curQInp = qWrap.querySelector('#kritoSmoothSearchInpV16109');
-    if (curQInp && document.activeElement !== curQInp) curQInp.value = SMOOTH_Q;
-    qWrap.classList.toggle('has-val', SMOOTH_Q.length > 0);
 
-    // 4. Single "⚙️ Options ▾" Button right after Full Screen icon
-    var optWrap = document.getElementById('kritoMoreOptsWrapV16109');
-    if (!optWrap) {
-      optWrap = document.createElement('span');
-      optWrap.id = 'kritoMoreOptsWrapV16109';
-      optWrap.className = 'k109-opts-wrap';
-      optWrap.innerHTML =
-        '<button type="button" id="kritoMoreOptsBtnV16109" class="k109-opts-btn">⚙️ Options ▾</button>' +
-        '<div id="kritoMoreOptsMenuV16109" class="k109-opts-menu"></div>';
-      var optAnchor = fsBtn || qWrap;
-      if (optAnchor) optAnchor.insertAdjacentElement('afterend', optWrap);
-      else leftDiv.appendChild(optWrap);
-
-      var oBtn = optWrap.querySelector('#kritoMoreOptsBtnV16109');
-      var oMenu = optWrap.querySelector('#kritoMoreOptsMenuV16109');
+      var oBtn = rightBox.querySelector('#kritoMoreOptsBtnV16109');
+      var oMenu = rightBox.querySelector('#kritoMoreOptsMenuV16109');
       oBtn.addEventListener('click', function(ev) {
         ev.preventDefault(); ev.stopPropagation();
         OPTS_OPEN = !OPTS_OPEN;
@@ -46131,9 +46138,24 @@ start30SecCountdownLoop();
         if (target) target.click();
         setTimeout(renderOptionsMenuContent, 40);
       });
+
+      var fsProxy = rightBox.querySelector('#kritoFsProxyBtnV16109');
+      fsProxy.addEventListener('click', function(ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        var realFs = document.getElementById('kritoStoreExpandFsBtnV1624');
+        if (realFs) realFs.click();
+        setTimeout(syncFsProxyIcon, 30);
+      });
+    } else if (rightBox.parentElement !== headBar) {
+      headBar.appendChild(rightBox);
     }
 
-    // Debounce top Hero Search Party input too
+    var curQInp = document.getElementById('kritoSmoothSearchInpV16109');
+    var curQWrap = document.getElementById('kritoSmoothSearchWrapV16109');
+    if (curQInp && document.activeElement !== curQInp) curQInp.value = SMOOTH_Q;
+    if (curQWrap) curQWrap.classList.toggle('has-val', SMOOTH_Q.length > 0);
+    syncFsProxyIcon();
+
     var topInp = document.getElementById('kritoGfPartyInpV1637');
     if (topInp && !topInp._k109Smooth && typeof topInp.oninput === 'function') {
       topInp._k109Smooth = true;
@@ -46158,12 +46180,18 @@ start30SecCountdownLoop();
     }
   });
 
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape') {
+      setTimeout(syncFsProxyIcon, 50);
+    }
+  });
+
   function runAllSafe() {
     try { attachSafeBlinkObservers(); applyZeroBlinkSafe(); } catch (e) {}
     try { syncToolbarSafe(); } catch (e) {}
   }
 
-  if (typeof window.renderApp === 'function' && !window.renderApp._v16109Fix) {
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16109Fix2) {
     var origRender = window.renderApp;
     window.renderApp = renderApp = function() {
       if (interceptEarlyManifest()) return;
@@ -46173,11 +46201,11 @@ start30SecCountdownLoop();
       setTimeout(runAllSafe, 520);
       return res;
     };
-    window.renderApp._v16109Fix = true;
+    window.renderApp._v16109Fix2 = true;
   }
 
   ['updateStoreTableBodyOnly', 'applyHeroHeaderConnectedLyV1649', 'applyAllMultiTypeTablesV1631', 'applyGlobalFilterEverywhereV1637', 'runAllV1648', 'renderPartySubStoresModal'].forEach(function(fn) {
-    if (typeof window[fn] === 'function' && !window[fn]._v16109Fix) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16109Fix2) {
       var orig = window[fn];
       window[fn] = function() {
         if (fn === 'updateStoreTableBodyOnly' && typeof SEARCH_Q !== 'undefined') SEARCH_Q = '';
@@ -46185,7 +46213,7 @@ start30SecCountdownLoop();
         runAllSafe();
         return res;
       };
-      window[fn]._v16109Fix = true;
+      window[fn]._v16109Fix2 = true;
     }
   });
 
