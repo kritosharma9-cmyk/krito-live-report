@@ -47648,5 +47648,68 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL FIX ONLY: STOP HERO "Curr Yr LY (Full)" NUMBER BLINK (v16.114)
+     - Paste right after v16.113 & before </body> in live.html (no delete needed)
+     - 0% change to tables, scroll, State dropdown, or any other section
+     - Stops v16.102 from overwriting already-populated Without-Promo LY values
+       on brand switch (ARROW <-> FLYING MACHINE)
+     ============================================================================ -->
+<script>
+(function stopHeroFullLyBlinkV16114() {
+  if (window._kritoV16114HeroBlinkFixInstalled) return;
+  window._kritoV16114HeroBlinkFixInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  // Hide v16.48 raw With-Promo flash for 120ms ONLY during brand switch while v16.49B writes exact Without-Promo
+  function syncHeroWithoutPromoImmediate114() {
+    if (typeof window.applyHeroHeaderConnectedLyV1649 === 'function') {
+      try { window.applyHeroHeaderConnectedLyV1649(); } catch (e) {}
+    }
+  }
+
+  // Wrap renderApp & runAllV1648 so v16.49B (Without Promo) runs synchronously BEFORE paint -> ZERO jump!
+  ['renderApp', 'runAllV1648'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16114) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        syncHeroWithoutPromoImmediate114();
+        return res;
+      };
+      window[fn]._v16114 = true;
+    }
+  });
+
+  // Neutralize v16.102's delayed overwrite when Curr Mth/Yr LY (Full) already has a valid number
+  var _origDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  if (_origDesc && _origDesc.set && !Element.prototype._k114Patched) {
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      configurable: true,
+      get: _origDesc.get,
+      set: function(val) {
+        try {
+          if (this.classList && this.classList.contains('krito-ly4-right-v1648')) {
+            var curTxt = String(this.textContent || '').trim();
+            var newStr = String(val || '');
+            // Block v16.102's is-up/is-dn overwrite if a valid Without-Promo value is already rendered
+            if (newStr.indexOf('krito-ly4-pct-v1648') !== -1 && curTxt && curTxt !== '-' && curTxt !== '- -') {
+              return;
+            }
+          }
+        } catch (e) {}
+        return _origDesc.set.call(this, val);
+      }
+    });
+    Element.prototype._k114Patched = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    syncHeroWithoutPromoImmediate114();
+  }
+})();
+</script>
 </body>
 </html>
