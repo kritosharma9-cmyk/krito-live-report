@@ -46005,5 +46005,800 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK UPGRADE ONLY (v16.109 — live.html ONLY)
+     - Paste right after v16.108 & before </body> in live.html (no delete needed)
+     - 0% change to index.html, Hero KPIs, Graphs, BA Portal, or other sections
+     - 1. Adds State Dropdown right after Report dropdown (shows State-wise Sale)
+     - 2. Keeps Search box outside & converts Full Screen button to icon-only (⛶)
+     - 3. Moves Hide Columns, Freeze Status, Multi-Unit & BA Staff Links into
+          ONE new "⚙️ Options" dropdown button
+     - 4. Zero-rebuild instant Party Search + State Filter (60fps smooth, 0 blink)
+     ============================================================================ -->
+<script>
+(function installStateDropdownCompactToolbarAndSmoothSearchV16109() {
+
+  if (window._kritoV16109StateToolbarSmoothSearchInstalled) return;
+  window._kritoV16109StateToolbarSmoothSearchInstalled = true;
+
+  var sp109 = new URLSearchParams(window.location.search || '');
+  if (sp109.get('ba') === '1' || sp109.has('ba_unit') || sp109.has('unit_name')) return;
+
+  if (!document.getElementById('kritoV16109Css')) {
+    var stEl = document.createElement('style');
+    stEl.id = 'kritoV16109Css';
+    stEl.textContent = [
+      'tr.k109-row-hidden{display:none !important;}',
+
+      /* State Dropdown right next to Report dropdown (Red Box spot) */
+      '.k109-state-wrap{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:3px 8px;border-radius:9px;border:1.5px solid #cbd5e1;background:#f8fafc;vertical-align:middle;}',
+      '.k109-state-wrap.is-active{border-color:#059669;background:#ecfdf5;}',
+      '.k109-state-lbl{font-size:11.5px;font-weight:800;color:#334155;white-space:nowrap;}',
+      '.k109-state-wrap.is-active .k109-state-lbl{color:#065f46;}',
+      '.k109-state-sel{border:none;outline:none;background:transparent;font-size:12px;font-weight:800;color:#0f172a;cursor:pointer;max-width:255px;padding:2px 2px;}',
+      '.k109-state-wrap.is-active .k109-state-sel{color:#047857;}',
+
+      /* Smooth Search Box kept OUTSIDE on toolbar */
+      '.k109-search-wrap{position:relative;display:inline-flex;align-items:center;margin-left:6px;vertical-align:middle;}',
+      '.k109-search-inp{padding:6px 26px 6px 11px !important;border:1.5px solid #cbd5e1 !important;border-radius:8px !important;font-size:12.5px !important;font-weight:600 !important;width:230px !important;max-width:100% !important;background:#ffffff !important;color:#0f172a !important;outline:none !important;transition:border-color 0.15s;}',
+      '.k109-search-inp:focus{border-color:#4f46e5 !important;box-shadow:0 0 0 2px rgba(79,70,229,0.14);}',
+      '.k109-search-ph{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:600;color:#64748b;pointer-events:none;white-space:nowrap;user-select:none;}',
+      '.k109-search-wrap.has-val .k109-search-ph{display:none;}',
+      '.k109-search-clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:#e2e8f0;color:#475569;width:17px;height:17px;border-radius:99px;font-size:10px;font-weight:900;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0;line-height:1;}',
+      '.k109-search-wrap.has-val .k109-search-clr{display:inline-flex;}',
+      '.k109-search-clr:hover{background:#cbd5e1;color:#0f172a;}',
+
+      /* Icon-only Full Screen button */
+      '#kritoStoreExpandFsBtnV1624.k109-fs-icon-only{min-width:32px !important;width:32px !important;height:31px !important;padding:0 !important;margin-left:6px !important;justify-content:center !important;font-size:16px !important;line-height:1 !important;border-radius:8px !important;}',
+
+      /* New Single Options Button + Popover Menu holding all other toolbar tools */
+      '.k109-opts-wrap{position:relative;display:inline-flex;align-items:center;margin-left:6px;vertical-align:middle;}',
+      '.k109-opts-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:8px;border:1.5px solid #6366f1;background:#eef2ff;color:#312e81;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}',
+      '.k109-opts-btn:hover{background:#e0e7ff;}',
+      '.k109-opts-btn.is-open{background:#4f46e5;color:#ffffff;border-color:#4338ca;}',
+      '.k109-opts-menu{position:absolute;top:calc(100% + 6px);right:0;min-width:255px;background:#ffffff;border:1.5px solid #c7d2fe;border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,0.2);padding:10px;z-index:100025;display:none;flex-direction:column;gap:8px;align-items:stretch;}',
+      '.k109-opts-menu.is-open{display:flex;}',
+      '.k109-opts-menu-hdr{font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:0.4px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;}',
+      '.k109-opts-menu > *{margin-left:0 !important;width:100% !important;box-sizing:border-box !important;}',
+      '.k109-opts-menu #kritoHideColWrapV1626{display:flex !important;flex-direction:column !important;align-items:stretch !important;margin-left:0 !important;width:100% !important;}',
+      '.k109-opts-menu #kritoHideColWrapV1626 .krito-hide-col-btn-v1626{width:100% !important;justify-content:space-between !important;}',
+      '.k109-opts-menu #kritoHideColWrapV1626 .krito-hide-col-menu-v1626{position:static !important;margin-top:6px !important;width:100% !important;max-width:none !important;max-height:240px !important;box-shadow:none !important;border:1px solid #ddd6fe !important;}',
+      '.k109-opts-menu #kritoFreezeStatusBadgeV1624, .k109-opts-menu #kritoDateFreezeStatusV1626{margin-left:0 !important;justify-content:space-between !important;width:100% !important;}',
+      '.k109-opts-menu #kritoMultiUnitBtnV1634, .k109-opts-menu #kritoBaLinksBtnV1641{margin-left:0 !important;width:100% !important;justify-content:space-between !important;}',
+      '.k109-opts-empty{font-size:11.5px;color:#64748b;padding:4px 2px;display:none;}',
+      '.k109-headbar-tidy{display:flex !important;align-items:center !important;justify-content:space-between !important;flex-wrap:wrap !important;gap:8px !important;}',
+      '.k109-headbar-tidy > div:first-child{display:inline-flex !important;align-items:center !important;flex-wrap:wrap !important;gap:4px !important;}'
+    ].join('\n');
+    document.head.appendChild(stEl);
+  }
+
+  var SELECTED_STATE_109 = '';
+  var SMOOTH_SEARCH_109 = '';
+  var OPTS_MENU_OPEN_109 = false;
+  var lastContextKey109 = '';
+  var cachedPartyStateMap109 = {};
+  var cachedStateSummary109 = [];
+
+  function normUp109(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function esc109(s) {
+    return String(s == null ? '' : s)
+      .split('&').join('&amp;').split('<').join('&lt;')
+      .split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function fmtQ109(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI109(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtShortI109(v) {
+    var n = Number(v) || 0, a = Math.abs(n), sg = n < 0 ? '-' : '';
+    if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(2) + ' Cr';
+    if (a >= 100000) return sg + '₹' + (a / 100000).toFixed(2) + ' L';
+    if (a >= 1000) return sg + '₹' + (a / 1000).toFixed(1) + ' K';
+    return sg + '₹' + Math.round(a);
+  }
+  function parseNum109(str) {
+    var clean = String(str || '').replace(/[₹,%\s]/g, '').trim();
+    var m = clean.match(/-?\d+(?:\.\d+)?/);
+    return m ? (parseFloat(m[0]) || 0) : 0;
+  }
+
+  var STATE_RULES_109 = [
+    { state: 'Jammu & Kashmir', kws: ['JAMMU', 'SRINAGAR', 'UDHAMPUR', 'GANGYAL', 'JANIPUR', 'KATRA', 'ANANTNAG', 'BARAMULLA', 'KATHUA', 'SAMBA', 'RAJOURI', 'POONCH', 'SOPORE', 'PULWAMA', 'KUPWARA', 'REASI', 'DODA', 'KISHTWAR', 'AKHNOOR', 'BISHNAH', 'RS PURA', 'CHHANI', 'TRIKUTA', 'GANDHI NAGAR JAMMU', 'J&K', 'J & K', 'JK'] },
+    { state: 'Ladakh', kws: ['LEH', 'KARGIL', 'LADAKH'] },
+    { state: 'Chandigarh', kws: ['CHANDIGARH', 'CHD', 'ELANTE', 'MANIMAJRA', 'MANI MAJRA', 'SEC 17', 'SEC-17', 'SECTOR 17', 'SEC 22', 'SEC-22', 'SECTOR 22', 'SEC 35', 'SEC-35', 'SECTOR 35', 'SEC 8', 'SEC-8', 'SEC 9', 'SEC-9', 'SEC 19', 'SEC 34'] },
+    { state: 'Punjab', kws: ['PUNJAB', 'MOHALI', 'PH7', 'PH-7', 'PH 7', 'PHASE 7', 'PHASE-7', 'PHASE 3', 'PHASE 5', 'PHASE 10', 'PHASE 11', 'VR PUNJAB', 'KHARAR', 'ZIRAKPUR', 'DERABASSI', 'DERA BASSI', 'KHANNA', 'PATIALA', 'LUDHIANA', 'LDH', 'AMRITSAR', 'ASR', 'JALANDHAR', 'JLD', 'BATHINDA', 'BHATINDA', 'PATHANKOT', 'BATALA', 'NAWANSHAR', 'NAWANSHAHR', 'SBS NAGAR', 'MALOUT', 'MANSA', 'MOGA', 'FIROZPUR', 'FEROZEPUR', 'HOSHIARPUR', 'PHAGWARA', 'SANGRUR', 'BARNALA', 'KAPURTHALA', 'ABOHAR', 'MUKTSAR', 'FARIDKOT', 'ROPAR', 'RUPNAGAR', 'GURDASPUR', 'FATEHGARH', 'SIRHIND', 'SUNAM', 'DHURI', 'NABHA', 'RAJPURA', 'JAGRAON', 'TARN TARAN', 'KOTKAPURA', 'FAZILKA', 'SAMANA', 'MALERKOTLA', 'MANDI GOBINDGARH', 'GOBINDGARH', 'NANGAL', 'ANANDPUR', 'KURALI', 'MORINDA', 'BANUR', 'LALRU', 'DASUYA', 'MUKERIAN', 'GARHSHANKAR', 'NAKODAR', 'PHILLAUR', 'DORAHA', 'RAIKOT', 'MACHHIWARA', 'PB'] },
+    { state: 'Himachal Pradesh', kws: ['HIMACHAL', 'SHIMLA', 'SOLAN', 'MANDI', 'KANGRA', 'HAMIRPUR', 'UNA', 'BADDI', 'DHARAMSHALA', 'DHARAMSALA', 'KULLU', 'MANALI', 'BILASPUR', 'CHAMBA', 'PALAMPUR', 'NAHAN', 'PAONTA', 'SUNDERNAGAR', 'SUNDER NAGAR', 'PARWANOO', 'NALAGARH', 'DALHOUSIE', 'KASAULI', 'NURPUR', 'DEHRA', 'JAWALAMUKHI', 'RAMPUR', 'ROHRU', 'THEOG', 'AMB', 'GAGRET', 'HP'] },
+    { state: 'Haryana', kws: ['HARYANA', 'PANCHKULA', 'PKL', 'AMBALA', 'KARNAL', 'PANIPAT', 'SONIPAT', 'ROHTAK', 'HISAR', 'HISSAR', 'SIRSA', 'KURUKSHETRA', 'YAMUNANAGAR', 'YAMUNA NAGAR', 'JAGADHRI', 'KAITHAL', 'JIND', 'BHIWANI', 'REWARI', 'FARIDABAD', 'GURUGRAM', 'GURGAON', 'BAHADURGARH', 'PALWAL', 'FATEHABAD', 'NARNAUL', 'PINJORE', 'KALKA', 'SHAHABAD', 'PEHOWA', 'THANESAR', 'TOHANA', 'HANSI', 'GOHANA', 'NARWANA', 'DABWALI', 'ELLENABAD', 'CHARKHI DADRI', 'MAHENDRAGARH', 'HR'] },
+    { state: 'Delhi / NCR', kws: ['DELHI', 'NEW DELHI', 'NOIDA', 'GHAZIABAD', 'NCR', 'CONNAUGHT', 'RAJOURI GARDEN', 'SOUTH EX', 'LAJPAT', 'KAROL BAGH', 'DWARKA', 'ROHINI', 'PITAMPURA', 'SAKET'] },
+    { state: 'Uttarakhand', kws: ['UTTARAKHAND', 'DEHRADUN', 'HARIDWAR', 'ROORKEE', 'HALDWANI', 'RISHIKESH', 'NAINITAL', 'RUDRAPUR', 'KASHIPUR', 'KOTDWAR', 'PITHORAGARH', 'ALMORA', 'MUSSOORIE', 'UK'] },
+    { state: 'Uttar Pradesh', kws: ['UTTAR PRADESH', 'LUCKNOW', 'KANPUR', 'AGRA', 'MEERUT', 'VARANASI', 'MORADABAD', 'BAREILLY', 'SAHARANPUR', 'MUZAFFARNAGAR', 'ALIGARH', 'GORAKHPUR', 'PRAYAGRAJ', 'ALLAHABAD', 'JHANSI', 'MATHURA', 'FIROZABAD', 'SHAHJAHANPUR', 'BIJNOR', 'BULANDSHAHR', 'HAPUR'] },
+    { state: 'Rajasthan', kws: ['RAJASTHAN', 'JAIPUR', 'JODHPUR', 'UDAIPUR', 'KOTA', 'AJMER', 'BIKANER', 'SRIGANGANAGAR', 'GANGANAGAR', 'ALWAR', 'BHILWARA', 'SIKAR', 'HANUMANGARH', 'BHARATPUR', 'PALI', 'CHITTORGARH'] },
+    { state: 'Gujarat', kws: ['GUJARAT', 'AHMEDABAD', 'SURAT', 'VADODARA', 'RAJKOT', 'BHAVNAGAR', 'JAMNAGAR', 'GANDHINAGAR', 'ANAND', 'VAPI'] },
+    { state: 'Maharashtra', kws: ['MAHARASHTRA', 'MUMBAI', 'PUNE', 'NAGPUR', 'NASHIK', 'THANE', 'AURANGABAD', 'SOLAPUR', 'KOLHAPUR'] },
+    { state: 'Karnataka', kws: ['KARNATAKA', 'BENGALURU', 'BANGALORE', 'MYSURU', 'MYSORE', 'MANGALURU', 'HUBLI', 'BELGAUM'] },
+    { state: 'West Bengal', kws: ['WEST BENGAL', 'KOLKATA', 'SILIGURI', 'DURGAPUR', 'ASANSOL', 'HOWRAH'] },
+    { state: 'Madhya Pradesh', kws: ['MADHYA PRADESH', 'INDORE', 'BHOPAL', 'GWALIOR', 'JABALPUR', 'UJJAIN'] },
+    { state: 'Tamil Nadu', kws: ['TAMIL NADU', 'CHENNAI', 'COIMBATORE', 'MADURAI', 'SALEM', 'TRICHY'] },
+    { state: 'Telangana', kws: ['TELANGANA', 'HYDERABAD', 'SECUNDERABAD', 'WARANGAL'] },
+    { state: 'Bihar', kws: ['BIHAR', 'PATNA', 'GAYA', 'MUZAFFARPUR', 'BHAGALPUR'] },
+    { state: 'Assam', kws: ['ASSAM', 'GUWAHATI', 'DIBRUGARH', 'SILCHAR'] }
+  ];
+
+  var COMPILED_STATE_RULES_109 = STATE_RULES_109.map(function(rule) {
+    var rxs = rule.kws.map(function(kw) {
+      var escKw = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '[\\s\\-]+');
+      return new RegExp('(?:^|[^A-Z0-9])' + escKw + '(?:$|[^A-Z0-9])', 'i');
+    });
+    return { state: rule.state, rxs: rxs };
+  });
+
+  function detectStateFromText109(textBlob) {
+    if (!textBlob) return '';
+    var up = String(textBlob).toUpperCase();
+    for (var i = 0; i < COMPILED_STATE_RULES_109.length; i++) {
+      var rule = COMPILED_STATE_RULES_109[i];
+      for (var j = 0; j < rule.rxs.length; j++) {
+        if (rule.rxs[j].test(up)) return rule.state;
+      }
+    }
+    return '';
+  }
+
+  function findStateAttrObj109(pObj) {
+    if (!pObj || !pObj.attributes || typeof pObj.attributes !== 'object') return null;
+    var ks = Object.keys(pObj.attributes);
+    var exact = ['STATE', 'MASTER_STATE', 'PARTY_STATE', 'STORE_STATE', 'CUSTOMER_STATE'];
+    for (var e = 0; e < exact.length; e++) {
+      for (var i = 0; i < ks.length; i++) {
+        if (ks[i].trim().toUpperCase() === exact[e]) return pObj.attributes[ks[i]];
+      }
+    }
+    for (var j = 0; j < ks.length; j++) {
+      var u = ks[j].trim().toUpperCase();
+      if (u.indexOf('STATE') !== -1 && u.indexOf('STATUS') === -1) return pObj.attributes[ks[j]];
+    }
+    return null;
+  }
+
+  function getBestAttrValForParty109(attrObj, partyUp) {
+    if (!attrObj || !attrObj.byStore) return '';
+    var map = attrObj.byStore[partyUp];
+    if (!map) {
+      var ks = Object.keys(attrObj.byStore);
+      for (var i = 0; i < ks.length; i++) {
+        if (normUp109(ks[i]) === partyUp) { map = attrObj.byStore[ks[i]]; break; }
+      }
+    }
+    if (!map || typeof map !== 'object') return '';
+    var bestVal = '', bestQ = -1;
+    Object.keys(map).forEach(function(v) {
+      var clean = String(v || '').trim();
+      if (!clean || clean === '(ENTER ATTRIBUTES)' || clean === '-' || clean.toUpperCase() === 'NA' || clean.toUpperCase() === 'N/A') return;
+      var q = Number(map[v]) || 0;
+      if (q > bestQ) { bestQ = q; bestVal = clean; }
+    });
+    return bestVal;
+  }
+
+  function getActivePeriodObjs109() {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return { cur: null, ly: null };
+    var tKey = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? ACTIVE_DATA_TYPE : 'TERTIARY';
+    var br = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+    var mo = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? ACTIVE_MONTH : '';
+    var ds = (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[tKey] && LIVE_PAYLOAD.datasets[tKey][br])
+      ? LIVE_PAYLOAD.datasets[tKey][br]
+      : ((tKey === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br]) ? LIVE_PAYLOAD.brands[br] : null);
+    if (!ds || !mo) return { cur: null, ly: null };
+    var lyKey = (typeof getLastYearPeriodKey === 'function') ? getLastYearPeriodKey(mo) : '';
+    return { cur: ds[mo] || null, ly: (lyKey && ds[lyKey]) ? ds[lyKey] : null };
+  }
+
+  function buildStateMapAndSummary109() {
+    var tKey = (typeof ACTIVE_DATA_TYPE !== 'undefined') ? ACTIVE_DATA_TYPE : 'TERTIARY';
+    var br = (typeof ACTIVE_BRAND !== 'undefined') ? ACTIVE_BRAND : '';
+    var mo = (typeof ACTIVE_MONTH !== 'undefined') ? ACTIVE_MONTH : '';
+    var iso = (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) ? String(LIVE_PAYLOAD.generatedAtIso || '') : '';
+    var ctxKey = [iso, tKey, br, mo].join('|');
+    if (ctxKey === lastContextKey109 && cachedStateSummary109.length > 0) {
+      return { map: cachedPartyStateMap109, summary: cachedStateSummary109 };
+    }
+
+    var objs = getActivePeriodObjs109();
+    var cur = objs.cur, ly = objs.ly;
+    var curStateAttr = findStateAttrObj109(cur);
+    var lyStateAttr = findStateAttrObj109(ly);
+
+    var partyStateMap = {};
+    var stateAgg = {};
+    var curPartiesSet = {};
+
+    function resolveStoreState(st, attrObj) {
+      if (!st) return 'Other / Unmapped';
+      if (st.state && String(st.state).trim()) return String(st.state).trim();
+      if (Array.isArray(st.subStores)) {
+        for (var u = 0; u < st.subStores.length; u++) {
+          if (st.subStores[u] && st.subStores[u].state && String(st.subStores[u].state).trim()) {
+            return String(st.subStores[u].state).trim();
+          }
+        }
+      }
+      var pUp = normUp109(st.party);
+      var fromAttr = getBestAttrValForParty109(attrObj, pUp);
+      if (fromAttr) return fromAttr;
+
+      var subNames = Array.isArray(st.subStores) ? st.subStores.map(function(x) { return x && x.store ? x.store : ''; }).join(' ') : '';
+      var fromParty = detectStateFromText109(st.party);
+      if (fromParty) return fromParty;
+      var fromSubs = detectStateFromText109(subNames);
+      if (fromSubs) return fromSubs;
+      var fromMgr = detectStateFromText109(st.manager);
+      if (fromMgr) return fromMgr;
+      return 'Other / Unmapped';
+    }
+
+    if (cur && Array.isArray(cur.stores)) {
+      for (var i = 0; i < cur.stores.length; i++) {
+        var s = cur.stores[i];
+        if (!s || !s.party) continue;
+        var pUp = normUp109(s.party);
+        var stName = resolveStoreState(s, curStateAttr);
+        partyStateMap[pUp] = stName;
+        curPartiesSet[pUp] = true;
+        if (!stateAgg[stName]) stateAgg[stName] = { state: stName, curStores: 0, lyOnlyStores: 0, curNet: 0, curQty: 0 };
+        stateAgg[stName].curStores += 1;
+        stateAgg[stName].curNet += Number(s.net) || 0;
+        stateAgg[stName].curQty += Number(s.qty) || 0;
+      }
+    }
+
+    if (ly && Array.isArray(ly.stores)) {
+      for (var j = 0; j < ly.stores.length; j++) {
+        var ls = ly.stores[j];
+        if (!ls || !ls.party) continue;
+        var lpUp = normUp109(ls.party);
+        if (partyStateMap[lpUp]) continue;
+        var lStName = resolveStoreState(ls, lyStateAttr);
+        partyStateMap[lpUp] = lStName;
+        if (!curPartiesSet[lpUp]) {
+          if (!stateAgg[lStName]) stateAgg[lStName] = { state: lStName, curStores: 0, lyOnlyStores: 0, curNet: 0, curQty: 0 };
+          stateAgg[lStName].lyOnlyStores += 1;
+        }
+      }
+    }
+
+    var summary = Object.values(stateAgg).sort(function(a, b) {
+      if (a.state === 'Other / Unmapped' && b.state !== 'Other / Unmapped') return 1;
+      if (b.state === 'Other / Unmapped' && a.state !== 'Other / Unmapped') return -1;
+      return (b.curNet - a.curNet) || (b.curStores - a.curStores) || a.state.localeCompare(b.state);
+    });
+
+    if (SELECTED_STATE_109 && !stateAgg[SELECTED_STATE_109]) {
+      SELECTED_STATE_109 = '';
+    }
+
+    lastContextKey109 = ctxKey;
+    cachedPartyStateMap109 = partyStateMap;
+    cachedStateSummary109 = summary;
+    return { map: partyStateMap, summary: summary };
+  }
+
+  function getStoreHeadBar109() {
+    var tb = document.getElementById('liveStoreTbody');
+    if (!tb) return null;
+    var tbl = tb.closest('table');
+    if (!tbl) return null;
+    var scroll = tbl.closest('.table-scroll') || tbl.parentElement;
+    var headBar = scroll ? scroll.previousElementSibling : null;
+    if (!headBar) return null;
+    var leftDiv = headBar.firstElementChild;
+    return { headBar: headBar, leftDiv: leftDiv, table: tbl, tbody: tb };
+  }
+
+  function styleFullScreenIconOnly109() {
+    var fsBtn = document.getElementById('kritoStoreExpandFsBtnV1624');
+    if (!fsBtn) return;
+    var isExp = fsBtn.classList.contains('is-expanded');
+    var wantTxt = isExp ? '✖' : '⛶';
+    var wantTitle = isExp ? 'Exit Full Screen (Esc)' : 'Full Screen';
+    if (!fsBtn.classList.contains('k109-fs-icon-only')) fsBtn.classList.add('k109-fs-icon-only');
+    if (fsBtn.textContent !== wantTxt) fsBtn.textContent = wantTxt;
+    if (fsBtn.title !== wantTitle) fsBtn.title = wantTitle;
+  }
+
+  function mountStateDropdown109(leftDiv) {
+    var tabWrap = leftDiv ? leftDiv.querySelector('.krito-store-tabs-v1626') : null;
+    if (!tabWrap) return;
+
+    var info = buildStateMapAndSummary109();
+    var wrap = document.getElementById('kritoStateFilterWrapV16109');
+    if (!wrap) {
+      wrap = document.createElement('span');
+      wrap.id = 'kritoStateFilterWrapV16109';
+      wrap.className = 'k109-state-wrap';
+      wrap.innerHTML =
+        '<span class="k109-state-lbl">📍 State:</span>' +
+        '<select id="kritoStateFilterSelV16109" class="k109-state-sel" title="Filter by State & view State-wise Sale"></select>';
+      tabWrap.insertAdjacentElement('afterend', wrap);
+
+      var selInit = wrap.querySelector('select');
+      selInit.addEventListener('change', function(ev) {
+        ev.stopPropagation();
+        SELECTED_STATE_109 = this.value || '';
+        wrap.classList.toggle('is-active', !!SELECTED_STATE_109);
+        applySmoothFilterAndTotals109();
+      });
+    } else if (wrap.previousElementSibling !== tabWrap) {
+      tabWrap.insertAdjacentElement('afterend', wrap);
+    }
+
+    var sel = document.getElementById('kritoStateFilterSelV16109');
+    if (sel) {
+      var totalStores = 0, totalNet = 0;
+      for (var i = 0; i < info.summary.length; i++) {
+        totalStores += info.summary[i].curStores;
+        totalNet += info.summary[i].curNet;
+      }
+      var optsHtml = '<option value="">All States (' + totalStores + ') — ' + esc109(fmtShortI109(totalNet)) + '</option>';
+      for (var j = 0; j < info.summary.length; j++) {
+        var s = info.summary[j];
+        var cntLbl = s.curStores > 0 ? String(s.curStores) : (s.lyOnlyStores + ' LY');
+        var valLbl = s.curNet > 0 ? (' — ' + fmtShortI109(s.curNet)) : '';
+        optsHtml += '<option value="' + esc109(s.state) + '"' + (SELECTED_STATE_109 === s.state ? ' selected' : '') + '>' +
+          esc109(s.state) + ' (' + esc109(cntLbl) + ')' + esc109(valLbl) +
+        '</option>';
+      }
+      if (sel.innerHTML !== optsHtml) sel.innerHTML = optsHtml;
+      if (sel.value !== SELECTED_STATE_109) sel.value = SELECTED_STATE_109;
+      wrap.classList.toggle('is-active', !!SELECTED_STATE_109);
+    }
+  }
+
+  function mountSmoothSearchOutside109(headBar, leftDiv) {
+    var oldInps = headBar.querySelectorAll('input[type="text"]');
+    for (var i = 0; i < oldInps.length; i++) {
+      var inp = oldInps[i];
+      if (inp.id === 'kritoSmoothSearchInpV16109') continue;
+      if ((inp.getAttribute('placeholder') || '').toUpperCase().indexOf('SEARCH PARTY') !== -1 || (inp.getAttribute('oninput') || '').indexOf('onStoreSearchTyped') !== -1) {
+        inp.style.display = 'none';
+        inp.removeAttribute('oninput');
+      }
+    }
+
+    var sWrap = document.getElementById('kritoSmoothSearchWrapV16109');
+    if (!sWrap) {
+      sWrap = document.createElement('span');
+      sWrap.id = 'kritoSmoothSearchWrapV16109';
+      sWrap.className = 'k109-search-wrap';
+      sWrap.innerHTML =
+        '<input type="text" id="kritoSmoothSearchInpV16109" class="k109-search-inp" placeholder="" autocomplete="off" spellcheck="false">' +
+        '<span class="k109-search-ph">🔍 Search Party or Manager...</span>' +
+        '<button type="button" id="kritoSmoothSearchClrV16109" class="k109-search-clr" title="Clear Search">✖</button>';
+
+      var sInp = sWrap.querySelector('#kritoSmoothSearchInpV16109');
+      var clrBtn = sWrap.querySelector('#kritoSmoothSearchClrV16109');
+
+      var rafId109 = 0;
+      sInp.addEventListener('input', function(ev) {
+        ev.stopPropagation();
+        SMOOTH_SEARCH_109 = String(this.value || '');
+        sWrap.classList.toggle('has-val', SMOOTH_SEARCH_109.length > 0);
+        if (rafId109) cancelAnimationFrame(rafId109);
+        rafId109 = requestAnimationFrame(function() {
+          rafId109 = 0;
+          applySmoothFilterAndTotals109();
+        });
+      });
+
+      sInp.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Escape' && SMOOTH_SEARCH_109) {
+          ev.stopPropagation();
+          SMOOTH_SEARCH_109 = '';
+          sInp.value = '';
+          sWrap.classList.remove('has-val');
+          applySmoothFilterAndTotals109();
+        }
+      });
+
+      clrBtn.addEventListener('click', function(ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        SMOOTH_SEARCH_109 = '';
+        sInp.value = '';
+        sWrap.classList.remove('has-val');
+        applySmoothFilterAndTotals109();
+        sInp.focus();
+      });
+    }
+
+    var inpNow = sWrap.querySelector('#kritoSmoothSearchInpV16109');
+    if (inpNow && document.activeElement !== inpNow && inpNow.value !== SMOOTH_SEARCH_109) {
+      inpNow.value = SMOOTH_SEARCH_109;
+    }
+    sWrap.classList.toggle('has-val', SMOOTH_SEARCH_109.length > 0);
+
+    var stateWrap = document.getElementById('kritoStateFilterWrapV16109');
+    if (stateWrap && sWrap.previousElementSibling !== stateWrap) {
+      stateWrap.insertAdjacentElement('afterend', sWrap);
+    } else if (!stateWrap && leftDiv && sWrap.parentElement !== leftDiv) {
+      leftDiv.appendChild(sWrap);
+    }
+  }
+
+  function mountMoreOptionsMenu109(leftDiv) {
+    var fsBtn = document.getElementById('kritoStoreExpandFsBtnV1624');
+    var searchWrap = document.getElementById('kritoSmoothSearchWrapV16109');
+    if (fsBtn && searchWrap && fsBtn.previousElementSibling !== searchWrap) {
+      searchWrap.insertAdjacentElement('afterend', fsBtn);
+    }
+
+    var optsWrap = document.getElementById('kritoMoreOptsWrapV16109');
+    if (!optsWrap) {
+      optsWrap = document.createElement('span');
+      optsWrap.id = 'kritoMoreOptsWrapV16109';
+      optsWrap.className = 'k109-opts-wrap';
+      optsWrap.innerHTML =
+        '<button type="button" id="kritoMoreOptsBtnV16109" class="k109-opts-btn" title="Hide Columns, Freeze, Multi-Unit & BA Staff Links">⚙️ Options ▾</button>' +
+        '<div id="kritoMoreOptsMenuV16109" class="k109-opts-menu">' +
+          '<div class="k109-opts-menu-hdr"><span>⚙️ Table Options</span></div>' +
+          '<div class="k109-opts-empty">No extra options available.</div>' +
+        '</div>';
+
+      var btn = optsWrap.querySelector('#kritoMoreOptsBtnV16109');
+      var menu = optsWrap.querySelector('#kritoMoreOptsMenuV16109');
+      btn.addEventListener('click', function(ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        OPTS_MENU_OPEN_109 = !OPTS_MENU_OPEN_109;
+        btn.classList.toggle('is-open', OPTS_MENU_OPEN_109);
+        menu.classList.toggle('is-open', OPTS_MENU_OPEN_109);
+      });
+      menu.addEventListener('click', function(ev) {
+        ev.stopPropagation();
+      });
+    }
+
+    var anchor = fsBtn || searchWrap || leftDiv.lastElementChild;
+    if (anchor && optsWrap.previousElementSibling !== anchor) {
+      anchor.insertAdjacentElement('afterend', optsWrap);
+    }
+
+    var menuEl = document.getElementById('kritoMoreOptsMenuV16109');
+    var btnEl = document.getElementById('kritoMoreOptsBtnV16109');
+    if (btnEl) btnEl.classList.toggle('is-open', OPTS_MENU_OPEN_109);
+    if (menuEl) menuEl.classList.toggle('is-open', OPTS_MENU_OPEN_109);
+
+    if (menuEl) {
+      var toolIds = [
+        'kritoHideColWrapV1626',
+        'kritoFreezeStatusBadgeV1624',
+        'kritoDateFreezeStatusV1626',
+        'kritoMultiUnitBtnV1634',
+        'kritoBaLinksBtnV1641'
+      ];
+      var movedCount = 0;
+      for (var i = 0; i < toolIds.length; i++) {
+        var el = document.getElementById(toolIds[i]);
+        if (el) {
+          movedCount++;
+          if (el.parentElement !== menuEl) menuEl.appendChild(el);
+        }
+      }
+      var emp = menuEl.querySelector('.k109-opts-empty');
+      if (emp) emp.style.display = movedCount === 0 ? 'block' : 'none';
+    }
+  }
+
+  function updateCellTextQuiet109(td, text, colorOpt) {
+    if (!td) return;
+    var b = td.querySelector('b');
+    if (b) {
+      if (b.textContent !== text) b.textContent = text;
+      if (colorOpt && b.style.color !== colorOpt) b.style.color = colorOpt;
+    } else {
+      if (td.textContent !== text) td.textContent = text;
+    }
+  }
+
+  function updateGrowthCellQuiet109(td, cy, ly) {
+    if (!td) return;
+    var cls = 'gr-flat', txt = '0.0%';
+    if (ly <= 0 && cy > 0) { cls = 'gr-new'; txt = '★ NEW'; }
+    else if (ly > 0) {
+      var p = ((cy - ly) / Math.abs(ly)) * 100;
+      cls = p >= 0 ? 'gr-pos' : 'gr-neg';
+      txt = (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%';
+    }
+    var sp = td.querySelector('span');
+    if (sp) {
+      if (sp.className !== cls) sp.className = cls;
+      if (sp.textContent !== txt) sp.textContent = txt;
+    } else {
+      td.innerHTML = '<span class="' + cls + '">' + txt + '</span>';
+    }
+  }
+
+  function recomputeVisibleTopTotalQuiet109(table) {
+    if (!table) return;
+    var theadRow = table.querySelector('thead tr');
+    var tbody = table.querySelector('tbody');
+    var tfoot = table.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    if (!theadRow || !tbody || !tfoot || !tfoot.children[0]) return;
+
+    var ths = Array.from(theadRow.children);
+    var totTr = tfoot.children[0];
+    var bRows = Array.from(tbody.children);
+
+    var partyIdx = -1, unitIdx = -1, baQIdx = -1, baVIdx = -1, mrpIdx = -1;
+    var colMeta = ths.map(function(th, ci) {
+      var mKey = th.getAttribute('data-k97-key') || th.getAttribute('data-k96-key') || '';
+      var lbl = String(th.getAttribute('data-k105-label') || th.getAttribute('data-orig-title-v1626') || th.getAttribute('data-orig-title-v1624') || th.textContent || '')
+        .replace(/❄️|Frozen|Freeze|📌/g, '').trim().toUpperCase();
+      if (partyIdx < 0 && lbl.indexOf('PARTY / STORE') !== -1) partyIdx = ci;
+      if (lbl.indexOf('UNIT / LOCATION') !== -1) unitIdx = ci;
+      if (lbl === 'BA QTY') baQIdx = ci;
+      if (lbl === 'BA VALUE' || lbl === 'BA VAL') baVIdx = ci;
+      if (mKey === 'MRP' || lbl === 'MRP') mrpIdx = ci;
+
+      var kind = 'OTHER';
+      if (mKey) {
+        if (mKey.indexOf('_GR') !== -1) kind = 'GR';
+        else if (mKey === 'DIS_PCT') kind = 'DIS_PCT';
+        else if (mKey.indexOf('V_') === 0 || mKey === 'MRP') kind = 'INR';
+        else if (mKey.indexOf('Q_') === 0) kind = 'QTY';
+      } else if (ci === baVIdx) {
+        kind = 'INR';
+      } else if (ci === baQIdx) {
+        kind = 'QTY';
+      } else if (ci === unitIdx) {
+        kind = 'UNIT';
+      }
+      return { ci: ci, mKey: mKey, kind: kind };
+    });
+
+    var sums = new Array(ths.length).fill(0);
+    var cyCnt = 0, lyOnlyCnt = 0;
+
+    for (var r = 0; r < bRows.length; r++) {
+      var tr = bRows[r];
+      if (!tr || tr.tagName !== 'TR') continue;
+      if (tr.classList.contains('k109-row-hidden') || tr.classList.contains('krito-gfilt-hidden-v1637') || tr.style.display === 'none') continue;
+      if (tr.classList.contains('total-row') || tr.classList.contains('is-total-sub') || tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('expand-drawer-row') || tr.classList.contains('krito-inline-attr-drawer-v1634') || tr.classList.contains('krito-sub-unit-drawer-v1633')) continue;
+
+      if (tr.classList.contains('krito-lyonly-row-v1660')) lyOnlyCnt++;
+      else cyCnt++;
+
+      for (var c = 0; c < colMeta.length && c < tr.children.length; c++) {
+        var cm = colMeta[c];
+        if (cm.kind === 'INR' || cm.kind === 'QTY') {
+          sums[c] += parseNum109(tr.children[c].textContent);
+        } else if (cm.kind === 'UNIT') {
+          var um = String(tr.children[c].textContent || '').match(/\d+/);
+          if (um) sums[c] += parseInt(um[0], 10) || 0;
+        }
+      }
+    }
+
+    var byKey = {};
+    for (var k = 0; k < colMeta.length; k++) {
+      if (colMeta[k].mKey) byKey[colMeta[k].mKey] = sums[k];
+    }
+
+    if (partyIdx >= 0 && totTr.children[partyIdx]) {
+      var totLbl = 'TOTAL (' + cyCnt + (lyOnlyCnt > 0 ? (' + ' + lyOnlyCnt + ' LY') : '') + ')' +
+        (SELECTED_STATE_109 ? (' • ' + SELECTED_STATE_109) : '');
+      updateCellTextQuiet109(totTr.children[partyIdx], totLbl);
+    }
+
+    for (var ci = 0; ci < colMeta.length && ci < totTr.children.length; ci++) {
+      var m = colMeta[ci];
+      var td = totTr.children[ci];
+      if (!td) continue;
+      if (m.kind === 'INR') {
+        updateCellTextQuiet109(td, fmtI109(sums[ci]));
+      } else if (m.kind === 'QTY') {
+        updateCellTextQuiet109(td, fmtQ109(sums[ci]));
+      } else if (m.kind === 'UNIT') {
+        updateCellTextQuiet109(td, fmtQ109(sums[ci]));
+      } else if (m.kind === 'GR') {
+        var cyV = 0, lyV = 0;
+        if (m.mKey === 'V_LY_TILL_GR') { cyV = byKey.V_CUR || 0; lyV = byKey.V_LY_TILL || 0; }
+        else if (m.mKey === 'V_LY_FULL_GR') { cyV = byKey.V_CUR || 0; lyV = byKey.V_LY_FULL || 0; }
+        else if (m.mKey === 'V_YTD_GR') { cyV = byKey.V_CY_YTD || 0; lyV = byKey.V_LY_YTD || 0; }
+        else if (m.mKey === 'Q_LY_TILL_GR') { cyV = byKey.Q_CUR || 0; lyV = byKey.Q_LY_TILL || 0; }
+        else if (m.mKey === 'Q_LY_FULL_GR') { cyV = byKey.Q_CUR || 0; lyV = byKey.Q_LY_FULL || 0; }
+        else if (m.mKey === 'Q_YTD_GR') { cyV = byKey.Q_CY_YTD || 0; lyV = byKey.Q_LY_YTD || 0; }
+        updateGrowthCellQuiet109(td, cyV, lyV);
+      } else if (m.kind === 'DIS_PCT') {
+        var mrpSum = byKey.MRP || (mrpIdx >= 0 ? sums[mrpIdx] : 0);
+        var valSum = byKey.V_CUR || 0;
+        var discPct = (mrpSum > 0 && valSum <= mrpSum) ? (((mrpSum - valSum) / mrpSum) * 100).toFixed(2) + '%' : '0.00%';
+        updateCellTextQuiet109(td, discPct);
+      }
+    }
+  }
+
+  function applySmoothFilterAndTotals109() {
+    var q = SMOOTH_SEARCH_109.trim().toLowerCase();
+    var selState = SELECTED_STATE_109;
+    var info = buildStateMapAndSummary109();
+    var pStateMap = info.map;
+
+    var tbody = document.getElementById('liveStoreTbody');
+    var table = tbody ? tbody.closest('table') : null;
+    if (tbody && table) {
+      var theadRow = table.querySelector('thead tr');
+      var partyIdx = -1, mgrIdx = -1;
+      if (theadRow) {
+        var ths = theadRow.children;
+        for (var i = 0; i < ths.length; i++) {
+          var u = String(ths[i].getAttribute('data-k105-label') || ths[i].getAttribute('data-orig-title-v1624') || ths[i].textContent || '').toUpperCase();
+          if (partyIdx < 0 && u.indexOf('PARTY / STORE') !== -1) partyIdx = i;
+          if (mgrIdx < 0 && (u === 'MANAGER' || (u.indexOf('MANAGER') !== -1 && u.indexOf('PARTY') === -1))) mgrIdx = i;
+        }
+      }
+
+      var rows = tbody.children;
+      var lastPrimaryVisible = true;
+      for (var r = 0; r < rows.length; r++) {
+        var tr = rows[r];
+        if (!tr || tr.tagName !== 'TR') continue;
+        if (tr.classList.contains('total-row') || tr.classList.contains('is-total-sub')) continue;
+
+        if (tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('expand-drawer-row') || tr.classList.contains('krito-inline-attr-drawer-v1634') || tr.classList.contains('krito-sub-unit-drawer-v1633')) {
+          tr.classList.toggle('k109-row-hidden', !lastPrimaryVisible);
+          continue;
+        }
+
+        var show = true;
+        if (q || selState) {
+          var pTxt = '';
+          if (partyIdx >= 0 && tr.children[partyIdx]) {
+            var bEl = tr.children[partyIdx].querySelector('b');
+            pTxt = String(bEl ? bEl.textContent : tr.children[partyIdx].textContent || '').replace(/LY ONLY/i, '').trim();
+          }
+          var mTxt = (mgrIdx >= 0 && tr.children[mgrIdx]) ? String(tr.children[mgrIdx].textContent || '').trim() : '';
+
+          if (selState) {
+            var pUp = normUp109(pTxt);
+            var stName = pStateMap[pUp] || detectStateFromText109(pTxt + ' ' + mTxt) || 'Other / Unmapped';
+            if (stName !== selState) show = false;
+          }
+          if (show && q) {
+            var hay = (pTxt + ' ' + mTxt).toLowerCase();
+            if (hay.indexOf(q) === -1) show = false;
+          }
+        }
+
+        lastPrimaryVisible = show;
+        tr.classList.toggle('k109-row-hidden', !show);
+      }
+
+      recomputeVisibleTopTotalQuiet109(table);
+    }
+
+    var dateTbl = document.getElementById('kritoDateReportTableV1626');
+    if (dateTbl) {
+      var dRows = dateTbl.querySelectorAll('tbody tr');
+      var lastDateVis = true;
+      for (var d = 0; d < dRows.length; d++) {
+        var dTr = dRows[d];
+        if (dTr.classList.contains('total-row') || dTr.classList.contains('is-total-sub')) continue;
+        if (dTr.classList.contains('krito-type-subrow-v1631')) {
+          dTr.classList.toggle('k109-row-hidden', !lastDateVis);
+          continue;
+        }
+        var dShow = !q || String(dTr.textContent || '').toLowerCase().indexOf(q) !== -1;
+        lastDateVis = dShow;
+        dTr.classList.toggle('k109-row-hidden', !dShow);
+      }
+    }
+  }
+
+  function smoothTopHeroPartySearch109() {
+    var topInp = document.getElementById('kritoGfPartyInpV1637');
+    if (!topInp || topInp._k109Smoothed) return;
+    topInp._k109Smoothed = true;
+    var origOnInp = topInp.oninput;
+    if (typeof origOnInp === 'function') {
+      var tId = 0;
+      topInp.oninput = function() {
+        var self = this, args = arguments;
+        if (tId) clearTimeout(tId);
+        tId = setTimeout(function() {
+          tId = 0;
+          origOnInp.apply(self, args);
+        }, 210);
+      };
+    }
+  }
+
+  var isTidyBusy109 = false;
+  var headObs109 = null, watchedHead109 = null;
+
+  function syncToolbarAndFilter109() {
+    if (isTidyBusy109) return;
+    var info = getStoreHeadBar109();
+    if (!info || !info.headBar || !info.leftDiv) return;
+
+    isTidyBusy109 = true;
+    try {
+      if (!info.headBar.classList.contains('k109-headbar-tidy')) {
+        info.headBar.classList.add('k109-headbar-tidy');
+      }
+      styleFullScreenIconOnly109();
+      mountStateDropdown109(info.leftDiv);
+      mountSmoothSearchOutside109(info.headBar, info.leftDiv);
+      mountMoreOptionsMenu109(info.leftDiv);
+      smoothTopHeroPartySearch109();
+
+      if (SMOOTH_SEARCH_109 || SELECTED_STATE_109) {
+        applySmoothFilterAndTotals109();
+      }
+    } finally {
+      isTidyBusy109 = false;
+    }
+
+    if (typeof MutationObserver === 'function' && info.headBar !== watchedHead109) {
+      if (headObs109) { try { headObs109.disconnect(); } catch (e) {} }
+      watchedHead109 = info.headBar;
+      headObs109 = new MutationObserver(function() {
+        if (!isTidyBusy109) syncToolbarAndFilter109();
+      });
+      headObs109.observe(info.headBar, { childList: true, subtree: true });
+    }
+  }
+
+  document.addEventListener('click', function(ev) {
+    if (!OPTS_MENU_OPEN_109) return;
+    if (!ev.target || !ev.target.closest || !ev.target.closest('#kritoMoreOptsWrapV16109')) {
+      OPTS_MENU_OPEN_109 = false;
+      var b = document.getElementById('kritoMoreOptsBtnV16109');
+      var m = document.getElementById('kritoMoreOptsMenuV16109');
+      if (b) b.classList.remove('is-open');
+      if (m) m.classList.remove('is-open');
+    }
+  });
+
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape' && OPTS_MENU_OPEN_109) {
+      OPTS_MENU_OPEN_109 = false;
+      var b = document.getElementById('kritoMoreOptsBtnV16109');
+      var m = document.getElementById('kritoMoreOptsMenuV16109');
+      if (b) b.classList.remove('is-open');
+      if (m) m.classList.remove('is-open');
+    }
+  });
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyAllMultiTypeTablesV1631', 'applyGlobalFilterEverywhereV1637', 'runFullLyPartiesAndSingleTotalV1660'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16109) {
+      var orig = window[fn];
+      window[fn] = function() {
+        if (fn === 'updateStoreTableBodyOnly' && typeof SEARCH_Q !== 'undefined') SEARCH_Q = '';
+        var res = orig.apply(this, arguments);
+        syncToolbarAndFilter109();
+        setTimeout(syncToolbarAndFilter109, 180);
+        setTimeout(syncToolbarAndFilter109, 520);
+        return res;
+      };
+      window[fn]._v16109 = true;
+    }
+  });
+
+  if (window._kritoV1697AHelpers && typeof window._kritoV1697AHelpers.runAll === 'function' && !window._kritoV1697AHelpers.runAll._v16109) {
+    var orig97 = window._kritoV1697AHelpers.runAll;
+    window._kritoV1697AHelpers.runAll = function() {
+      var res = orig97.apply(this, arguments);
+      setTimeout(syncToolbarAndFilter109, 80);
+      return res;
+    };
+    window._kritoV1697AHelpers.runAll._v16109 = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    syncToolbarAndFilter109();
+    setTimeout(syncToolbarAndFilter109, 300);
+    setTimeout(syncToolbarAndFilter109, 900);
+  }
+
+})();
+</script>
 </body>
 </html>
