@@ -49221,5 +49221,63 @@ start30SecCountdownLoop();
   }
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL FIX ONLY: LOCK STATE-FILTERED LY FULL CELLS (v16.119)
+     - Paste right after v16.118 & before </body> in live.html (no delete needed)
+     - 0% setInterval / 0% MutationObserver / 0% change to any other section
+     - Blocks v16.106 & v16.60 from reverting Multi-State rows (MONALISA /
+       YOUGALSONS) LY Full Val back to All-States when a State is selected
+     ============================================================================ -->
+<script>
+(function lockStateFilteredLyFullCellsV16119() {
+  if (window._kritoV16119StateLyLockInstalled) return;
+  window._kritoV16119StateLyLockInstalled = true;
+
+  var sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+
+  function isStateFilterActive119() {
+    var sel = document.getElementById('kritoStateFilterSelV16113') || document.getElementById('kritoStateFilterSelV16110');
+    return !!(sel && String(sel.value || '').trim());
+  }
+
+  function isProtectedStoreMetricTd119(el) {
+    if (!el || el.tagName !== 'TD' || !el.childNodes || el.childNodes.length === 0) return false;
+    if (!el.classList || (!el.classList.contains('k97-metric-td') && !el.classList.contains('k96-td-val') && !el.classList.contains('k96-td-qty') && !el.classList.contains('k96-td-gr'))) return false;
+    var tb = el.parentElement && el.parentElement.parentElement;
+    return !!(tb && tb.id === 'liveStoreTbody');
+  }
+
+  var origHtmlDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  if (origHtmlDesc && origHtmlDesc.set && !Element.prototype._k119HtmlPatched) {
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      configurable: true,
+      get: origHtmlDesc.get,
+      set: function(val) {
+        try {
+          if (isStateFilterActive119() && isProtectedStoreMetricTd119(this)) return;
+        } catch (e) {}
+        return origHtmlDesc.set.call(this, val);
+      }
+    });
+    Element.prototype._k119HtmlPatched = true;
+  }
+
+  var origTextDesc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+  if (origTextDesc && origTextDesc.set && !Node.prototype._k119TextPatched) {
+    Object.defineProperty(Node.prototype, 'textContent', {
+      configurable: true,
+      get: origTextDesc.get,
+      set: function(val) {
+        try {
+          if (isStateFilterActive119() && isProtectedStoreMetricTd119(this)) return;
+        } catch (e) {}
+        return origTextDesc.set.call(this, val);
+      }
+    });
+    Node.prototype._k119TextPatched = true;
+  }
+})();
+</script>
 </body>
 </html>
