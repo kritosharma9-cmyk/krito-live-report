@@ -50536,5 +50536,1113 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK ADDON ONLY: BOSS VIEW ANNUAL SUMMARY ANALYSIS + FY TABS (v16.124)
+     - Paste right after v16.123 & before </body> in live.html (no delete needed)
+     - 0% setInterval / 0% MutationObserver / 0% change outside BOSS VIEW
+     - STRICTLY active ONLY on TERTIARY, SELL_IN & SELL_OUT inside BOSS VIEW
+     - 1. Fixes jammed 46-month graph: Defaults strictly to CY vs LY + FY Tabs
+     - 2. Adds Yellow-Box Dropdown in BOSS VIEW top bar:
+          • 🏆 ANNUAL SUMMARY ANALYSIS (Default Selected)
+          • 📈 Visual Analytics (Standard — Existing View with CY vs LY FY Tabs)
+     - 3. Annual Summary Analysis displays ALL 4 stages on 1 executive screen
+          with separate Value (₹) & Qty (Pcs) graphs (ZERO number mixing):
+          1. SELL IN (Purchase) | 2. SELL OUT (Retailer Billed)
+          3. TERTIARY (Customer Sale) | 4. MARKET STOCK (Group 5 + Group 7)
+          + Month-Wise (CY vs LY) / FY-Wise toggle + Next Season Purchase Matrix
+     ============================================================================ -->
+<script>
+(function installBossViewAnnualSummaryAndFyTabsV16124() {
+
+  if (window._kritoV16124BossViewInstalled) return;
+  window._kritoV16124BossViewInstalled = true;
+
+  var sp124 = new URLSearchParams(window.location.search || '');
+  if (sp124.get('ba') === '1' || sp124.has('ba_unit') || sp124.has('unit_name')) return;
+
+  var ALLOWED_DT_124 = { TERTIARY: true, SELL_IN: true, SELL_OUT: true };
+  var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var FY_MON_ORDER = ['APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN','FEB','MAR'];
+
+  if (!document.getElementById('kritoV16124Css')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16124Css';
+    st.textContent = [
+      '.k124-std-hidden{display:none !important;}',
+
+      '.k124-mode-wrap{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#fef3c7,#fde68a);border:2px solid #f59e0b;border-radius:10px;padding:3px 8px;box-shadow:0 3px 10px rgba(245,158,11,0.22);}',
+      '.k124-mode-lbl{font-size:11px;font-weight:900;color:#92400e;text-transform:uppercase;letter-spacing:0.03em;white-space:nowrap;}',
+      '.k124-mode-sel{border:1.5px solid #d97706;border-radius:7px;background:#ffffff;color:#0f172a;font-size:12px;font-weight:800;padding:4px 10px;cursor:pointer;outline:none;}',
+      '.k124-mode-sel:focus{border-color:#4f46e5;box-shadow:0 0 0 2px rgba(79,70,229,0.2);}',
+
+      '.k124-fy-bar{background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;box-shadow:0 3px 10px rgba(15,23,42,0.04);}',
+      '.k124-fy-tabs{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;}',
+      '.k124-fy-tab{padding:5px 12px;border-radius:8px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:11.5px;font-weight:800;cursor:pointer;transition:0.15s;white-space:nowrap;}',
+      '.k124-fy-tab:hover{border-color:#6366f1;background:#eef2ff;color:#312e81;}',
+      '.k124-fy-tab.is-active{background:linear-gradient(135deg,#4f46e5,#3730a3);color:#ffffff;border-color:#3730a3;box-shadow:0 3px 8px rgba(79,70,229,0.3);}',
+
+      '.k124-gran-wrap{display:inline-flex;align-items:center;background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:9px;padding:2px;gap:3px;}',
+      '.k124-gran-btn{border:none;background:transparent;color:#475569;padding:4px 11px;border-radius:7px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}',
+      '.k124-gran-btn.is-active{background:#0f172a;color:#ffffff;box-shadow:0 2px 6px rgba(15,23,42,0.25);}',
+
+      '#kritoAsaRootV16124{display:flex;flex-direction:column;gap:14px;width:100%;}',
+
+      '.k124-flt-card{background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%);color:#fff;border:1.5px solid #4f46e5;border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px rgba(15,23,42,0.14);}',
+      '.k124-flt-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}',
+      '.k124-flt-grp{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;}',
+      '.k124-flt-sel{padding:5px 10px;border-radius:8px;border:1.5px solid #818cf8;background:#ffffff;color:#0f172a;font-size:11.5px;font-weight:800;cursor:pointer;max-width:250px;}',
+      '.k124-flt-sel.is-stk{border-color:#34d399;}',
+
+      '.k124-pipe-grid{display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:10px;}',
+      '@media (max-width: 1120px){.k124-pipe-grid{grid-template-columns:repeat(2, minmax(0, 1fr));}}',
+      '@media (max-width: 640px){.k124-pipe-grid{grid-template-columns:1fr;}}',
+      '.k124-kpi{background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.18);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;}',
+      '.k124-kpi.is-si{border-color:rgba(167,139,250,0.65);}',
+      '.k124-kpi.is-so{border-color:rgba(56,189,248,0.65);}',
+      '.k124-kpi.is-tr{border-color:rgba(52,211,153,0.65);}',
+      '.k124-kpi.is-st{border-color:rgba(251,191,36,0.65);}',
+      '.k124-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:6px;}',
+      '.k124-kpi-title{font-size:12px;font-weight:900;letter-spacing:0.02em;color:#f8fafc;}',
+      '.k124-kpi-role{font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,0.14);color:#e2e8f0;white-space:nowrap;}',
+      '.k124-kpi-nums{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px;padding-top:5px;border-top:1px dashed rgba(255,255,255,0.18);}',
+      '.k124-kpi-col{display:flex;flex-direction:column;gap:2px;min-width:0;}',
+      '.k124-kpi-sublbl{font-size:9.5px;color:#94a3b8;font-weight:700;text-transform:uppercase;}',
+      '.k124-kpi-big{font-size:15.5px;font-weight:900;line-height:1.15;white-space:nowrap;}',
+      '.k124-kpi-ly{font-size:10px;color:#cbd5e1;font-weight:700;display:flex;align-items:center;gap:4px;flex-wrap:wrap;}',
+      '.k124-kpi-foot{font-size:10.5px;font-weight:800;color:#fde68a;background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.3);border-radius:6px;padding:3px 7px;margin-top:2px;}',
+
+      '.k124-sec-card{background:#ffffff;border:1.5px solid #cbd5e1;border-radius:14px;padding:13px 15px;box-shadow:0 5px 16px rgba(15,23,42,0.05);display:flex;flex-direction:column;gap:11px;}',
+      '.k124-sec-card.sec-si{border-top:4px solid #7c3aed;}',
+      '.k124-sec-card.sec-so{border-top:4px solid #0284c7;}',
+      '.k124-sec-card.sec-tr{border-top:4px solid #059669;}',
+      '.k124-sec-card.sec-st{border-top:4px solid #d97706;}',
+      '.k124-sec-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;}',
+      '.k124-sec-title{font-size:14.5px;font-weight:900;color:#0f172a;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}',
+      '.k124-sec-pill{font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:99px;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;}',
+      '.k124-sec-meta{font-size:11px;font-weight:700;color:#475569;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}',
+
+      '.k124-2col{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px;}',
+      '@media (max-width: 980px){.k124-2col{grid-template-columns:1fr;}}',
+      '.k124-chart-panel{background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0;}',
+      '.k124-panel-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}',
+      '.k124-panel-title{font-size:12px;font-weight:800;color:#1e293b;}',
+      '.k124-panel-tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;background:#e0f2fe;color:#0369a1;}',
+      '.k124-panel-tag.is-qty{background:#ede9fe;color:#6d28d9;}',
+      '.k124-canvas-box{position:relative;width:100%;height:245px;}',
+      '.k124-canvas-box-sm{position:relative;width:100%;height:225px;}',
+      '.k124-empty-msg{height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;font-weight:700;text-align:center;padding:16px;}',
+
+      '.k124-plan-tbl{width:100%;border-collapse:collapse;font-size:12px;}',
+      '.k124-plan-tbl th{background:#0f172a;color:#f8fafc;padding:8px 9px;font-weight:800;text-align:right;white-space:nowrap;border-bottom:2px solid #4f46e5;}',
+      '.k124-plan-tbl th:first-child{text-align:left;}',
+      '.k124-plan-tbl td{padding:7px 9px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;font-weight:600;color:#0f172a;}',
+      '.k124-plan-tbl td:first-child{text-align:left;font-weight:800;color:#1e1b4b;}',
+      '.k124-plan-tbl tr:nth-child(even) td{background:#f8fafc;}',
+      '.k124-plan-tbl tr.k124-tot td{background:#eef2ff !important;border-top:2px solid #4f46e5;font-weight:900;color:#1e1b4b;}',
+      '.k124-sub-mini{display:block;font-size:10px;font-weight:700;color:#64748b;margin-top:1px;}',
+      '.k124-cov-hi{background:#fee2e2;color:#b91c1c;padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:800;}',
+      '.k124-cov-ok{background:#dcfce7;color:#15803d;padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:800;}',
+      '.k124-cov-lo{background:#fef3c7;color:#b45309;padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:800;}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  var ASA_STATE = {
+    bossSubMode: 'ANNUAL_SUMMARY',
+    selectedFy: '',
+    granularity: 'MONTH',
+    salesHeader: '',
+    subCategory: 'ALL',
+    stockGroup2Header: ''
+  };
+
+  var ASA_CHARTS = [];
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function esc(s) {
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function fmtQ(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtShortI(v) {
+    var n = Number(v) || 0, a = Math.abs(n), sg = n < 0 ? '-' : '';
+    if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(2) + 'Cr';
+    if (a >= 100000) return sg + '₹' + (a / 100000).toFixed(1) + 'L';
+    if (a >= 1000) return sg + '₹' + (a / 1000).toFixed(1) + 'k';
+    return sg + '₹' + Math.round(a);
+  }
+  function fmtShortQ(v) {
+    var n = Math.round(Number(v) || 0), a = Math.abs(n), sg = n < 0 ? '-' : '';
+    if (a >= 100000) return sg + (a / 100000).toFixed(2) + 'L';
+    if (a >= 10000) return sg + (a / 1000).toFixed(1) + 'k';
+    return sg + a.toLocaleString('en-IN');
+  }
+  function parseMon(pk) {
+    var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
+    return (m && MON_NUM[m[1]]) ? { mon3: m[1], monNum: MON_NUM[m[1]], year: parseInt(m[2], 10) } : null;
+  }
+  function monToFy(pk) {
+    var p = parseMon(pk); if (!p) return '';
+    var sy = p.monNum <= 3 ? (p.year - 1) : p.year;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function fyStart(fy) {
+    var m = String(fy || '').match(/^(\d{4})-(\d{2})$/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+  function shiftFy(fy, dy) {
+    var sy = fyStart(fy); if (!sy) return '';
+    var ns = sy + dy;
+    return ns + '-' + pad2((ns + 1) % 100);
+  }
+  function fyMonthsList(fy) {
+    var sy = fyStart(fy); if (!sy) return [];
+    return ['APR-' + sy, 'MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy, 'AUG-' + sy, 'SEP-' + sy, 'OCT-' + sy, 'NOV-' + sy, 'DEC-' + sy, 'JAN-' + (sy + 1), 'FEB-' + (sy + 1), 'MAR-' + (sy + 1)];
+  }
+  function getCaseEntry(obj, key) {
+    if (!obj || !key) return null;
+    if (obj[key] !== undefined) return obj[key];
+    var ku = normUp(key), ks = Object.keys(obj);
+    for (var i = 0; i < ks.length; i++) if (normUp(ks[i]) === ku) return obj[ks[i]];
+    return null;
+  }
+  function growthBadgeHtml(cy, ly) {
+    var c = Number(cy) || 0, l = Number(ly) || 0;
+    if (l <= 0 && c > 0) return '<span class="gr-new">★ NEW</span>';
+    if (l <= 0 && c <= 0) return '<span class="gr-flat">0.0%</span>';
+    var p = ((c - l) / Math.abs(l)) * 100;
+    return '<span class="' + (p >= 0 ? 'gr-pos' : 'gr-neg') + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
+  }
+
+  function isBossViewEligible124() {
+    if (typeof VIEW_MODE === 'undefined' || VIEW_MODE !== 'GRAPHS') return false;
+    var dt = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? String(ACTIVE_DATA_TYPE).toUpperCase() : 'TERTIARY';
+    return !!ALLOWED_DT_124[dt];
+  }
+
+  function getDatasetForType(typeKey) {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return {};
+    var br = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+    if (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[typeKey] && LIVE_PAYLOAD.datasets[typeKey][br]) {
+      return LIVE_PAYLOAD.datasets[typeKey][br];
+    }
+    if (typeKey === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[br]) {
+      return LIVE_PAYLOAD.brands[br];
+    }
+    return {};
+  }
+
+  function getAllAvailableFys124() {
+    var set = new Set();
+    ['TERTIARY', 'SELL_IN', 'SELL_OUT', 'STOCK'].forEach(function(tk) {
+      var ds = getDatasetForType(tk);
+      Object.keys(ds).forEach(function(pk) {
+        if (pk.indexOf('FULL_FY::') === 0) {
+          var fy1 = pk.slice(9);
+          if (fyStart(fy1) > 0) set.add(fy1);
+        } else {
+          var fy2 = monToFy(pk);
+          if (fy2) set.add(fy2);
+        }
+      });
+    });
+    return Array.from(set).sort(function(a, b) { return fyStart(b) - fyStart(a); });
+  }
+
+  function getDefaultCurrentFy124(availFys) {
+    if (typeof ACTIVE_YEAR2 !== 'undefined' && ACTIVE_YEAR2 && ACTIVE_YEAR2 !== 'ALL' && availFys.indexOf(ACTIVE_YEAR2) !== -1) {
+      return ACTIVE_YEAR2;
+    }
+    var am = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
+    if (am.indexOf('FULL_FY::') === 0) {
+      var f1 = am.slice(9);
+      if (availFys.indexOf(f1) !== -1) return f1;
+    } else if (parseMon(am)) {
+      var f2 = monToFy(am);
+      if (availFys.indexOf(f2) !== -1) return f2;
+    }
+    return availFys[0] || '2026-27';
+  }
+
+  function getAvailableHeadersForTypes(typeKeys) {
+    var set = new Set();
+    typeKeys.forEach(function(tk) {
+      var ds = getDatasetForType(tk);
+      Object.keys(ds).forEach(function(pk) {
+        var p = ds[pk];
+        if (p && p.attributes) Object.keys(p.attributes).forEach(function(h) { if (h) set.add(h); });
+      });
+    });
+    var arr = Array.from(set).sort();
+    var g5 = arr.find(function(h) { var u = normUp(h); return u === 'MASTER_GROUP NAME5' || u.indexOf('GROUP NAME5') !== -1 || u === 'GROUP5'; });
+    var g7 = arr.find(function(h) { var u = normUp(h); return u === 'MASTER_GROUP NAME7' || u.indexOf('GROUP NAME7') !== -1 || u === 'GROUP7'; });
+    var ordered = [];
+    if (g5) ordered.push(g5);
+    if (g7 && g7 !== g5) ordered.push(g7);
+    arr.forEach(function(h) { if (ordered.indexOf(h) === -1) ordered.push(h); });
+    return { all: ordered, g5: g5 || ordered[0] || '', g7: g7 || ordered[1] || '' };
+  }
+
+  function getAllowedSetForHeader(headerName) {
+    if (!headerName || headerName === 'ALL_WITH_PROMO') return null;
+    if (typeof window.getStrictAllowedHeaderSetV1641 === 'function') {
+      var s41 = window.getStrictAllowedHeaderSetV1641(headerName);
+      if (s41 instanceof Set && s41.size > 0) return s41;
+    }
+    if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.allowedHeaderValues && Array.isArray(ACTIVE_LINK.allowedHeaderValues[headerName])) {
+      var s = new Set();
+      ACTIVE_LINK.allowedHeaderValues[headerName].forEach(function(v) { s.add(normUp(v)); });
+      if (s.size > 0) return s;
+    }
+    return null;
+  }
+
+  function isSubValOk(valName, allowSet, subCatFilter) {
+    var vu = normUp(valName);
+    if (subCatFilter && subCatFilter !== 'ALL') return vu === normUp(subCatFilter);
+    if (allowSet) return allowSet.has(vu);
+    return vu.indexOf('PROMO') === -1;
+  }
+
+  function getPeriodMetrics124(pObj, headerName, subCatFilter) {
+    var out = { qty: 0, net: 0, hasData: false };
+    if (!pObj) return out;
+    var hasSub = !!(subCatFilter && subCatFilter !== 'ALL');
+    var useFull = (!headerName || headerName === 'ALL_WITH_PROMO') && !hasSub;
+    if (useFull) {
+      var gt = pObj.grandTotal || pObj.summary;
+      if (gt && (Number(gt.qty) || Number(gt.net))) {
+        return { qty: Math.round(Number(gt.qty) || 0), net: Math.round(Number(gt.net) || 0), hasData: true };
+      }
+      if (Array.isArray(pObj.stores)) {
+        for (var i = 0; i < pObj.stores.length; i++) {
+          out.qty += Number(pObj.stores[i].qty) || 0;
+          out.net += Number(pObj.stores[i].net) || 0;
+          out.hasData = true;
+        }
+        out.qty = Math.round(out.qty); out.net = Math.round(out.net);
+      }
+      return out;
+    }
+
+    var aObj = (pObj.attributes && headerName) ? getCaseEntry(pObj.attributes, headerName) : null;
+    if (!aObj) return hasSub ? out : getPeriodMetrics124(pObj, 'ALL_WITH_PROMO', 'ALL');
+
+    var allowSet = getAllowedSetForHeader(headerName);
+    if (aObj.totalsMetrics) {
+      var ks = Object.keys(aObj.totalsMetrics);
+      for (var k = 0; k < ks.length; k++) {
+        if (!isSubValOk(ks[k], allowSet, subCatFilter)) continue;
+        var arr = aObj.totalsMetrics[ks[k]];
+        if (!Array.isArray(arr)) continue;
+        out.qty += Number(arr[0]) || 0;
+        out.net += Number(arr[1]) || 0;
+        out.hasData = true;
+      }
+      out.qty = Math.round(out.qty); out.net = Math.round(out.net);
+      return out;
+    }
+    if (aObj.totals) {
+      var full = getPeriodMetrics124(pObj, 'ALL_WITH_PROMO', 'ALL');
+      var sumQ = 0, totAllQ = 0;
+      Object.keys(aObj.totals).forEach(function(v) {
+        var q = Number(aObj.totals[v]) || 0;
+        totAllQ += q;
+        if (isSubValOk(v, allowSet, subCatFilter)) { sumQ += q; out.hasData = true; }
+      });
+      out.qty = Math.round(sumQ);
+      out.net = (totAllQ > 0 && full.net) ? Math.round(full.net * (sumQ / totAllQ)) : 0;
+      return out;
+    }
+    return hasSub ? out : getPeriodMetrics124(pObj, 'ALL_WITH_PROMO', 'ALL');
+  }
+
+  function getCategoryBreakdown124(ds, periodKeys, headerName, isStockPointInTime) {
+    var map = {};
+    if (!ds || !headerName || headerName === 'ALL_WITH_PROMO') return map;
+    var allowSet = getAllowedSetForHeader(headerName);
+
+    var keysToUse = periodKeys.slice();
+    if (isStockPointInTime) {
+      var latest = '';
+      for (var li = periodKeys.length - 1; li >= 0; li--) {
+        var p = ds[periodKeys[li]];
+        if (p && p.grandTotal && (Number(p.grandTotal.qty) > 0 || Number(p.grandTotal.net) > 0)) {
+          latest = periodKeys[li];
+          break;
+        }
+      }
+      keysToUse = latest ? [latest] : [];
+    }
+
+    for (var i = 0; i < keysToUse.length; i++) {
+      var pObj = ds[keysToUse[i]];
+      if (!pObj || !pObj.attributes) continue;
+      var aObj = getCaseEntry(pObj.attributes, headerName);
+      if (!aObj) continue;
+
+      if (aObj.totalsMetrics) {
+        Object.keys(aObj.totalsMetrics).forEach(function(v) {
+          if (!isSubValOk(v, allowSet, 'ALL')) return;
+          var arr = aObj.totalsMetrics[v];
+          if (!Array.isArray(arr)) return;
+          var vu = normUp(v);
+          if (!map[vu]) map[vu] = { name: v, qty: 0, net: 0 };
+          map[vu].qty += Number(arr[0]) || 0;
+          map[vu].net += Number(arr[1]) || 0;
+        });
+      } else if (aObj.totals) {
+        var full = getPeriodMetrics124(pObj, 'ALL_WITH_PROMO', 'ALL');
+        var totQ = 0;
+        Object.keys(aObj.totals).forEach(function(v) { totQ += Number(aObj.totals[v]) || 0; });
+        Object.keys(aObj.totals).forEach(function(v) {
+          if (!isSubValOk(v, allowSet, 'ALL')) return;
+          var q = Number(aObj.totals[v]) || 0;
+          var vu = normUp(v);
+          if (!map[vu]) map[vu] = { name: v, qty: 0, net: 0 };
+          map[vu].qty += q;
+          if (totQ > 0 && full.net) map[vu].net += full.net * (q / totQ);
+        });
+      }
+    }
+    Object.keys(map).forEach(function(k) {
+      map[k].qty = Math.round(map[k].qty);
+      map[k].net = Math.round(map[k].net);
+    });
+    return map;
+  }
+
+  function getFyTotals124(ds, fy, headerName, subCatFilter, isStock) {
+    var ms = fyMonthsList(fy);
+    if (isStock) {
+      for (var i = ms.length - 1; i >= 0; i--) {
+        var m = getPeriodMetrics124(ds[ms[i]], headerName, subCatFilter);
+        if (m.hasData && (m.qty > 0 || m.net > 0)) return { qty: m.qty, net: m.net, hasData: true, monthUsed: ms[i] };
+      }
+      var foS = ds['FULL_FY::' + fy];
+      if (foS) { var fmS = getPeriodMetrics124(foS, headerName, subCatFilter); return { qty: fmS.qty, net: fmS.net, hasData: fmS.hasData, monthUsed: fy }; }
+      return { qty: 0, net: 0, hasData: false, monthUsed: '' };
+    }
+    var fo = ds['FULL_FY::' + fy];
+    if (fo && (!subCatFilter || subCatFilter === 'ALL')) {
+      var fm = getPeriodMetrics124(fo, headerName, subCatFilter);
+      if (fm.hasData && (fm.qty > 0 || fm.net > 0)) return { qty: fm.qty, net: fm.net, hasData: true, activeMonths: ms.filter(function(x) { return !!ds[x]; }).length };
+    }
+    var q = 0, n = 0, cnt = 0, has = false;
+    for (var j = 0; j < ms.length; j++) {
+      var p = getPeriodMetrics124(ds[ms[j]], headerName, subCatFilter);
+      if (p.hasData && (p.qty !== 0 || p.net !== 0)) { q += p.qty; n += p.net; cnt++; has = true; }
+    }
+    return { qty: Math.round(q), net: Math.round(n), hasData: has, activeMonths: cnt };
+  }
+
+  // =========================================================================
+  // RAZOR-SHARP DATA LABELS FOR ANNUAL SUMMARY CHARTS (ZERO OVERLAP!)
+  // =========================================================================
+  function drawAsaChartLabels124(chart) {
+    try {
+      var ctx = chart.ctx;
+      var cid = (chart && chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
+      var isValChart = cid.indexOf('_VAL') !== -1;
+      var isHoriz = !!(chart.options && chart.options.indexAxis === 'y');
+      var area = chart.chartArea || { top: 20, bottom: chart.height, left: 0, right: chart.width };
+
+      ctx.save();
+      ctx.font = '700 10px "Segoe UI", Roboto, Arial, sans-serif';
+      ctx.textBaseline = isHoriz ? 'middle' : 'bottom';
+      ctx.textAlign = isHoriz ? 'left' : 'center';
+
+      var drawnBoxes = [];
+      for (var dIdx = 0; dIdx < chart.data.datasets.length; dIdx++) {
+        var meta = chart.getDatasetMeta(dIdx);
+        if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
+        var vals = chart.data.datasets[dIdx].data || [];
+        var lblColor = dIdx === 0 ? '#1e1b4b' : '#475569';
+
+        for (var i = 0; i < meta.data.length; i++) {
+          var v = Number(vals[i]);
+          if (!isFinite(v) || v === 0) continue;
+          var el = meta.data[i];
+          if (!el) continue;
+
+          var txt = isValChart ? fmtShortI(v) : fmtShortQ(v);
+          var tw = ctx.measureText(txt).width;
+
+          if (isHoriz) {
+            var hx = Math.min(el.x + 5, chart.width - tw - 4);
+            ctx.fillStyle = lblColor;
+            ctx.fillText(txt, hx, el.y);
+          } else {
+            var vx = el.x;
+            var vy = Math.max(area.top - 4, el.y - 3);
+            for (var b = 0; b < drawnBoxes.length; b++) {
+              var db = drawnBoxes[b];
+              if (Math.abs(vx - db.x) < (tw + db.w) * 0.5 + 3 && Math.abs(vy - db.y) < 11) {
+                vy = db.y - 12;
+              }
+            }
+            if (vy < 11) vy = 11;
+            drawnBoxes.push({ x: vx, y: vy, w: tw });
+            ctx.fillStyle = lblColor;
+            ctx.fillText(txt, vx, vy);
+          }
+        }
+      }
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  function hookChartPluginForAsa124() {
+    if (typeof window.Chart === 'undefined') return false;
+    var p = null;
+    try { if (window.Chart.registry && window.Chart.registry.plugins) p = window.Chart.registry.plugins.get('kritoDataLabelsV1652'); } catch (e) {}
+    if (!p && window.Chart.plugins && typeof window.Chart.plugins.getAll === 'function') {
+      var all = window.Chart.plugins.getAll();
+      for (var i = 0; i < all.length; i++) if (all[i] && all[i].id === 'kritoDataLabelsV1652') { p = all[i]; break; }
+    }
+    if (!p || typeof p.afterDatasetsDraw !== 'function') return false;
+    if (!p.afterDatasetsDraw._v16124) {
+      var prev = p.afterDatasetsDraw;
+      p.afterDatasetsDraw = function(chart) {
+        var cid = (chart && chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
+        if (cid.indexOf('k124Asa_') === 0) {
+          drawAsaChartLabels124(chart);
+          return;
+        }
+        return prev.apply(this, arguments);
+      };
+      p.afterDatasetsDraw._v16124 = true;
+    }
+    return true;
+  }
+
+  function destroyAsaCharts124() {
+    for (var i = 0; i < ASA_CHARTS.length; i++) {
+      try { ASA_CHARTS[i].destroy(); } catch (e) {}
+    }
+    ASA_CHARTS = [];
+  }
+
+  function createDualBarChart124(canvasId, labels, cyData, lyData, cyLabel, lyLabel, isVal, cyColor, lyColor, isHoriz) {
+    var cv = document.getElementById(canvasId);
+    if (!cv || typeof window.Chart === 'undefined') return;
+    var existing = window.Chart.getChart ? window.Chart.getChart(cv) : null;
+    if (existing) { try { existing.destroy(); } catch (e) {} }
+
+    var datasets = [
+      {
+        label: cyLabel,
+        data: cyData,
+        backgroundColor: cyColor,
+        borderColor: cyColor,
+        borderWidth: 1,
+        borderRadius: 5,
+        maxBarThickness: isHoriz ? 16 : 28
+      }
+    ];
+    if (lyData && lyData.length > 0) {
+      datasets.push({
+        label: lyLabel,
+        data: lyData,
+        backgroundColor: lyColor,
+        borderColor: lyColor,
+        borderWidth: 1,
+        borderRadius: 5,
+        maxBarThickness: isHoriz ? 16 : 28
+      });
+    }
+
+    var ch = new window.Chart(cv.getContext('2d'), {
+      type: 'bar',
+      data: { labels: labels, datasets: datasets },
+      options: {
+        indexAxis: isHoriz ? 'y' : 'x',
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 220 },
+        layout: { padding: isHoriz ? { top: 6, right: 62, bottom: 4, left: 4 } : { top: 28, right: 8, bottom: 2, left: 2 } },
+        plugins: {
+          legend: { position: 'top', labels: { boxWidth: 12, padding: 10, font: { size: 11, weight: '700' } } },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                var v = isHoriz ? ctx.parsed.x : ctx.parsed.y;
+                return ctx.dataset.label + ': ' + (isVal ? fmtI(v) : (fmtQ(v) + ' Pcs'));
+              }
+            }
+          }
+        },
+        scales: isHoriz
+          ? {
+              x: { beginAtZero: true, ticks: { font: { size: 10 }, callback: function(v) { return isVal ? fmtShortI(v) : fmtShortQ(v); } } },
+              y: { ticks: { font: { size: 10.5, weight: '700' } } }
+            }
+          : {
+              x: { ticks: { font: { size: 10.5, weight: '700' } } },
+              y: { beginAtZero: true, ticks: { font: { size: 10 }, callback: function(v) { return isVal ? fmtShortI(v) : fmtShortQ(v); } } }
+            }
+      }
+    });
+    ASA_CHARTS.push(ch);
+  }
+
+  // =========================================================================
+  // PART 1: FIX STANDARD VISUAL ANALYTICS (DEFAULT CY VS LY + FY TABS)
+  // =========================================================================
+  function findGraphBannerCard124() {
+    var cards = document.querySelectorAll('#app .section-card');
+    for (var i = 0; i < cards.length; i++) {
+      if ((cards[i].textContent || '').indexOf('Visual Analytics Dashboard') !== -1) return cards[i];
+    }
+    return null;
+  }
+
+  function getStandardGraphSiblings124(bannerCard) {
+    var out = [];
+    if (!bannerCard || !bannerCard.parentElement) return out;
+    var cur = bannerCard.nextElementSibling;
+    while (cur) {
+      if (cur.id !== 'kritoBossFyBarV16124' && cur.id !== 'kritoAsaRootV16124') out.push(cur);
+      cur = cur.nextElementSibling;
+    }
+    return out;
+  }
+
+  function applyFyFilterToStandardCharts124(selFy) {
+    if (!selFy || typeof window.Chart === 'undefined') return;
+    var dt = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? ACTIVE_DATA_TYPE : 'TERTIARY';
+    var ds = getDatasetForType(dt);
+    var lyFy = shiftFy(selFy, -1);
+    var fyMs = fyMonthsList(selFy);
+    var lyMs = fyMonthsList(lyFy);
+
+    var hdrSel = document.getElementById('kritoVgHdrSelV1650');
+    var activeHdr = (hdrSel && hdrSel.value) ? hdrSel.value : (getAvailableHeadersForTypes([dt]).g5 || 'ALL_WITH_PROMO');
+    var isQty = (typeof GRAPH_METRIC !== 'undefined' && GRAPH_METRIC === 'QTY');
+
+    var keepLabels = [], cyArr = [], lyArr = [], discArr = [], netArr = [];
+    for (var i = 0; i < fyMs.length; i++) {
+      var cm = getPeriodMetrics124(ds[fyMs[i]], activeHdr, 'ALL');
+      var lm = getPeriodMetrics124(ds[lyMs[i]], activeHdr, 'ALL');
+      if (cm.hasData || lm.hasData) {
+        keepLabels.push(fyMs[i]);
+        cyArr.push(isQty ? cm.qty : cm.net);
+        lyArr.push(isQty ? lm.qty : lm.net);
+        var gt = ds[fyMs[i]] && ds[fyMs[i]].grandTotal;
+        discArr.push(gt ? (Number(gt.discPct) || 0) : 0);
+        netArr.push(cm.net);
+      }
+    }
+    if (keepLabels.length === 0) return;
+
+    var ch1 = window.Chart.getChart ? window.Chart.getChart('chartMonthComparison') : null;
+    if (ch1 && ch1.data && ch1.data.datasets) {
+      ch1.data.labels = keepLabels;
+      if (ch1.data.datasets[0]) ch1.data.datasets[0].data = cyArr;
+      if (ch1.data.datasets[1]) ch1.data.datasets[1].data = lyArr;
+      var card1 = ch1.canvas && ch1.canvas.closest('.chart-card');
+      var sub1 = card1 ? card1.querySelector('.chart-card-head span') : null;
+      if (sub1) sub1.textContent = 'FY ' + selFy + ' vs LY FY ' + lyFy + ' • Hover any bar for exact numbers';
+      ch1.update();
+    }
+
+    var ch5 = window.Chart.getChart ? window.Chart.getChart('chartDiscountTrend') : null;
+    if (ch5 && ch5.data && ch5.data.datasets) {
+      ch5.data.labels = keepLabels;
+      if (ch5.data.datasets[0]) ch5.data.datasets[0].data = discArr;
+      if (ch5.data.datasets[1]) ch5.data.datasets[1].data = netArr;
+      ch5.update();
+    }
+
+    var keepSet = new Set(keepLabels);
+    var tables = document.querySelectorAll('#app .section-card table');
+    for (var t = 0; t < tables.length; t++) {
+      var th0 = tables[t].querySelector('thead th');
+      if (!th0 || normUp(th0.textContent) !== 'MONTH') continue;
+      var trs = tables[t].querySelectorAll('tbody tr');
+      for (var r = 0; r < trs.length; r++) {
+        if (trs[r].classList.contains('total-row')) continue;
+        var mTxt = normUp(trs[r].children[0] ? trs[r].children[0].textContent : '').replace(/ACTIVE/g, '').trim();
+        trs[r].style.display = keepSet.has(mTxt) ? '' : 'none';
+      }
+    }
+  }
+
+  // =========================================================================
+  // PART 2: RENDER EXECUTIVE "ANNUAL SUMMARY ANALYSIS" DASHBOARD
+  // =========================================================================
+  function buildPipelineSectionHtml124(code, secCls, title, granTitle, hdrName, subCat, isStock, stockHdr2) {
+    var fltTag = (hdrName === 'ALL_WITH_PROMO' ? 'All Items' : hdrName) + (subCat !== 'ALL' ? (' → ' + subCat) : '');
+    var grpHtml = isStock
+      ? '<div class="k124-2col">' +
+          '<div class="k124-chart-panel"><div class="k124-panel-head"><span class="k124-panel-title">🧩 ' + esc(hdrName || 'Group 5') + ' — Stock Qty (CY vs LY)</span><span class="k124-panel-tag is-qty">Group 5</span></div><div class="k124-canvas-box-sm"><canvas id="k124Asa_' + code + '_G1_QTY"></canvas></div></div>' +
+          '<div class="k124-chart-panel"><div class="k124-panel-head"><span class="k124-panel-title">🧩 ' + esc(stockHdr2 || 'Group 7') + ' — Stock Qty (CY vs LY)</span><span class="k124-panel-tag" style="background:#fef3c7;color:#92400e;">Group 7 / 2nd</span></div><div class="k124-canvas-box-sm"><canvas id="k124Asa_' + code + '_G2_QTY"></canvas></div></div>' +
+        '</div>'
+      : '<div class="k124-2col">' +
+          '<div class="k124-chart-panel"><div class="k124-panel-head"><span class="k124-panel-title">🧩 ' + esc(hdrName || 'Group 5') + ' Split — Value (₹) CY vs LY</span><span class="k124-panel-tag">Value ₹</span></div><div class="k124-canvas-box-sm"><canvas id="k124Asa_' + code + '_GRP_VAL"></canvas></div></div>' +
+          '<div class="k124-chart-panel"><div class="k124-panel-head"><span class="k124-panel-title">🧩 ' + esc(hdrName || 'Group 5') + ' Split — Qty (Pcs) CY vs LY</span><span class="k124-panel-tag is-qty">Qty Pcs</span></div><div class="k124-canvas-box-sm"><canvas id="k124Asa_' + code + '_GRP_QTY"></canvas></div></div>' +
+        '</div>';
+
+    return '<div class="k124-sec-card ' + secCls + '">' +
+      '<div class="k124-sec-head">' +
+        '<div class="k124-sec-title"><span>' + esc(title) + '</span><span class="k124-sec-pill">' + esc(fltTag) + '</span></div>' +
+        '<div class="k124-sec-meta"><span>' + esc(granTitle) + '</span></div>' +
+      '</div>' +
+      '<div class="k124-2col">' +
+        '<div class="k124-chart-panel"><div class="k124-panel-head"><span class="k124-panel-title">💰 Value Comparison (₹)</span><span class="k124-panel-tag">Value ₹</span></div><div class="k124-canvas-box"><canvas id="k124Asa_' + code + '_TREND_VAL"></canvas></div></div>' +
+        '<div class="k124-chart-panel"><div class="k124-panel-head"><span class="k124-panel-title">📦 Quantity Comparison (Pcs)</span><span class="k124-panel-tag is-qty">Qty Pcs</span></div><div class="k124-canvas-box"><canvas id="k124Asa_' + code + '_TREND_QTY"></canvas></div></div>' +
+      '</div>' +
+      grpHtml +
+    '</div>';
+  }
+
+  function showEmptyCanvasMsg(canvasId, msg) {
+    var cv = document.getElementById(canvasId);
+    if (cv && cv.parentElement) cv.parentElement.innerHTML = '<div class="k124-empty-msg">' + esc(msg) + '</div>';
+  }
+
+  function mountPipelineCharts124(code, ds, isStock, selFy, lyFy, allFysAsc, isFyMode, hdr1, subCat, cyCol, lyCol, stockHdr2) {
+    var labels = [], cyV = [], lyV = [], cyQ = [], lyQ = [];
+
+    if (isFyMode) {
+      for (var fi = 0; fi < allFysAsc.length; fi++) {
+        var fy = allFysAsc[fi];
+        var t = getFyTotals124(ds, fy, hdr1, subCat, isStock);
+        if (t.hasData && (t.qty !== 0 || t.net !== 0)) {
+          labels.push('FY ' + fy);
+          cyV.push(t.net);
+          cyQ.push(t.qty);
+        }
+      }
+      if (labels.length === 0) {
+        showEmptyCanvasMsg('k124Asa_' + code + '_TREND_VAL', 'No FY Value data available');
+        showEmptyCanvasMsg('k124Asa_' + code + '_TREND_QTY', 'No FY Qty data available');
+      } else {
+        createDualBarChart124('k124Asa_' + code + '_TREND_VAL', labels, cyV, null, 'FY Value (₹)', '', true, cyCol, lyCol, false);
+        createDualBarChart124('k124Asa_' + code + '_TREND_QTY', labels, cyQ, null, 'FY Qty (Pcs)', '', false, cyCol, lyCol, false);
+      }
+    } else {
+      var fyMs = fyMonthsList(selFy), lyMs = fyMonthsList(lyFy);
+      for (var i = 0; i < fyMs.length; i++) {
+        var cm = getPeriodMetrics124(ds[fyMs[i]], hdr1, subCat);
+        var lm = getPeriodMetrics124(ds[lyMs[i]], hdr1, subCat);
+        if (cm.hasData || lm.hasData) {
+          labels.push(FY_MON_ORDER[i]);
+          cyV.push(cm.net); lyV.push(lm.net);
+          cyQ.push(cm.qty); lyQ.push(lm.qty);
+        }
+      }
+      if (labels.length === 0) {
+        showEmptyCanvasMsg('k124Asa_' + code + '_TREND_VAL', 'No Monthly Value data for FY ' + selFy + ' / ' + lyFy);
+        showEmptyCanvasMsg('k124Asa_' + code + '_TREND_QTY', 'No Monthly Qty data for FY ' + selFy + ' / ' + lyFy);
+      } else {
+        createDualBarChart124('k124Asa_' + code + '_TREND_VAL', labels, cyV, lyV, 'CY ' + selFy + ' (₹)', 'LY ' + lyFy + ' (₹)', true, cyCol, '#94a3b8', false);
+        createDualBarChart124('k124Asa_' + code + '_TREND_QTY', labels, cyQ, lyQ, 'CY ' + selFy + ' (Pcs)', 'LY ' + lyFy + ' (Pcs)', false, cyCol, '#94a3b8', false);
+      }
+    }
+
+    var cyKeys = fyMonthsList(selFy), lyKeys = fyMonthsList(lyFy);
+
+    function mountGroupChart(canvasId, grpHdr, isValChart) {
+      if (!grpHdr || grpHdr === 'ALL_WITH_PROMO') {
+        showEmptyCanvasMsg(canvasId, 'Select Group 5 or any Header above to view breakdown');
+        return;
+      }
+      var cyM = getCategoryBreakdown124(ds, cyKeys, grpHdr, isStock);
+      var lyM = getCategoryBreakdown124(ds, lyKeys, grpHdr, isStock);
+      var ks = Array.from(new Set([].concat(Object.keys(cyM), Object.keys(lyM))));
+      var items = ks.map(function(k) {
+        var c = cyM[k] || { name: '', qty: 0, net: 0 }, l = lyM[k] || { name: '', qty: 0, net: 0 };
+        return { name: c.name || l.name || k, cyV: c.net, lyV: l.net, cyQ: c.qty, lyQ: l.qty };
+      }).filter(function(x) {
+        return (isValChart ? (x.cyV || x.lyV) : (x.cyQ || x.lyQ)) && (subCat === 'ALL' || normUp(x.name) === normUp(subCat) || isStock);
+      }).sort(function(a, b) {
+        return isValChart ? ((b.cyV - a.cyV) || (b.lyV - a.lyV)) : ((b.cyQ - a.cyQ) || (b.lyQ - a.lyQ));
+      }).slice(0, 8);
+
+      if (items.length === 0) {
+        showEmptyCanvasMsg(canvasId, 'No ' + grpHdr + ' data available');
+        return;
+      }
+      createDualBarChart124(
+        canvasId,
+        items.map(function(x) { return x.name.length > 18 ? (x.name.slice(0, 18) + '…') : x.name; }),
+        items.map(function(x) { return isValChart ? x.cyV : x.cyQ; }),
+        items.map(function(x) { return isValChart ? x.lyV : x.lyQ; }),
+        'CY ' + selFy,
+        'LY ' + lyFy,
+        isValChart,
+        cyCol,
+        '#94a3b8',
+        true
+      );
+    }
+
+    if (isStock) {
+      mountGroupChart('k124Asa_' + code + '_G1_QTY', hdr1, false);
+      mountGroupChart('k124Asa_' + code + '_G2_QTY', stockHdr2, false);
+    } else {
+      mountGroupChart('k124Asa_' + code + '_GRP_VAL', hdr1, true);
+      mountGroupChart('k124Asa_' + code + '_GRP_QTY', hdr1, false);
+    }
+  }
+
+  function renderAnnualSummaryDashboard124(anchorEl, availFys) {
+    destroyAsaCharts124();
+    hookChartPluginForAsa124();
+
+    var root = document.getElementById('kritoAsaRootV16124');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'kritoAsaRootV16124';
+      anchorEl.insertAdjacentElement('afterend', root);
+    }
+
+    var selFy = ASA_STATE.selectedFy;
+    var lyFy = shiftFy(selFy, -1);
+    var isFyMode = (ASA_STATE.granularity === 'FY');
+
+    var dsSI = getDatasetForType('SELL_IN');
+    var dsSO = getDatasetForType('SELL_OUT');
+    var dsTR = getDatasetForType('TERTIARY');
+    var dsST = getDatasetForType('STOCK');
+
+    var salesHdrInfo = getAvailableHeadersForTypes(['TERTIARY', 'SELL_OUT', 'SELL_IN']);
+    var stockHdrInfo = getAvailableHeadersForTypes(['STOCK']);
+
+    if (!ASA_STATE.salesHeader || (ASA_STATE.salesHeader !== 'ALL_WITH_PROMO' && salesHdrInfo.all.indexOf(ASA_STATE.salesHeader) === -1)) {
+      ASA_STATE.salesHeader = salesHdrInfo.g5 || 'ALL_WITH_PROMO';
+    }
+    if (!ASA_STATE.stockGroup2Header || stockHdrInfo.all.indexOf(ASA_STATE.stockGroup2Header) === -1) {
+      ASA_STATE.stockGroup2Header = stockHdrInfo.g7 || stockHdrInfo.all.find(function(h) { return h !== salesHdrInfo.g5; }) || salesHdrInfo.g5 || '';
+    }
+
+    var salesHdr = ASA_STATE.salesHeader;
+    var stockHdr1 = (salesHdr !== 'ALL_WITH_PROMO' && stockHdrInfo.all.indexOf(salesHdr) !== -1) ? salesHdr : (stockHdrInfo.g5 || salesHdr);
+    var stockHdr2 = ASA_STATE.stockGroup2Header;
+
+    var fyMs = fyMonthsList(selFy);
+    var lyMs = fyMonthsList(lyFy);
+    var subCatMap = getCategoryBreakdown124(dsTR, fyMs, salesHdr, false);
+    if (Object.keys(subCatMap).length === 0) subCatMap = getCategoryBreakdown124(dsSO, fyMs, salesHdr, false);
+    var subCats = Object.values(subCatMap).sort(function(a, b) { return b.net - a.net; }).map(function(x) { return x.name; });
+    if (ASA_STATE.subCategory !== 'ALL' && subCats.indexOf(ASA_STATE.subCategory) === -1) ASA_STATE.subCategory = 'ALL';
+    var subCat = ASA_STATE.subCategory;
+
+    var kSI_cy = getFyTotals124(dsSI, selFy, salesHdr, subCat, false);
+    var kSI_ly = getFyTotals124(dsSI, lyFy,  salesHdr, subCat, false);
+    var kSO_cy = getFyTotals124(dsSO, selFy, salesHdr, subCat, false);
+    var kSO_ly = getFyTotals124(dsSO, lyFy,  salesHdr, subCat, false);
+    var kTR_cy = getFyTotals124(dsTR, selFy, salesHdr, subCat, false);
+    var kTR_ly = getFyTotals124(dsTR, lyFy,  salesHdr, subCat, false);
+    var kST_cy = getFyTotals124(dsST, selFy, stockHdr1, subCat, true);
+    var kST_ly = getFyTotals124(dsST, lyFy,  stockHdr1, subCat, true);
+
+    var sellThruQ = kSO_cy.qty > 0 ? ((kTR_cy.qty / kSO_cy.qty) * 100).toFixed(1) + '%' : '-';
+    var sellThruV = kSO_cy.net > 0 ? ((kTR_cy.net / kSO_cy.net) * 100).toFixed(1) + '%' : '-';
+    var avgMthTrQ = kTR_cy.activeMonths > 0 ? (kTR_cy.qty / kTR_cy.activeMonths) : 0;
+    var coverMths = (avgMthTrQ > 0 && kST_cy.qty > 0) ? (kST_cy.qty / avgMthTrQ).toFixed(1) : '-';
+
+    var hdrOptsHtml = salesHdrInfo.all.map(function(h) {
+      return '<option value="' + esc(h) + '"' + (salesHdr === h ? ' selected' : '') + '>📌 ' + esc(h) + ' (W/o Promo)</option>';
+    }).join('') + '<option value="ALL_WITH_PROMO"' + (salesHdr === 'ALL_WITH_PROMO' ? ' selected' : '') + '>🌐 All Items (With Promo)</option>';
+
+    var subCatOptsHtml = '<option value="ALL"' + (subCat === 'ALL' ? ' selected' : '') + '>All Categories (' + subCats.length + ')</option>' +
+      subCats.map(function(c) { return '<option value="' + esc(c) + '"' + (subCat === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
+
+    var stk2OptsHtml = stockHdrInfo.all.map(function(h) {
+      return '<option value="' + esc(h) + '"' + (stockHdr2 === h ? ' selected' : '') + '>📦 Stock 2nd Group: ' + esc(h) + '</option>';
+    }).join('') || '<option value="">No 2nd Stock Header</option>';
+
+    var brName = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+    var granTitle = isFyMode ? 'FY-Wise Multi-Year Comparison' : ('FY ' + selFy + ' vs LY FY ' + lyFy + ' (Monthly)');
+
+    var planHdr = (salesHdr !== 'ALL_WITH_PROMO') ? salesHdr : (salesHdrInfo.g5 || '');
+    var planSI = getCategoryBreakdown124(dsSI, fyMs, planHdr, false);
+    var planSO = getCategoryBreakdown124(dsSO, fyMs, planHdr, false);
+    var planTR = getCategoryBreakdown124(dsTR, fyMs, planHdr, false);
+    var planST = getCategoryBreakdown124(dsST, fyMs, planHdr, true);
+    var planTR_ly = getCategoryBreakdown124(dsTR, lyMs, planHdr, false);
+
+    var catKeysSet = new Set([].concat(Object.keys(planSI), Object.keys(planSO), Object.keys(planTR), Object.keys(planST)));
+    var planRows = Array.from(catKeysSet).map(function(k) {
+      var si = planSI[k] || { name: '', qty: 0, net: 0 };
+      var so = planSO[k] || { name: '', qty: 0, net: 0 };
+      var tr = planTR[k] || { name: '', qty: 0, net: 0 };
+      var st = planST[k] || { name: '', qty: 0, net: 0 };
+      var trL = planTR_ly[k] || { qty: 0, net: 0 };
+      var nm = tr.name || so.name || si.name || st.name || k;
+      return { name: nm, si: si, so: so, tr: tr, trL: trL, st: st };
+    }).filter(function(r) {
+      return (r.si.qty || r.so.qty || r.tr.qty || r.st.qty) && (subCat === 'ALL' || normUp(r.name) === normUp(subCat));
+    }).sort(function(a, b) { return (b.tr.net - a.tr.net) || (b.so.net - a.so.net) || (b.st.qty - a.st.qty); });
+
+    var pTot = { siQ:0, siV:0, soQ:0, soV:0, trQ:0, trV:0, trLQ:0, trLV:0, stQ:0, stV:0 };
+    var planTbodyHtml = planRows.map(function(r) {
+      pTot.siQ += r.si.qty; pTot.siV += r.si.net; pTot.soQ += r.so.qty; pTot.soV += r.so.net;
+      pTot.trQ += r.tr.qty; pTot.trV += r.tr.net; pTot.trLQ += r.trL.qty; pTot.trLV += r.trL.net;
+      pTot.stQ += r.st.qty; pTot.stV += r.st.net;
+      var stPct = r.so.qty > 0 ? ((r.tr.qty / r.so.qty) * 100).toFixed(1) + '%' : '-';
+      var avgQ = kTR_cy.activeMonths > 0 ? (r.tr.qty / kTR_cy.activeMonths) : 0;
+      var cov = (avgQ > 0 && r.st.qty > 0) ? (r.st.qty / avgQ) : -1;
+      var covHtml = cov < 0 ? '-' : ('<span class="' + (cov > 4 ? 'k124-cov-hi' : (cov < 1.5 ? 'k124-cov-lo' : 'k124-cov-ok')) + '">' + cov.toFixed(1) + ' M</span>');
+      return '<tr>' +
+        '<td>' + esc(r.name) + '</td>' +
+        '<td><b>' + fmtShortI(r.si.net) + '</b><span class="k124-sub-mini">' + fmtQ(r.si.qty) + ' Pcs</span></td>' +
+        '<td><b>' + fmtShortI(r.so.net) + '</b><span class="k124-sub-mini">' + fmtQ(r.so.qty) + ' Pcs</span></td>' +
+        '<td style="color:#047857;"><b>' + fmtShortI(r.tr.net) + '</b><span class="k124-sub-mini">' + fmtQ(r.tr.qty) + ' Pcs</span></td>' +
+        '<td>' + growthBadgeHtml(r.tr.net, r.trL.net) + '</td>' +
+        '<td style="color:#b45309;"><b>' + fmtShortI(r.st.net) + '</b><span class="k124-sub-mini">' + fmtQ(r.st.qty) + ' Pcs</span></td>' +
+        '<td><b>' + stPct + '</b></td>' +
+        '<td>' + covHtml + '</td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:14px;">No category data available for this selection.</td></tr>';
+
+    var totStPct = pTot.soQ > 0 ? ((pTot.trQ / pTot.soQ) * 100).toFixed(1) + '%' : '-';
+    var totAvgQ = kTR_cy.activeMonths > 0 ? (pTot.trQ / kTR_cy.activeMonths) : 0;
+    var totCov = (totAvgQ > 0 && pTot.stQ > 0) ? (pTot.stQ / totAvgQ).toFixed(1) + ' M' : '-';
+    var planTotHtml = planRows.length > 0 ? (
+      '<tr class="k124-tot">' +
+        '<td>TOTAL (' + planRows.length + ' Categories)</td>' +
+        '<td>' + fmtShortI(pTot.siV) + '<span class="k124-sub-mini">' + fmtQ(pTot.siQ) + ' Pcs</span></td>' +
+        '<td>' + fmtShortI(pTot.soV) + '<span class="k124-sub-mini">' + fmtQ(pTot.soQ) + ' Pcs</span></td>' +
+        '<td>' + fmtShortI(pTot.trV) + '<span class="k124-sub-mini">' + fmtQ(pTot.trQ) + ' Pcs</span></td>' +
+        '<td>' + growthBadgeHtml(pTot.trV, pTot.trLV) + '</td>' +
+        '<td>' + fmtShortI(pTot.stV) + '<span class="k124-sub-mini">' + fmtQ(pTot.stQ) + ' Pcs</span></td>' +
+        '<td>' + totStPct + '</td>' +
+        '<td>' + totCov + '</td>' +
+      '</tr>'
+    ) : '';
+
+    root.innerHTML =
+      '<div class="k124-flt-card">' +
+        '<div class="k124-flt-row">' +
+          '<div style="font-size:15px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<span>🏆 ANNUAL SUMMARY ANALYSIS — ' + esc(brName) + '</span>' +
+            '<span style="font-size:11px;background:#10b981;color:#fff;padding:2px 9px;border-radius:99px;">' + esc(granTitle) + '</span>' +
+          '</div>' +
+          '<div class="k124-flt-grp">' +
+            '<select id="k124SalesHdrSel" class="k124-flt-sel" title="Filter Group 5 / Other Group across Sell In, Sell Out, Tertiary & Stock">' + hdrOptsHtml + '</select>' +
+            '<select id="k124SubCatSel" class="k124-flt-sel" title="Drilldown into a specific Category across all 4 stages">' + subCatOptsHtml + '</select>' +
+            '<select id="k124StockHdr2Sel" class="k124-flt-sel is-stk" title="Secondary Group for Market Stock (Default: Group 7)">' + stk2OptsHtml + '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="k124-pipe-grid">' +
+          '<div class="k124-kpi is-si">' +
+            '<div class="k124-kpi-top"><span class="k124-kpi-title">📥 1. SELL IN</span><span class="k124-kpi-role">Purchase Kiya</span></div>' +
+            '<div class="k124-kpi-nums">' +
+              '<div class="k124-kpi-col"><span class="k124-kpi-sublbl">Value (₹)</span><span class="k124-kpi-big" style="color:#c4b5fd;">' + fmtShortI(kSI_cy.net) + '</span><span class="k124-kpi-ly">LY: ' + fmtShortI(kSI_ly.net) + ' ' + growthBadgeHtml(kSI_cy.net, kSI_ly.net) + '</span></div>' +
+              '<div class="k124-kpi-col"><span class="k124-kpi-sublbl">Qty (Pcs)</span><span class="k124-kpi-big" style="color:#fff;">' + fmtQ(kSI_cy.qty) + '</span><span class="k124-kpi-ly">LY: ' + fmtQ(kSI_ly.qty) + ' ' + growthBadgeHtml(kSI_cy.qty, kSI_ly.qty) + '</span></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="k124-kpi is-so">' +
+            '<div class="k124-kpi-top"><span class="k124-kpi-title">📤 2. SELL OUT</span><span class="k124-kpi-role">Retailers Billed</span></div>' +
+            '<div class="k124-kpi-nums">' +
+              '<div class="k124-kpi-col"><span class="k124-kpi-sublbl">Value (₹)</span><span class="k124-kpi-big" style="color:#38bdf8;">' + fmtShortI(kSO_cy.net) + '</span><span class="k124-kpi-ly">LY: ' + fmtShortI(kSO_ly.net) + ' ' + growthBadgeHtml(kSO_cy.net, kSO_ly.net) + '</span></div>' +
+              '<div class="k124-kpi-col"><span class="k124-kpi-sublbl">Qty (Pcs)</span><span class="k124-kpi-big" style="color:#fff;">' + fmtQ(kSO_cy.qty) + '</span><span class="k124-kpi-ly">LY: ' + fmtQ(kSO_ly.qty) + ' ' + growthBadgeHtml(kSO_cy.qty, kSO_ly.qty) + '</span></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="k124-kpi is-tr">' +
+            '<div class="k124-kpi-top"><span class="k124-kpi-title">🔥 3. TERTIARY</span><span class="k124-kpi-role">Customer Sale</span></div>' +
+            '<div class="k124-kpi-nums">' +
+              '<div class="k124-kpi-col"><span class="k124-kpi-sublbl">Value (₹)</span><span class="k124-kpi-big" style="color:#34d399;">' + fmtShortI(kTR_cy.net) + '</span><span class="k124-kpi-ly">LY: ' + fmtShortI(kTR_ly.net) + ' ' + growthBadgeHtml(kTR_cy.net, kTR_ly.net) + '</span></div>' +
+              '<div class="k124-kpi-col"><span class="k124-kpi-sublbl">Qty (Pcs)</span><span class="k124-kpi-big" style="color:#fff;">' + fmtQ(kTR_cy.qty) + '</span><span class="k124-kpi-ly">LY: ' + fmtQ(kTR_ly.qty) + ' ' + growthBadgeHtml(kTR_cy.qty, kTR_ly.qty) + '</span></div>' +
+            '</div>' +
+            '<div class="k124-kpi-foot">⚡ Sell-Thru (Tert/Sell Out): Qty ' + sellThruQ + ' | Val ' + sellThruV + '</div>' +
+          '</div>' +
+          '<div class="k124-kpi is-st">' +
+            '<div class="k124-kpi-top"><span class="k124-kpi-title">📦 4. MARKET STOCK</span><span class="k124-kpi-role">Bacha Hua Stock</span></div>' +
+            '<div class="k124-kpi-nums">' +
+              '<div class="k124-kpi-col"><span class="k124-kpi-sublbl">Closing Val (' + esc(kST_cy.monthUsed || selFy) + ')</span><span class="k124-kpi-big" style="color:#fbbf24;">' + fmtShortI(kST_cy.net) + '</span><span class="k124-kpi-ly">LY: ' + fmtShortI(kST_ly.net) + ' ' + growthBadgeHtml(kST_cy.net, kST_ly.net) + '</span></div>' +
+              '<div class="k124-kpi-col"><span class="k124-kpi-sublbl">Closing Qty</span><span class="k124-kpi-big" style="color:#fff;">' + fmtQ(kST_cy.qty) + '</span><span class="k124-kpi-ly">LY: ' + fmtQ(kST_ly.qty) + ' ' + growthBadgeHtml(kST_cy.qty, kST_ly.qty) + '</span></div>' +
+            '</div>' +
+            '<div class="k124-kpi-foot">🧭 Stock Cover: <b>' + coverMths + (coverMths !== '-' ? ' Months' : '') + '</b> (at avg monthly Tertiary)</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      buildPipelineSectionHtml124('SI', 'sec-si', '📥 1. SELL IN (Humne Jo Purchase Kiya)', granTitle, salesHdr, subCat, false) +
+      buildPipelineSectionHtml124('SO', 'sec-so', '📤 2. SELL OUT (Retailers Ko Billed Kiya)', granTitle, salesHdr, subCat, false) +
+      buildPipelineSectionHtml124('TR', 'sec-tr', '🔥 3. TERTIARY (Retailer Ne Customer Ko Billed Kiya)', granTitle, salesHdr, subCat, false) +
+      buildPipelineSectionHtml124('ST', 'sec-st', '📦 4. MARKET STOCK (Market Mein Bacha Hua Stock)', granTitle, stockHdr1, subCat, true, stockHdr2) +
+      '<div class="k124-sec-card" style="border-top:4px solid #0f172a;">' +
+        '<div class="k124-sec-head">' +
+          '<div class="k124-sec-title"><span>🎯 NEXT SEASON PURCHASE PLANNING MATRIX (' + esc(planHdr || 'Category') + ')</span><span class="k124-sec-pill">FY ' + esc(selFy) + '</span></div>' +
+          '<div class="k124-sec-meta"><span>🟢 1.5–4M = Healthy Cover</span><span>🟡 &lt;1.5M = Re-Order Needed</span><span>🔴 &gt;4M = High Stock</span></div>' +
+        '</div>' +
+        '<div style="overflow-x:auto;">' +
+          '<table class="k124-plan-tbl">' +
+            '<thead><tr><th>Category (' + esc(planHdr || 'Group 5') + ')</th><th>📥 Sell In</th><th>📤 Sell Out</th><th>🔥 Tertiary (CY)</th><th>Tert vs LY</th><th>📦 Market Stock</th><th>Sell-Thru %</th><th>Stock Cover</th></tr></thead>' +
+            '<tbody>' + planTbodyHtml + planTotHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+      '</div>';
+
+    var sortedFysAsc = availFys.slice().sort(function(a, b) { return fyStart(a) - fyStart(b); });
+    mountPipelineCharts124('SI', dsSI, false, selFy, lyFy, sortedFysAsc, isFyMode, salesHdr, subCat, '#7c3aed', '#a78bfa');
+    mountPipelineCharts124('SO', dsSO, false, selFy, lyFy, sortedFysAsc, isFyMode, salesHdr, subCat, '#0284c7', '#38bdf8');
+    mountPipelineCharts124('TR', dsTR, false, selFy, lyFy, sortedFysAsc, isFyMode, salesHdr, subCat, '#059669', '#34d399');
+    mountPipelineCharts124('ST', dsST, true,  selFy, lyFy, sortedFysAsc, isFyMode, stockHdr1, subCat, '#d97706', '#fbbf24', stockHdr2);
+  }
+
+  // =========================================================================
+  // PART 3: MOUNT YELLOW-BOX DROPDOWN + FY TABS BAR & ORCHESTRATE BOSS VIEW
+  // =========================================================================
+  function mountBossViewControlsAndRender124() {
+    var oldFy = document.getElementById('kritoBossFyBarV16124');
+    var oldAsa = document.getElementById('kritoAsaRootV16124');
+
+    if (!isBossViewEligible124()) {
+      destroyAsaCharts124();
+      if (oldFy) oldFy.remove();
+      if (oldAsa) oldAsa.remove();
+      var hid = document.querySelectorAll('.k124-std-hidden');
+      for (var h = 0; h < hid.length; h++) hid[h].classList.remove('k124-std-hidden');
+      return;
+    }
+
+    var banner = findGraphBannerCard124();
+    if (!banner) return;
+
+    var availFys = getAllAvailableFys124();
+    if (!ASA_STATE.selectedFy || availFys.indexOf(ASA_STATE.selectedFy) === -1) {
+      ASA_STATE.selectedFy = getDefaultCurrentFy124(availFys);
+    }
+
+    var titleEl = banner.firstElementChild;
+    var metricWrap = banner.lastElementChild;
+    var modeWrap = document.getElementById('kritoBossModeWrapV16124');
+    if (!modeWrap) {
+      modeWrap = document.createElement('div');
+      modeWrap.id = 'kritoBossModeWrapV16124';
+      modeWrap.className = 'k124-mode-wrap';
+      modeWrap.innerHTML =
+        '<span class="k124-mode-lbl">📊 View:</span>' +
+        '<select id="kritoBossModeSelV16124" class="k124-mode-sel">' +
+          '<option value="ANNUAL_SUMMARY">🏆 ANNUAL SUMMARY ANALYSIS</option>' +
+          '<option value="STANDARD">📈 Visual Analytics (Standard)</option>' +
+        '</select>';
+      if (metricWrap && metricWrap !== titleEl) banner.insertBefore(modeWrap, metricWrap);
+      else banner.appendChild(modeWrap);
+    }
+    var modeSel = document.getElementById('kritoBossModeSelV16124');
+    if (modeSel && modeSel.value !== ASA_STATE.bossSubMode) modeSel.value = ASA_STATE.bossSubMode;
+
+    var fyBar = document.getElementById('kritoBossFyBarV16124');
+    if (!fyBar) {
+      fyBar = document.createElement('div');
+      fyBar.id = 'kritoBossFyBarV16124';
+      fyBar.className = 'k124-fy-bar';
+      banner.insertAdjacentElement('afterend', fyBar);
+    }
+    var fyBtnsHtml = availFys.map(function(fy) {
+      var ly = shiftFy(fy, -1);
+      var isAct = (fy === ASA_STATE.selectedFy);
+      return '<button type="button" class="k124-fy-tab' + (isAct ? ' is-active' : '') + '" data-k124-fy="' + esc(fy) + '">📅 FY ' + esc(fy) + ' <span style="opacity:0.8;font-size:10px;">(vs ' + esc(ly) + ')</span></button>';
+    }).join('');
+
+    var granHtml = (ASA_STATE.bossSubMode === 'ANNUAL_SUMMARY')
+      ? '<div class="k124-gran-wrap">' +
+          '<button type="button" class="k124-gran-btn' + (ASA_STATE.granularity === 'MONTH' ? ' is-active' : '') + '" data-k124-gran="MONTH">🗓️ Month-Wise (CY vs LY)</button>' +
+          '<button type="button" class="k124-gran-btn' + (ASA_STATE.granularity === 'FY' ? ' is-active' : '') + '" data-k124-gran="FY">📊 FY-Wise (All Years)</button>' +
+        '</div>'
+      : '<span style="font-size:11.5px;font-weight:800;color:#4f46e5;">Showing CY FY ' + esc(ASA_STATE.selectedFy) + ' vs LY FY ' + esc(shiftFy(ASA_STATE.selectedFy, -1)) + ' (Click any FY tab to compare)</span>';
+
+    fyBar.innerHTML =
+      '<div class="k124-fy-tabs"><span style="font-size:11.5px;font-weight:900;color:#1e293b;">Select FY:</span>' + fyBtnsHtml + '</div>' +
+      granHtml;
+
+    var stdSiblings = getStandardGraphSiblings124(banner);
+    if (ASA_STATE.bossSubMode === 'ANNUAL_SUMMARY') {
+      if (metricWrap && metricWrap !== titleEl && metricWrap !== modeWrap) metricWrap.classList.add('k124-std-hidden');
+      for (var s = 0; s < stdSiblings.length; s++) stdSiblings[s].classList.add('k124-std-hidden');
+      renderAnnualSummaryDashboard124(fyBar, availFys);
+    } else {
+      destroyAsaCharts124();
+      if (oldAsa) oldAsa.remove();
+      if (metricWrap) metricWrap.classList.remove('k124-std-hidden');
+      for (var s2 = 0; s2 < stdSiblings.length; s2++) stdSiblings[s2].classList.remove('k124-std-hidden');
+      setTimeout(function() { applyFyFilterToStandardCharts124(ASA_STATE.selectedFy); }, 60);
+      setTimeout(function() { applyFyFilterToStandardCharts124(ASA_STATE.selectedFy); }, 280);
+    }
+  }
+
+  document.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.id === 'kritoBossModeSelV16124') {
+      ev.stopPropagation();
+      ASA_STATE.bossSubMode = el.value || 'ANNUAL_SUMMARY';
+      mountBossViewControlsAndRender124();
+      return;
+    }
+    if (el.id === 'k124SalesHdrSel') {
+      ev.stopPropagation();
+      ASA_STATE.salesHeader = el.value || 'ALL_WITH_PROMO';
+      ASA_STATE.subCategory = 'ALL';
+      mountBossViewControlsAndRender124();
+      return;
+    }
+    if (el.id === 'k124SubCatSel') {
+      ev.stopPropagation();
+      ASA_STATE.subCategory = el.value || 'ALL';
+      mountBossViewControlsAndRender124();
+      return;
+    }
+    if (el.id === 'k124StockHdr2Sel') {
+      ev.stopPropagation();
+      ASA_STATE.stockGroup2Header = el.value || '';
+      mountBossViewControlsAndRender124();
+      return;
+    }
+    if (el.id === 'kritoVgHdrSelV1650' && isBossViewEligible124() && ASA_STATE.bossSubMode === 'STANDARD') {
+      setTimeout(function() { applyFyFilterToStandardCharts124(ASA_STATE.selectedFy); }, 120);
+    }
+  }, true);
+
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var fyBtn = t.closest('[data-k124-fy]');
+    if (fyBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      ASA_STATE.selectedFy = fyBtn.getAttribute('data-k124-fy') || ASA_STATE.selectedFy;
+      mountBossViewControlsAndRender124();
+      return;
+    }
+    var gBtn = t.closest('[data-k124-gran]');
+    if (gBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      ASA_STATE.granularity = gBtn.getAttribute('data-k124-gran') || 'MONTH';
+      mountBossViewControlsAndRender124();
+      return;
+    }
+  }, true);
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16124) {
+    var origRender124 = window.renderApp;
+    window.renderApp = function() {
+      destroyAsaCharts124();
+      var res = origRender124.apply(this, arguments);
+      if (isBossViewEligible124()) {
+        hookChartPluginForAsa124();
+        mountBossViewControlsAndRender124();
+        if (ASA_STATE.bossSubMode === 'STANDARD') {
+          setTimeout(function() { applyFyFilterToStandardCharts124(ASA_STATE.selectedFy); }, 280);
+          setTimeout(function() { applyFyFilterToStandardCharts124(ASA_STATE.selectedFy); }, 650);
+        }
+      }
+      return res;
+    };
+    window.renderApp._v16124 = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && isBossViewEligible124()) {
+    hookChartPluginForAsa124();
+    setTimeout(mountBossViewControlsAndRender124, 120);
+  }
+
+})();
+</script>
 </body>
 </html>
