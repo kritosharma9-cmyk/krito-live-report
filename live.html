@@ -47711,5 +47711,472 @@ start30SecCountdownLoop();
   }
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: EXCEL SUBTOTAL + BULLETPROOF FREEZE (v16.115)
+     - Paste right after v16.114 & before </body> in live.html (no delete needed)
+     - 0% setInterval / 0% MutationObserver / 0% change to any other section
+     - FIX 1: Universal Excel-like SUBTOTAL on Individual Store Data, Manager
+              Summary, Date & Month Report & Unit/Location Popups (auto-sums
+              ONLY visible rows on Party/Manager Search, State or any dropdown)
+     - FIX 2: Locks exact frozen column pixel offsets & z-index across tfoot,
+              thead & tbody so horizontal scroll NEVER overlaps frozen columns
+     ============================================================================ -->
+<script>
+(function installExcelSubtotalAndBulletproofTfootFreezeV16115() {
+
+  if (window._kritoV16115ExcelSubtotalFreezeInstalled) return;
+  window._kritoV16115ExcelSubtotalFreezeInstalled = true;
+
+  var sp115 = new URLSearchParams(window.location.search || '');
+  if (sp115.get('ba') === '1' || sp115.has('ba_unit') || sp115.has('unit_name')) return;
+
+  if (!document.getElementById('kritoV16115Css')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16115Css';
+    st.textContent = [
+      'table.k105-frz-tbl > tfoot.krito-top-total-tfoot-v1639{display:table-header-group !important;}',
+      'table.k105-frz-tbl > tfoot.krito-top-total-tfoot-v1639 > tr > td{position:sticky !important;top:0px !important;z-index:65 !important;background:#eef2ff !important;background-clip:padding-box !important;border-bottom:1.5px solid #c7d2fe !important;white-space:nowrap !important;}',
+      'table.k105-frz-tbl > tfoot.krito-top-total-tfoot-v1639 > tr > td.k105-frz-col{position:sticky !important;z-index:96 !important;background:#e0e7ff !important;background-clip:padding-box !important;}',
+      'table.k105-frz-tbl > tfoot.krito-top-total-tfoot-v1639 > tr > td.k105-frz-edge{border-right:2.5px solid #0284c7 !important;box-shadow:4px 0 8px -3px rgba(2,132,199,0.42) !important;}',
+      'table.k105-frz-tbl > thead > tr > th.k105-frz-col{position:sticky !important;z-index:86 !important;background:#f8fafc !important;background-clip:padding-box !important;}',
+      'table.k105-frz-tbl > tbody > tr > td.k105-frz-col{position:sticky !important;z-index:32 !important;background:#ffffff !important;background-clip:padding-box !important;}',
+      'table.k105-frz-tbl > tbody > tr.krito-lyonly-row-v1660 > td.k105-frz-col{background:#fffbeb !important;}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function fmtQ(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function parseNum(str) {
+    var m = String(str || '').replace(/[₹,%\s]/g, '').trim().match(/-?\d+(?:\.\d+)?/);
+    return m ? (parseFloat(m[0]) || 0) : 0;
+  }
+  function getCleanTh(th) {
+    if (!th) return '';
+    var raw = th.getAttribute('data-k105-label') || th.getAttribute('data-orig-title-v1624') || th.getAttribute('data-orig-title-v1626') || th.textContent || '';
+    return raw.replace(/❄️|Frozen|Freeze|📌/g, '').replace(/\+\s*$/, '').replace(/\s+/g, ' ').trim();
+  }
+
+  function setTextSafe(el, txt) {
+    if (!el) return;
+    if (el.childNodes.length === 1 && el.childNodes[0].nodeType === 3) {
+      if (el.childNodes[0].nodeValue !== txt) el.childNodes[0].nodeValue = txt;
+      return;
+    }
+    var inner = el.querySelector('b, span');
+    if (inner && inner.childNodes.length === 1 && inner.childNodes[0].nodeType === 3) {
+      if (inner.childNodes[0].nodeValue !== txt) inner.childNodes[0].nodeValue = txt;
+      return;
+    }
+    if (el.textContent !== txt) el.textContent = txt;
+  }
+
+  function setGrowthSafe(td, cy, ly) {
+    if (!td) return;
+    var c = Number(cy) || 0, l = Number(ly) || 0;
+    var cls = 'gr-flat', txt = '0.0%';
+    if (l <= 0 && c > 0) { cls = 'gr-new'; txt = '★ NEW'; }
+    else if (l > 0) {
+      var p = ((c - l) / Math.abs(l)) * 100;
+      cls = p >= 0 ? 'gr-pos' : 'gr-neg';
+      txt = (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%';
+    }
+    var sp = td.querySelector('span');
+    if (sp) {
+      if (sp.className !== cls) sp.className = cls;
+      if (sp.childNodes.length === 1 && sp.childNodes[0].nodeType === 3) {
+        if (sp.childNodes[0].nodeValue !== txt) sp.childNodes[0].nodeValue = txt;
+      } else if (sp.textContent !== txt) sp.textContent = txt;
+      return;
+    }
+    td.innerHTML = '<span class="' + cls + '">' + txt + '</span>';
+  }
+
+  function isRowVisibleExcel115(tr) {
+    if (!tr || tr.tagName !== 'TR') return false;
+    if (tr.style.display === 'none') return false;
+    if (tr.classList.contains('k113-row-hid') || tr.classList.contains('k113-unit-hid') ||
+        tr.classList.contains('k110-st-hidden') || tr.classList.contains('k110-unit-hidden') ||
+        tr.classList.contains('k109-row-hidden') || tr.classList.contains('krito-gfilt-hidden-v1637') ||
+        tr.classList.contains('krito-hidden-primary-v1631')) return false;
+    return true;
+  }
+
+  function isDataRow115(tr) {
+    if (!tr || tr.tagName !== 'TR') return false;
+    if (tr.classList.contains('total-row') || tr.classList.contains('is-total-sub') ||
+        tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('expand-drawer-row') ||
+        tr.classList.contains('krito-inline-attr-drawer-v1634') || tr.classList.contains('krito-sub-unit-drawer-v1633') ||
+        tr.classList.contains('krito-gfilt-unit-row-v1637')) return false;
+    return true;
+  }
+
+  // =========================================================================
+  // 1. BULLETPROOF FREEZE SYNC (TFOOT + THEAD + TBODY PIXEL ALIGNED)
+  // =========================================================================
+  function syncTableFreezeExactly115(table) {
+    if (!table) return;
+    var thRow = table.querySelector('thead tr');
+    var tfoot = table.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    var tbody = table.querySelector('tbody');
+    if (!thRow) return;
+
+    var ths = Array.from(thRow.children);
+    var colCount = ths.length;
+    if (colCount < 2) return;
+
+    var frzIdx = -1;
+    for (var i = 0; i < colCount; i++) {
+      if (ths[i].classList.contains('k105-frz-col') || ths[i].classList.contains('k105-frz-edge')) frzIdx = i;
+    }
+    if (frzIdx < 0) {
+      for (var j = 0; j < colCount; j++) {
+        if (ths[j].querySelector('.k105-frz-btn.is-frozen, .krito-freeze-th-btn-v1624.is-frozen')) { frzIdx = j; break; }
+      }
+    }
+
+    var lefts = new Array(colCount).fill(-1);
+    var lastVisFrz = -1;
+    if (frzIdx >= 0) {
+      var cumL = 0;
+      for (var c = 0; c <= frzIdx; c++) {
+        var th = ths[c];
+        if (th.classList.contains('krito-col-hidden-v1626') || th.style.display === 'none') continue;
+        lefts[c] = cumL;
+        lastVisFrz = c;
+        cumL += th.getBoundingClientRect().width || th.offsetWidth || 0;
+      }
+    }
+
+    var cumTop = 0;
+    if (tfoot) {
+      for (var r = 0; r < tfoot.children.length; r++) {
+        var tTr = tfoot.children[r];
+        if (!tTr || tTr.tagName !== 'TR') continue;
+        while (tTr.children.length > colCount) tTr.lastElementChild.remove();
+        while (tTr.children.length < colCount) { var pTd = document.createElement('td'); pTd.textContent = '-'; tTr.appendChild(pTd); }
+        for (var tc = 0; tc < colCount; tc++) {
+          var td = tTr.children[tc];
+          var isHid = ths[tc].classList.contains('krito-col-hidden-v1626') || ths[tc].style.display === 'none';
+          td.classList.toggle('krito-col-hidden-v1626', isHid);
+          td.style.setProperty('top', cumTop + 'px', 'important');
+          if (lefts[tc] >= 0) {
+            td.classList.add('k105-frz-col');
+            td.classList.toggle('k105-frz-edge', tc === lastVisFrz);
+            td.style.setProperty('left', lefts[tc].toFixed(2) + 'px', 'important');
+            td.style.setProperty('z-index', '96', 'important');
+          } else {
+            td.classList.remove('k105-frz-col', 'k105-frz-edge');
+            td.style.removeProperty('left');
+            td.style.setProperty('z-index', '65', 'important');
+          }
+        }
+        cumTop += Math.round(tTr.getBoundingClientRect().height || tTr.offsetHeight || 34);
+      }
+    }
+
+    for (var hc = 0; hc < colCount; hc++) {
+      var thH = ths[hc];
+      thH.style.setProperty('top', cumTop + 'px', 'important');
+      if (lefts[hc] >= 0) {
+        thH.classList.add('k105-frz-col');
+        thH.classList.toggle('k105-frz-edge', hc === lastVisFrz);
+        thH.style.setProperty('left', lefts[hc].toFixed(2) + 'px', 'important');
+        thH.style.setProperty('z-index', '86', 'important');
+      } else {
+        thH.classList.remove('k105-frz-col', 'k105-frz-edge');
+        thH.style.removeProperty('left');
+      }
+    }
+
+    if (tbody && frzIdx >= 0) {
+      var bRows = tbody.children;
+      for (var br = 0; br < bRows.length; br++) {
+        var bTr = bRows[br];
+        if (!isDataRow115(bTr) || !isRowVisibleExcel115(bTr)) continue;
+        for (var bc = 0; bc <= frzIdx && bc < bTr.children.length; bc++) {
+          var bTd = bTr.children[bc];
+          if (lefts[bc] >= 0) {
+            bTd.classList.add('k105-frz-col');
+            bTd.classList.toggle('k105-frz-edge', bc === lastVisFrz);
+            bTd.style.setProperty('left', lefts[bc].toFixed(2) + 'px', 'important');
+          } else {
+            bTd.classList.remove('k105-frz-col', 'k105-frz-edge');
+            bTd.style.removeProperty('left');
+          }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 2. UNIVERSAL EXCEL-LIKE SUBTOTAL ENGINE (ALL TABLES ON PAGE)
+  // =========================================================================
+  function runExcelSubtotalOnTable115(table, opts) {
+    if (!table) return;
+    var thRow = table.querySelector('thead tr');
+    var tbody = table.querySelector('tbody');
+    if (!thRow || !tbody) return;
+
+    var tfoot = table.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    var botTot = tbody.querySelector('tr.total-row');
+    if ((!tfoot || !tfoot.children[0]) && !botTot) return;
+
+    var ths = Array.from(thRow.children);
+    var colCount = ths.length;
+    var labelIdx = -1, unitIdx = -1, baQIdx = -1, baVIdx = -1, mrpIdx = -1;
+
+    var colMeta = ths.map(function(th, ci) {
+      var mk = th.getAttribute('data-k97-key') || th.getAttribute('data-k96-key') || '';
+      var u = getCleanTh(th).toUpperCase();
+      if (labelIdx < 0 && (u.indexOf('PARTY / STORE') !== -1 || u.indexOf('CUSTOMER NAME') !== -1 || u === 'MANAGER' || u === 'DATE' || u === 'MONTH')) labelIdx = ci;
+      if (u.indexOf('UNIT / LOCATION') !== -1) unitIdx = ci;
+      if (u === 'BA QTY') baQIdx = ci;
+      if (u === 'BA VALUE' || u === 'BA VAL' || u === 'BA SALE VAL') baVIdx = ci;
+      if (mk === 'MRP' || u === 'MRP') mrpIdx = ci;
+
+      var kind = 'OTHER';
+      if (mk) {
+        if (mk.indexOf('_GR') !== -1) kind = 'GR';
+        else if (mk === 'DIS_PCT') kind = 'DIS';
+        else if (mk.indexOf('V_') === 0 || mk === 'MRP') kind = 'INR';
+        else if (mk.indexOf('Q_') === 0) kind = 'QTY';
+      } else if (ci === baVIdx) kind = 'BA_INR';
+      else if (ci === baQIdx) kind = 'BA_QTY';
+      else if (ci === unitIdx) kind = 'UNIT';
+      else if (u === 'STORES') kind = 'QTY';
+      else if (u === 'QTY' || u === 'LY QTY' || u.indexOf('LY QTY (') === 0) kind = 'QTY';
+      else if (u.indexOf('NET VALUE') !== -1 || u.indexOf('VALUE') !== -1 || u === 'MRP' || u.indexOf('LY TERTIARY') === 0 || u.indexOf('LY STOCK') === 0) kind = 'INR';
+      else if (u.indexOf('GROWTH %') !== -1 || u.indexOf('GR%') !== -1) kind = 'GENERIC_GR';
+      else if (u === 'DIS %' || u === 'DISCOUNT %') kind = 'DIS';
+      else if (th.textContent.indexOf('📌') !== -1 || u.indexOf('MASTER_') === 0) kind = 'PINNED_QTY';
+      return { ci: ci, mk: mk, kind: kind, u: u };
+    });
+
+    var sums = new Array(colCount).fill(0);
+    var cyCnt = 0, lyCnt = 0;
+    var rows = Array.from(tbody.children);
+
+    for (var r = 0; r < rows.length; r++) {
+      var tr = rows[r];
+      if (!isDataRow115(tr) || !isRowVisibleExcel115(tr)) continue;
+
+      if (tr.classList.contains('krito-lyonly-row-v1660')) lyCnt++;
+      else cyCnt++;
+
+      for (var c = 0; c < colCount && c < tr.children.length; c++) {
+        var md = colMeta[c], td = tr.children[c];
+        if (!td) continue;
+        if (md.kind === 'INR' || md.kind === 'QTY') {
+          sums[c] += parseNum(td.textContent);
+        } else if (md.kind === 'BA_INR' || md.kind === 'BA_QTY') {
+          sums[c] += Math.max(0, parseNum(td.textContent));
+        } else if (md.kind === 'UNIT') {
+          var uBtn = td.querySelector('button[data-k113-u]');
+          var uStr = uBtn ? uBtn.getAttribute('data-k113-u') : td.textContent;
+          var um = String(uStr || '').match(/\d+/);
+          if (um) sums[c] += parseInt(um[0], 10) || 0;
+        } else if (md.kind === 'PINNED_QTY') {
+          var pm = String(td.textContent || '').replace(/,/g, '').match(/(\d+)\s*Qty/i);
+          if (pm) sums[c] += parseInt(pm[1], 10) || 0;
+        }
+      }
+    }
+
+    var byKey = {};
+    for (var i = 0; i < colCount; i++) if (colMeta[i].mk) byKey[colMeta[i].mk] = sums[i];
+
+    if (table._k97GrandState && table._k97GrandState.grandAcc) {
+      var ga = table._k97GrandState.grandAcc;
+      if (byKey.V_CUR !== undefined) ga.vCur = byKey.V_CUR;
+      if (byKey.V_LY_TILL !== undefined) ga.vLyTill = byKey.V_LY_TILL;
+      if (byKey.V_LY_FULL !== undefined) ga.vLyFull = byKey.V_LY_FULL;
+      if (byKey.V_CY_YTD !== undefined) ga.vCyYtd = byKey.V_CY_YTD;
+      if (byKey.V_LY_YTD !== undefined) ga.vLyYtd = byKey.V_LY_YTD;
+      if (byKey.V_LY_REM !== undefined) ga.vLyRem = byKey.V_LY_REM;
+      if (byKey.Q_CUR !== undefined) ga.qCur = byKey.Q_CUR;
+      if (byKey.Q_LY_TILL !== undefined) ga.qLyTill = byKey.Q_LY_TILL;
+      if (byKey.Q_LY_FULL !== undefined) ga.qLyFull = byKey.Q_LY_FULL;
+      if (byKey.Q_CY_YTD !== undefined) ga.qCyYtd = byKey.Q_CY_YTD;
+      if (byKey.Q_LY_YTD !== undefined) ga.qLyYtd = byKey.Q_LY_YTD;
+      if (byKey.Q_LY_REM !== undefined) ga.qLyRem = byKey.Q_LY_REM;
+      if (byKey.MRP !== undefined) ga.mrp = byKey.MRP;
+      if (byKey.MRP !== undefined && byKey.V_CUR !== undefined) ga.disc = Math.max(0, byKey.MRP - byKey.V_CUR);
+      if (ga.fyMap) {
+        Object.keys(byKey).forEach(function(mk) {
+          if (mk.indexOf('V_FY_') === 0) { var fy = mk.slice(5); if (!ga.fyMap[fy]) ga.fyMap[fy] = { qty: 0, net: 0 }; ga.fyMap[fy].net = byKey[mk]; }
+          else if (mk.indexOf('Q_FY_') === 0) { var fy2 = mk.slice(5); if (!ga.fyMap[fy2]) ga.fyMap[fy2] = { qty: 0, net: 0 }; ga.fyMap[fy2].qty = byKey[mk]; }
+        });
+      }
+    }
+
+    var totRows = [];
+    if (tfoot && tfoot.children[0]) totRows.push(tfoot.children[0]);
+    if (botTot) totRows.push(botTot);
+
+    var suffix = (opts && opts.suffix) ? opts.suffix : '';
+    var totLabel = (opts && opts.isUnitModal)
+      ? ('TOTAL (' + cyCnt + ' Active Stores' + suffix + ')')
+      : ('TOTAL (' + cyCnt + (lyCnt > 0 ? (' + ' + lyCnt + ' LY') : '') + ')' + suffix);
+
+    for (var ti = 0; ti < totRows.length; ti++) {
+      var totTr = totRows[ti];
+      if (!totTr) continue;
+      while (totTr.children.length > colCount) totTr.lastElementChild.remove();
+      while (totTr.children.length < colCount) { var p = document.createElement('td'); p.textContent = '-'; totTr.appendChild(p); }
+
+      if (labelIdx >= 0 && totTr.children[labelIdx]) {
+        setTextSafe(totTr.children[labelIdx], totLabel);
+      }
+
+      for (var ci = 0; ci < colCount; ci++) {
+        var md2 = colMeta[ci], td2 = totTr.children[ci];
+        if (!td2) continue;
+        if (md2.kind === 'INR' || md2.kind === 'BA_INR') {
+          setTextSafe(td2, fmtI(sums[ci]));
+        } else if (md2.kind === 'QTY' || md2.kind === 'BA_QTY' || md2.kind === 'UNIT') {
+          setTextSafe(td2, fmtQ(sums[ci]));
+        } else if (md2.kind === 'PINNED_QTY') {
+          setTextSafe(td2, fmtQ(sums[ci]) + ' Qty');
+        } else if (md2.kind === 'GR') {
+          var cyV = 0, lyV = 0;
+          if (md2.mk === 'V_LY_TILL_GR') { cyV = byKey.V_CUR || 0; lyV = byKey.V_LY_TILL || 0; }
+          else if (md2.mk === 'V_LY_FULL_GR') { cyV = byKey.V_CUR || 0; lyV = byKey.V_LY_FULL || 0; }
+          else if (md2.mk === 'V_YTD_GR') { cyV = byKey.V_CY_YTD || 0; lyV = byKey.V_LY_YTD || 0; }
+          else if (md2.mk === 'Q_LY_TILL_GR') { cyV = byKey.Q_CUR || 0; lyV = byKey.Q_LY_TILL || 0; }
+          else if (md2.mk === 'Q_LY_FULL_GR') { cyV = byKey.Q_CUR || 0; lyV = byKey.Q_LY_FULL || 0; }
+          else if (md2.mk === 'Q_YTD_GR') { cyV = byKey.Q_CY_YTD || 0; lyV = byKey.Q_LY_YTD || 0; }
+          setGrowthSafe(td2, cyV, lyV);
+        } else if (md2.kind === 'DIS') {
+          var mSum = byKey.MRP !== undefined ? byKey.MRP : (mrpIdx >= 0 ? sums[mrpIdx] : 0);
+          var vSum = byKey.V_CUR !== undefined ? byKey.V_CUR : 0;
+          setTextSafe(td2, (mSum > 0 && vSum <= mSum) ? (((mSum - vSum) / mSum) * 100).toFixed(2) + '%' : '0.00%');
+        }
+      }
+    }
+
+    syncTableFreezeExactly115(table);
+  }
+
+  function getActiveFilterSuffix115() {
+    var stSel = document.getElementById('kritoStateFilterSelV16113') || document.getElementById('kritoStateFilterSelV16110');
+    var qInp = document.getElementById('kritoSmoothSearchInpV16109');
+    var st = stSel ? String(stSel.value || '').trim() : '';
+    var q = qInp ? String(qInp.value || '').trim() : '';
+    var sh = st === 'Jammu & Kashmir' ? 'J&K' : (st === 'Himachal Pradesh' ? 'Himachal' : st);
+    if (sh && q) return ' · ' + sh + ' · Filtered';
+    if (sh) return ' · ' + sh;
+    if (q) return ' · Filtered';
+    return '';
+  }
+
+  function runUniversalSubtotalAndFreeze115() {
+    if (document.getElementById('viewerPinInp')) return;
+    var suf = getActiveFilterSuffix115();
+
+    var sTb = document.getElementById('liveStoreTbody');
+    if (sTb && sTb.closest('table')) {
+      runExcelSubtotalOnTable115(sTb.closest('table'), { suffix: suf, isUnitModal: false });
+    }
+
+    var dTbl = document.getElementById('kritoDateReportTableV1626');
+    if (dTbl && dTbl.offsetParent !== null) {
+      runExcelSubtotalOnTable115(dTbl, { suffix: suf, isUnitModal: false });
+    }
+
+    var mgrBar = document.getElementById('kritoMultiTypeBtnBarV1631');
+    if (mgrBar) {
+      var card = mgrBar.parentElement;
+      while (card && card.parentElement && !card.querySelector('table')) card = card.parentElement;
+      var mTbl = card ? card.querySelector('table') : null;
+      if (mTbl) runExcelSubtotalOnTable115(mTbl, { suffix: '', isUnitModal: false });
+    }
+
+    ['subStoreModalRoot', 'kritoUnitFsModalRootV1634'].forEach(function(id) {
+      var r = document.getElementById(id);
+      var t = (r && r.firstElementChild) ? r.querySelector('.fs-modal-card table') : null;
+      if (t) runExcelSubtotalOnTable115(t, { suffix: suf, isUnitModal: true });
+    });
+  }
+
+  var debTimer115 = 0;
+  function scheduleSubtotal115(delayMs) {
+    if (debTimer115) clearTimeout(debTimer115);
+    debTimer115 = setTimeout(function() {
+      debTimer115 = 0;
+      try { runUniversalSubtotalAndFreeze115(); } catch (e) {}
+    }, delayMs || 40);
+  }
+
+  document.addEventListener('input', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.id === 'kritoSmoothSearchInpV16109' || el.id === 'kritoGfPartyInpV1637' || el.id === 'kritoGfHdrValInpV1637') {
+      requestAnimationFrame(runUniversalSubtotalAndFreeze115);
+      scheduleSubtotal115(180);
+      setTimeout(runUniversalSubtotalAndFreeze115, 550);
+    }
+  }, false);
+
+  document.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.id === 'kritoStateFilterSelV16113' || el.id === 'kritoStateFilterSelV16110' ||
+        el.id === 'kritoGfClusterSelV1637' || el.id === 'kritoGfUnitSelV1637' || el.id === 'kritoGfHdrSelV1637') {
+      requestAnimationFrame(runUniversalSubtotalAndFreeze115);
+      scheduleSubtotal115(180);
+      setTimeout(runUniversalSubtotalAndFreeze115, 550);
+    }
+  }, true);
+
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#kritoSmoothSearchClrV16109') || t.closest('#kritoGfClearBtnV1637') ||
+        t.closest('.k105-frz-btn') || t.closest('[data-k105-unfrz]') ||
+        t.closest('#kritoMoreOptsMenuV16109') || t.closest('.party-plus-btn') ||
+        t.closest('#kritoMultiUnitBtnV1634') || t.closest('[data-k113-mall]')) {
+      scheduleSubtotal115(80);
+      setTimeout(runUniversalSubtotalAndFreeze115, 360);
+    }
+  }, true);
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyAllMultiTypeTablesV1631', 'applyGlobalFilterEverywhereV1637', 'runFullLyPartiesAndSingleTotalV1660', 'syncExcelFreezeAllTablesV1640', 'renderPartySubStoresModal'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16115) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        scheduleSubtotal115(90);
+        setTimeout(runUniversalSubtotalAndFreeze115, 420);
+        setTimeout(runUniversalSubtotalAndFreeze115, 1100);
+        return res;
+      };
+      window[fn]._v16115 = true;
+    }
+  });
+
+  if (window._kritoV1697AHelpers && typeof window._kritoV1697AHelpers.runAll === 'function' && !window._kritoV1697AHelpers.runAll._v16115) {
+    var orig97 = window._kritoV1697AHelpers.runAll;
+    window._kritoV1697AHelpers.runAll = function() {
+      var res = orig97.apply(this, arguments);
+      scheduleSubtotal115(60);
+      setTimeout(runUniversalSubtotalAndFreeze115, 320);
+      return res;
+    };
+    window._kritoV1697AHelpers.runAll._v16115 = true;
+  }
+
+  window.addEventListener('resize', function() {
+    var sTb = document.getElementById('liveStoreTbody');
+    if (sTb && sTb.closest('table')) syncTableFreezeExactly115(sTb.closest('table'));
+  });
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    setTimeout(runUniversalSubtotalAndFreeze115, 300);
+    setTimeout(runUniversalSubtotalAndFreeze115, 1100);
+  }
+
+})();
+</script>
 </body>
 </html>
