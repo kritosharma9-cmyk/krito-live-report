@@ -56820,5 +56820,1674 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK UPGRADE: ZERO-BLINK FULL LOAD + CATEGORY MODAL (v16.129)
+     - Replaces v16.128 right after v16.127 & before </body> in live.html
+     - 0% setInterval / 0% MutationObserver / 0% change to any other section
+     - 1. Permanent Fix for Video Blinking & Late Past-Year Data (loads all shards
+          before first paint + locks Hero 4 KPI cards against delayed overwrites)
+     - 2. Category Sale Analytics Popup:
+          * Adds "📥 Sell In" between Stock & Sell Out
+          * Adds "📍 Unit / Location" Multi-Tick Dropdown
+          * Adds "📊 Financial Report" & "🌤️ Season Report" Mode Dropdown
+          * Exact Period Order: FY -> Half Yearly -> Quarter -> Month (Cascading!)
+            - Financial: H1 (Apr-Sep), H2 (Oct-Mar) | Q1 (Apr-Jun) .. Q4 (Jan-Mar)
+            - Season:    H1 (Mar-Aug), H2 (Sep-Feb) | Q1 (Feb-Apr), Q2 (May-Jul),
+                         Q3 (Aug-Oct), Q4 (Nov-Jan)
+     ============================================================================ -->
+<script>
+(function installCatModalUpgradesAndPermanentZeroBlinkV16129() {
+
+  if (window._kritoV16129Installed) return;
+  window._kritoV16129Installed = true;
+  window._kritoV16128CatSaleUpgradeInstalled = true;
+
+  var sp129 = new URLSearchParams(window.location.search || '');
+  if (sp129.get('ba') === '1' || sp129.has('ba_unit') || sp129.has('unit_name')) return;
+
+  var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var ALLOWED_HERO_DT = { TERTIARY: true, SELL_IN: true, SELL_OUT: true };
+
+  // =========================================================================
+  // PART 1: PERMANENT ZERO-BLINK & COMPLETE DATA ON FRAME 1
+  // =========================================================================
+  var IDB_NAME_129 = 'krito_shards_v16108', IDB_STORE_129 = 'shards', idb129 = null;
+  var fullCacheVer129 = '', fullCachePayload129 = null;
+
+  function openIdb129() {
+    if (idb129) return Promise.resolve(idb129);
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    return new Promise(function(resolve) {
+      var done = false;
+      var t = setTimeout(function() { if (!done) { done = true; resolve(null); } }, 1500);
+      try {
+        var req = indexedDB.open(IDB_NAME_129, 1);
+        req.onupgradeneeded = function(e) {
+          var db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE_129)) db.createObjectStore(IDB_STORE_129, { keyPath: 'k' });
+        };
+        req.onsuccess = function(e) { if (!done) { done = true; clearTimeout(t); idb129 = e.target.result; resolve(idb129); } };
+        req.onerror = function() { if (!done) { done = true; clearTimeout(t); resolve(null); } };
+      } catch (e) { if (!done) { done = true; clearTimeout(t); resolve(null); } }
+    });
+  }
+
+  async function idbReadAll129(verKey) {
+    if (!verKey) return {};
+    var db = await openIdb129();
+    if (!db) return {};
+    return new Promise(function(resolve) {
+      var done = false, out = {};
+      var t = setTimeout(function() { if (!done) { done = true; resolve(out); } }, 2000);
+      try {
+        var tx = db.transaction(IDB_STORE_129, 'readonly');
+        var req = tx.objectStore(IDB_STORE_129).openCursor();
+        req.onsuccess = function(ev) {
+          var c = ev.target.result;
+          if (!c) { if (!done) { done = true; clearTimeout(t); resolve(out); } return; }
+          var r = c.value;
+          if (r && r.v === verKey && r.p && r.d) out[r.p] = r.d;
+          c.continue();
+        };
+        req.onerror = function() { if (!done) { done = true; clearTimeout(t); resolve(out); } };
+      } catch (e) { if (!done) { done = true; clearTimeout(t); resolve(out); } }
+    });
+  }
+
+  async function idbSaveAll129(verKey, items) {
+    if (!verKey || !items || !items.length) return;
+    var db = await openIdb129();
+    if (!db) return;
+    try {
+      var tx = db.transaction(IDB_STORE_129, 'readwrite');
+      var st = tx.objectStore(IDB_STORE_129);
+      for (var i = 0; i < items.length; i++) {
+        st.put({ k: verKey + '|' + items[i].path, v: verKey, p: items[i].path, d: items[i].data });
+      }
+    } catch (e) {}
+  }
+
+  function xhrText129(url) {
+    return new Promise(function(resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open('GET', url, true);
+      x.timeout = 22000;
+      x.onload = function() {
+        if (x.status >= 200 && x.status < 300) resolve(x.responseText);
+        else reject(new Error('HTTP ' + x.status));
+      };
+      x.onerror = function() { reject(new Error('Network error')); };
+      x.ontimeout = function() { reject(new Error('Timeout')); };
+      x.send();
+    });
+  }
+
+  async function fetchShard129(url) {
+    for (var att = 1; att <= 3; att++) {
+      try { return JSON.parse(await xhrText129(url)); }
+      catch (e) { if (att < 3) await new Promise(function(r) { setTimeout(r, att * 350); }); }
+    }
+    return null;
+  }
+
+  function mergeDatasets129(dst, src) {
+    if (!src || typeof src !== 'object') return;
+    Object.keys(src).forEach(function(tk) {
+      var bm = src[tk]; if (!bm || typeof bm !== 'object') return;
+      if (!dst[tk]) dst[tk] = {};
+      Object.keys(bm).forEach(function(br) {
+        var pm = bm[br]; if (!pm || typeof pm !== 'object') return;
+        if (!dst[tk][br]) dst[tk][br] = {};
+        Object.keys(pm).forEach(function(pk) { dst[tk][br][pk] = pm[pk]; });
+      });
+    });
+  }
+
+  async function hydrateAllShardsComplete129(manifest, baseUrl) {
+    if (!manifest || typeof manifest !== 'object') return manifest;
+    var meta = manifest._kritoSplitV1686;
+    if (!meta || !Array.isArray(meta.files) || meta.files.length === 0) {
+      if (!manifest.brands && manifest.datasets && manifest.datasets.TERTIARY) manifest.brands = manifest.datasets.TERTIARY;
+      manifest._kritoAllShardsReady108 = true;
+      return manifest;
+    }
+
+    var verKey = String(meta.generatedAtIso || manifest.generatedAtIso || '');
+    if (verKey && fullCacheVer129 === verKey && fullCachePayload129) return fullCachePayload129;
+
+    var baseObj;
+    try { baseObj = new URL(baseUrl || './live_data.json', window.location.href); }
+    catch (e) { baseObj = new URL('./live_data.json', window.location.href); }
+
+    var cached = await idbReadAll129(verKey);
+    var merged = {};
+    if (manifest.datasets) mergeDatasets129(merged, manifest.datasets);
+
+    var allF = meta.files.filter(function(f) { return f && f.path; });
+    var missing = [];
+    for (var i = 0; i < allF.length; i++) {
+      if (cached[allF[i].path]) mergeDatasets129(merged, cached[allF[i].path]);
+      else missing.push(allF[i]);
+    }
+
+    if (missing.length > 0) {
+      var appEl = document.getElementById('app');
+      var doneCnt = 0, totalMiss = missing.length;
+      function showLoadProg() {
+        if (!appEl || appEl.querySelector('table') || document.getElementById('viewerPinInp')) return;
+        appEl.innerHTML = '<div class="lock-screen">⚡ Loading Complete Live Data (' + doneCnt + ' / ' + totalMiss + ')...</div>';
+      }
+      showLoadProg();
+
+      var fetched = [], cursor = 0, workers = [];
+      var conc = Math.min(8, missing.length);
+      for (var w = 0; w < conc; w++) {
+        workers.push((async function() {
+          while (cursor < missing.length) {
+            var idx = cursor++;
+            var fe = missing[idx];
+            var u = new URL(fe.path, baseObj);
+            u.searchParams.set('_v', verKey || String(Date.now()));
+            var sh = await fetchShard129(u.toString());
+            doneCnt++;
+            showLoadProg();
+            if (sh && sh.datasets) {
+              mergeDatasets129(merged, sh.datasets);
+              fetched.push({ path: fe.path, data: sh.datasets });
+            }
+          }
+        })());
+      }
+      await Promise.all(workers);
+      if (fetched.length) idbSaveAll129(verKey, fetched);
+    }
+
+    var complete = Object.assign({}, manifest, {
+      datasets: merged,
+      brands: merged.TERTIARY || {},
+      _kritoSplitMergedV1686: true,
+      _kritoAllShardsReady108: true,
+      _kritoComplete129: true
+    });
+    fullCacheVer129 = verKey;
+    fullCachePayload129 = complete;
+    return complete;
+  }
+
+  window.fetchLiveReportData = async function(isAutoTick) {
+    if (typeof IS_FETCHING_NOW !== 'undefined' && IS_FETCHING_NOW) return;
+    if (typeof IS_FETCHING_NOW !== 'undefined') IS_FETCHING_NOW = true;
+    try {
+      var raw = await xhrText129('./live_data.json?_t=' + Date.now());
+      var manifest = JSON.parse(raw);
+      var prevIso = (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) ? LIVE_PAYLOAD.generatedAtIso : '';
+      var alreadyComplete = !!(typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD._kritoAllShardsReady108 && LIVE_PAYLOAD._kritoComplete129);
+      var changed = (!alreadyComplete || (manifest && manifest.generatedAtIso !== prevIso));
+      if (isAutoTick && !changed) return;
+
+      LIVE_PAYLOAD = await hydrateAllShardsComplete129(manifest, './live_data.json');
+      if (!isAutoTick || changed) {
+        var sy = window.scrollY || 0;
+        var tEl = document.getElementById('liveStoreScrollWrap');
+        var ty = tEl ? tEl.scrollTop : 0;
+        if (typeof window.renderApp === 'function') window.renderApp();
+        try { window.scrollTo(0, sy); } catch (e) {}
+        var ntEl = document.getElementById('liveStoreScrollWrap');
+        if (ntEl) ntEl.scrollTop = ty;
+      }
+    } catch (err) {
+      if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) {
+        var appEl = document.getElementById('app');
+        if (appEl) {
+          appEl.innerHTML = '<div class="lock-screen"><h3>⚠️ Unable to Load Live Data</h3><p style="color:#64748b;font-size:13px;">' +
+            String(err && err.message || err) +
+            '</p><button onclick="manualRefreshClick()" style="background:#2563eb;color:#fff;border:none;padding:9px 18px;border-radius:8px;font-weight:700;cursor:pointer;">🔄 Retry</button></div>';
+        }
+      }
+    } finally {
+      if (typeof IS_FETCHING_NOW !== 'undefined') IS_FETCHING_NOW = false;
+      if (typeof TIMER_SECONDS !== 'undefined') TIMER_SECONDS = 30;
+      var el = document.getElementById('liveTimerText');
+      if (el) el.textContent = '30s';
+    }
+  };
+  window.fetchLiveReportData._v16129 = true;
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD._kritoSplitV1686 && !LIVE_PAYLOAD._kritoAllShardsReady108) {
+    hydrateAllShardsComplete129(LIVE_PAYLOAD, './live_data.json').then(function(full) {
+      LIVE_PAYLOAD = full;
+      if (!document.getElementById('viewerPinInp') && typeof window.renderApp === 'function') {
+        window.renderApp();
+      }
+    });
+  }
+
+  function getHeroRenderSig129() {
+    var dt = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? String(ACTIVE_DATA_TYPE).toUpperCase() : 'TERTIARY';
+    var br = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? String(ACTIVE_BRAND) : 'ARROW';
+    var mo = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
+    var iso = (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) ? String(LIVE_PAYLOAD.generatedAtIso || '') : '';
+    var allR = (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD._kritoAllShardsReady108) ? '1' : '0';
+    var hdr = document.getElementById('kritoHeroHdrSelV1649');
+    var cl = document.getElementById('kritoGfClusterSelV1637');
+    var pt = document.getElementById('kritoGfPartyInpV1637');
+    return [iso, allR, dt, br, mo, hdr ? hdr.value : '', cl ? cl.value : '', pt ? pt.value : ''].join('|');
+  }
+
+  function isHeroLockedForCurrentSig129() {
+    var dt = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? String(ACTIVE_DATA_TYPE).toUpperCase() : 'TERTIARY';
+    if (!ALLOWED_HERO_DT[dt]) return false;
+    var gc = document.querySelector('.grand-card');
+    if (!gc) return false;
+    var wraps = gc.querySelectorAll('.krito-ly4-wrap-v1648.k120-ly4-reordered');
+    if (wraps.length < 2) return false;
+    var sig = getHeroRenderSig129();
+    return gc.getAttribute('data-k129-hero-sig') === sig;
+  }
+
+  function stampHeroLockedSig129() {
+    var gc = document.querySelector('.grand-card');
+    if (!gc) return;
+    var wraps = gc.querySelectorAll('.krito-ly4-wrap-v1648.k120-ly4-reordered');
+    if (wraps.length >= 2) {
+      gc.setAttribute('data-k129-hero-sig', getHeroRenderSig129());
+    }
+  }
+
+  ['runAllV1648', 'applyHeroHeaderConnectedLyV1649'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16129Guard) {
+      var origFn = window[fn];
+      window[fn] = function() {
+        if (isHeroLockedForCurrentSig129()) return;
+        var res = origFn.apply(this, arguments);
+        stampHeroLockedSig129();
+        return res;
+      };
+      window[fn]._v16129Guard = true;
+    }
+  });
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16129Guard) {
+    var origRender129 = window.renderApp;
+    window.renderApp = function() {
+      var gcPrev = document.querySelector('.grand-card');
+      if (gcPrev) gcPrev.removeAttribute('data-k129-hero-sig');
+      var res = origRender129.apply(this, arguments);
+      stampHeroLockedSig129();
+      return res;
+    };
+    window.renderApp._v16129Guard = true;
+  }
+
+  // =========================================================================
+  // PART 2: CATEGORY SALE ANALYTICS POPUP UPGRADE
+  // =========================================================================
+  var TYPE_LABELS_129 = {
+    TERTIARY:     '🔥 Tertiary',
+    STOCK:        '📦 Stock',
+    SELL_IN:      '📥 Sell In',
+    SELL_OUT:     '📤 Sell Out',
+    BRAND_ORDER:  '📝 Brand Order',
+    PAYMENT_COLL: '💳 Payment Coll',
+    TARGET_SHEET: '🎯 Target Sheet'
+  };
+  var TYPE_ORDER_129 = ['TERTIARY', 'STOCK', 'SELL_IN', 'SELL_OUT', 'BRAND_ORDER', 'PAYMENT_COLL', 'TARGET_SHEET'];
+
+  var FIN_HALVES = [
+    { id: 'H1', label: 'H1 (Apr – Sep)', months: ['APR','MAY','JUN','JUL','AUG','SEP'] },
+    { id: 'H2', label: 'H2 (Oct – Mar)', months: ['OCT','NOV','DEC','JAN','FEB','MAR'] }
+  ];
+  var FIN_QUARTERS = [
+    { id: 'Q1', label: 'Q1 (Apr – Jun)', months: ['APR','MAY','JUN'] },
+    { id: 'Q2', label: 'Q2 (Jul – Sep)', months: ['JUL','AUG','SEP'] },
+    { id: 'Q3', label: 'Q3 (Oct – Dec)', months: ['OCT','NOV','DEC'] },
+    { id: 'Q4', label: 'Q4 (Jan – Mar)', months: ['JAN','FEB','MAR'] }
+  ];
+  var SEA_HALVES = [
+    { id: 'H1', label: 'H1 (Mar – Aug)', months: ['MAR','APR','MAY','JUN','JUL','AUG'] },
+    { id: 'H2', label: 'H2 (Sep – Feb)', months: ['SEP','OCT','NOV','DEC','JAN','FEB'] }
+  ];
+  var SEA_QUARTERS = [
+    { id: 'Q1', label: 'Q1 (Feb – Apr)', months: ['FEB','MAR','APR'] },
+    { id: 'Q2', label: 'Q2 (May – Jul)', months: ['MAY','JUN','JUL'] },
+    { id: 'Q3', label: 'Q3 (Aug – Oct)', months: ['AUG','SEP','OCT'] },
+    { id: 'Q4', label: 'Q4 (Nov – Jan)', months: ['NOV','DEC','JAN'] }
+  ];
+
+  if (!document.getElementById('kritoV16129CatCss')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16129CatCss';
+    st.textContent = [
+      '#kritoCatSaleModalRootV1697 .fs-modal-head{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:12px !important;flex-wrap:wrap !important;padding:11px 18px !important;}',
+      '.k129-head-left{min-width:210px;flex:0 1 auto;}',
+      '.k129-head-mid{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 auto;justify-content:center;background:rgba(255,255,255,0.08);border:1px solid rgba(148,163,184,0.32);border-radius:10px;padding:6px 10px;}',
+      '.k129-pill-grp{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;}',
+      '.k129-grp-lbl{font-size:10px;font-weight:900;color:#94a3b8;text-transform:uppercase;letter-spacing:0.4px;margin-right:2px;}',
+      '.k129-h-btn{padding:4px 9px;border-radius:7px;border:1px solid rgba(255,255,255,0.22);background:rgba(15,23,42,0.55);color:#e2e8f0;font-size:11px;font-weight:800;cursor:pointer;transition:0.15s;white-space:nowrap;}',
+      '.k129-h-btn:hover{background:rgba(255,255,255,0.18);color:#ffffff;}',
+      '.k129-h-btn.is-brand-on{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#ffffff;border-color:#818cf8;box-shadow:0 2px 8px rgba(99,102,241,0.45);}',
+      '.k129-h-btn.is-type-on{background:linear-gradient(135deg,#10b981,#059669);color:#ffffff;border-color:#34d399;box-shadow:0 2px 8px rgba(16,185,129,0.4);}',
+      '.k129-vdiv{width:1px;height:22px;background:rgba(148,163,184,0.35);margin:0 2px;}',
+
+      '.k129-ctrl-bar{display:flex;flex-direction:column;gap:8px;padding:10px 18px;background:#ffffff;border-bottom:1.5px solid #cbd5e1;}',
+      '.k129-ctrl-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}',
+      '.k129-ctrl-lbl{font-size:11px;font-weight:900;color:#334155;white-space:nowrap;}',
+      '.k129-sel{padding:5px 9px;border-radius:8px;border:1.5px solid #8b5cf6;background:#f5f3ff;color:#4c1d95;font-size:11.5px;font-weight:800;cursor:pointer;outline:none;max-width:215px;}',
+      '.k129-sel.is-split{border-color:#0284c7;background:#f0f9ff;color:#075985;}',
+      '.k129-sel.is-mode{border-color:#d97706;background:#fffbeb;color:#92400e;}',
+      '.k129-sel:focus{box-shadow:0 0 0 2px rgba(99,102,241,0.22);}',
+
+      '.k129-dd-wrap{position:relative;display:inline-block;}',
+      '.k129-dd-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#1e293b;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}',
+      '.k129-dd-btn:hover{border-color:#6366f1;background:#eef2ff;}',
+      '.k129-dd-btn.is-active{border-color:#059669;background:#ecfdf5;color:#065f46;}',
+      '.k129-dd-btn.is-item-on{border-color:#7c3aed;background:#f5f3ff;color:#5b21b6;}',
+      '.k129-dd-btn.is-unit-on{border-color:#0284c7;background:#e0f2fe;color:#0369a1;}',
+      '.k129-dd-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:100085;min-width:245px;max-width:330px;background:#ffffff;border:1.5px solid #94a3b8;border-radius:10px;box-shadow:0 14px 36px rgba(15,23,42,0.22);padding:8px;display:flex;flex-direction:column;gap:6px;}',
+      '.k129-dd-top{display:flex;align-items:center;justify-content:space-between;gap:5px;padding-bottom:5px;border-bottom:1px solid #e2e8f0;}',
+      '.k129-dd-act{padding:3px 8px;border-radius:5px;border:none;font-size:10.5px;font-weight:800;cursor:pointer;}',
+      '.k129-dd-search{width:100%;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;font-weight:600;box-sizing:border-box;}',
+      '.k129-dd-list{max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px;}',
+      '.k129-dd-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;border-radius:6px;font-size:11.5px;font-weight:700;color:#1e293b;cursor:pointer;user-select:none;}',
+      '.k129-dd-item:hover{background:#f1f5f9;}',
+      '.k129-dd-item.is-chk{background:#eef2ff;color:#312e81;}',
+      '.k129-dd-item input{margin:0;width:14px;height:14px;accent-color:#4f46e5;cursor:pointer;flex-shrink:0;}',
+      '.k129-dd-qty{font-size:10px;font-weight:800;color:#64748b;background:#f1f5f9;padding:1px 6px;border-radius:99px;flex-shrink:0;}',
+
+      '.k129-reset-chip{padding:4px 9px;border-radius:7px;border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:800;cursor:pointer;}',
+      '.k129-reset-chip:hover{background:#fee2e2;}',
+      '.k129-period-tag{font-size:11px;font-weight:800;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;padding:4px 9px;border-radius:99px;white-space:nowrap;}',
+      '.k129-sellin-note{font-size:11.5px;font-weight:800;color:#4c1d95;background:#f5f3ff;border:1px solid #c4b5fd;padding:6px 11px;border-radius:8px;margin-bottom:8px;}',
+      '.k129-tbl-card{background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  var modalRoot = document.getElementById('kritoCatSaleModalRootV1697');
+  if (!modalRoot) {
+    modalRoot = document.createElement('div');
+    modalRoot.id = 'kritoCatSaleModalRootV1697';
+    document.body.appendChild(modalRoot);
+  }
+
+  var CHARTS_129 = [];
+  var M129 = {
+    open: false,
+    scope: 'PARTY',
+    party: '',
+    unit: '',
+    brand: 'ARROW',
+    dataType: 'TERTIARY',
+    groupHeader: '',
+    selectedItems: [],
+    splitHeader: '',
+    selectedUnits: [],
+    reportMode: 'FINANCIAL',
+    selectedFys: [],
+    selectedHalves: [],
+    selectedQuarters: [],
+    selectedMonths: [],
+    openMenu: '',
+    menuSearch: '',
+    tableSearch: ''
+  };
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function esc(s) {
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function stripBrandSuffix(s) {
+    return normUp(s)
+      .replace(/[-–—]?\s*\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)\s*$/g, '')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function comp(s) { return stripBrandSuffix(s).replace(/[^A-Z0-9]/g, ''); }
+  function fmtQ(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtShortI(v) {
+    var n = Number(v) || 0, a = Math.abs(n), sg = n < 0 ? '-' : '';
+    if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(2) + 'Cr';
+    if (a >= 100000) return sg + '₹' + (a / 100000).toFixed(2) + 'L';
+    if (a >= 1000) return sg + '₹' + (a / 1000).toFixed(1) + 'k';
+    return sg + '₹' + Math.round(a);
+  }
+  function growthBadge(cy, ly) {
+    var c = Number(cy) || 0, l = Number(ly) || 0;
+    if (l <= 0 && c > 0) return '<span class="gr-new">★ NEW</span>';
+    if (l <= 0 && c <= 0) return '<span class="gr-flat">0.0%</span>';
+    var p = ((c - l) / Math.abs(l)) * 100;
+    return '<span class="' + (p >= 0 ? 'gr-pos' : 'gr-neg') + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
+  }
+  function parseMon(pk) {
+    var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
+    return (m && MON_NUM[m[1]]) ? { mon3: m[1], monNum: MON_NUM[m[1]], year: parseInt(m[2], 10) } : null;
+  }
+  function monToFy(pk) {
+    var p = parseMon(pk); if (!p) return '';
+    var sy = p.monNum <= 3 ? (p.year - 1) : p.year;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function shiftMon(pk, dy) { var p = parseMon(pk); return p ? (p.mon3 + '-' + (p.year + dy)) : ''; }
+  function fyStart(fy) { var m = String(fy || '').match(/^(\d{4})-(\d{2})$/); return m ? parseInt(m[1], 10) : 0; }
+  function shiftFy(fy, dy) { var s = fyStart(fy); return s ? ((s + dy) + '-' + pad2((s + dy + 1) % 100)) : ''; }
+
+  function getPeriodMonthsForFyAndMode129(fy, reportMode, selHalves, selQuarters) {
+    var sy = fyStart(fy);
+    if (!sy) return [];
+
+    if (reportMode === 'SEASON') {
+      var fullSeason = [
+        'FEB-' + sy, 'MAR-' + sy, 'APR-' + sy, 'MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy,
+        'AUG-' + sy, 'SEP-' + sy, 'OCT-' + sy, 'NOV-' + sy, 'DEC-' + sy, 'JAN-' + (sy + 1), 'FEB-' + (sy + 1)
+      ];
+      var hList = [];
+      if (selHalves.indexOf('H1') !== -1) hList = hList.concat(['MAR-' + sy, 'APR-' + sy, 'MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy, 'AUG-' + sy]);
+      if (selHalves.indexOf('H2') !== -1) hList = hList.concat(['SEP-' + sy, 'OCT-' + sy, 'NOV-' + sy, 'DEC-' + sy, 'JAN-' + (sy + 1), 'FEB-' + (sy + 1)]);
+
+      var qList = [];
+      if (selQuarters.indexOf('Q1') !== -1) qList = qList.concat(['FEB-' + sy, 'MAR-' + sy, 'APR-' + sy]);
+      if (selQuarters.indexOf('Q2') !== -1) qList = qList.concat(['MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy]);
+      if (selQuarters.indexOf('Q3') !== -1) qList = qList.concat(['AUG-' + sy, 'SEP-' + sy, 'OCT-' + sy]);
+      if (selQuarters.indexOf('Q4') !== -1) qList = qList.concat(['NOV-' + sy, 'DEC-' + sy, 'JAN-' + (sy + 1)]);
+
+      if (selHalves.length > 0 && selQuarters.length > 0) {
+        var hSet = new Set(hList);
+        var inter = qList.filter(function(m) { return hSet.has(m); });
+        return inter.length > 0 ? inter : qList;
+      }
+      if (selQuarters.length > 0) return qList;
+      if (selHalves.length > 0) return hList;
+      return fullSeason.slice(0, 12);
+    }
+
+    var finMap = {
+      APR: 'APR-' + sy, MAY: 'MAY-' + sy, JUN: 'JUN-' + sy,
+      JUL: 'JUL-' + sy, AUG: 'AUG-' + sy, SEP: 'SEP-' + sy,
+      OCT: 'OCT-' + sy, NOV: 'NOV-' + sy, DEC: 'DEC-' + sy,
+      JAN: 'JAN-' + (sy + 1), FEB: 'FEB-' + (sy + 1), MAR: 'MAR-' + (sy + 1)
+    };
+    var fAll = ['APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN','FEB','MAR'];
+    var allowH = null, allowQ = null;
+    if (selHalves.length > 0) {
+      allowH = new Set();
+      FIN_HALVES.forEach(function(h) { if (selHalves.indexOf(h.id) !== -1) h.months.forEach(function(m) { allowH.add(m); }); });
+    }
+    if (selQuarters.length > 0) {
+      allowQ = new Set();
+      FIN_QUARTERS.forEach(function(q) { if (selQuarters.indexOf(q.id) !== -1) q.months.forEach(function(m) { allowQ.add(m); }); });
+    }
+    var picked = fAll.filter(function(m) {
+      if (allowH && allowQ) return allowH.has(m) && allowQ.has(m);
+      if (allowQ) return allowQ.has(m);
+      if (allowH) return allowH.has(m);
+      return true;
+    });
+    if (picked.length === 0 && allowQ) picked = fAll.filter(function(m) { return allowQ.has(m); });
+    return picked.map(function(m) { return finMap[m]; });
+  }
+
+  function sortMonthsChronoDesc129(arr) {
+    return arr.slice().sort(function(a, b) {
+      var pa = parseMon(a), pb = parseMon(b);
+      if (pa && pb) return (pb.year * 100 + pb.monNum) - (pa.year * 100 + pa.monNum);
+      return b.localeCompare(a);
+    });
+  }
+
+  function destroyCharts129() {
+    for (var i = 0; i < CHARTS_129.length; i++) {
+      try { CHARTS_129[i].destroy(); } catch (e) {}
+    }
+    CHARTS_129 = [];
+  }
+
+  function getAvailableBrands129() {
+    var set = new Set();
+    if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && Array.isArray(ACTIVE_LINK.brands)) {
+      ACTIVE_LINK.brands.forEach(function(b) { if (b) set.add(String(b).trim()); });
+    }
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+      if (LIVE_PAYLOAD.datasets) {
+        Object.keys(LIVE_PAYLOAD.datasets).forEach(function(tk) {
+          var bm = LIVE_PAYLOAD.datasets[tk];
+          if (bm) Object.keys(bm).forEach(function(b) { if (b) set.add(b); });
+        });
+      }
+      if (LIVE_PAYLOAD.brands) Object.keys(LIVE_PAYLOAD.brands).forEach(function(b) { if (b) set.add(b); });
+    }
+    var arr = Array.from(set);
+    return arr.length ? arr : ['ARROW', 'FLYING MACHINE', 'BENSHERMAN'];
+  }
+
+  function getAvailableDataTypes129() {
+    var set = new Set();
+    if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && Array.isArray(ACTIVE_LINK.dataTypes)) {
+      ACTIVE_LINK.dataTypes.forEach(function(dt) { if (dt) set.add(String(dt).trim().toUpperCase()); });
+    }
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.datasets) {
+      Object.keys(LIVE_PAYLOAD.datasets).forEach(function(dt) { if (dt) set.add(String(dt).trim().toUpperCase()); });
+    }
+    var arr = Array.from(set);
+    if (arr.length === 0) arr = ['TERTIARY', 'STOCK', 'SELL_IN', 'SELL_OUT'];
+    arr.sort(function(a, b) {
+      var ia = TYPE_ORDER_129.indexOf(a), ib = TYPE_ORDER_129.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    return arr;
+  }
+
+  function getBrandDs129(typeKey, brandName) {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return {};
+    if (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[typeKey] && LIVE_PAYLOAD.datasets[typeKey][brandName]) {
+      return LIVE_PAYLOAD.datasets[typeKey][brandName];
+    }
+    if (typeKey === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[brandName]) {
+      return LIVE_PAYLOAD.brands[brandName];
+    }
+    return {};
+  }
+
+  function getAvailableFysAndMonthsForDs129(ds) {
+    var monSet = new Set(), fySet = new Set();
+    Object.keys(ds || {}).forEach(function(pk) {
+      if (pk.indexOf('FULL_FY::') === 0) {
+        var f1 = pk.slice(9);
+        if (fyStart(f1) > 0) fySet.add(f1);
+      } else if (parseMon(pk)) {
+        monSet.add(pk);
+        var f2 = monToFy(pk);
+        if (f2) fySet.add(f2);
+      }
+    });
+    return {
+      months: sortMonthsChronoDesc129(Array.from(monSet)),
+      fys: Array.from(fySet).sort(function(a, b) { return fyStart(b) - fyStart(a); })
+    };
+  }
+
+  function collectPartyUnits129(ds, periodKeys, partyName) {
+    var pCp = comp(partyName), unitMap = {};
+    for (var i = 0; i < periodKeys.length; i++) {
+      var pObj = ds[periodKeys[i]];
+      if (!pObj || !Array.isArray(pObj.stores)) continue;
+      for (var s = 0; s < pObj.stores.length; s++) {
+        var st = pObj.stores[s]; if (!st || !st.party || comp(st.party) !== pCp) continue;
+        var subs = (Array.isArray(st.subStores) && st.subStores.length > 0)
+          ? st.subStores
+          : [{ store: st.party, qty: st.qty || 0, net: st.net || 0 }];
+        for (var j = 0; j < subs.length; j++) {
+          var su = subs[j]; if (!su || !su.store) continue;
+          var uUp = normUp(su.store);
+          if (!unitMap[uUp]) unitMap[uUp] = { name: su.store, qty: 0, net: 0 };
+          unitMap[uUp].qty += Number(su.qty) || 0;
+          unitMap[uUp].net += Number(su.net) || 0;
+        }
+      }
+    }
+    return Object.values(unitMap).sort(function(a, b) { return (b.net - a.net) || (b.qty - a.qty) || a.name.localeCompare(b.name); });
+  }
+
+  function isExcludedSeasonSizeFit129(hName) {
+    var clean = String(hName || '').replace(/^Master_/i, '').trim();
+    return /^(m_)?season$/i.test(clean) || /^size$/i.test(clean) || /^sz$/i.test(clean) || /^fit$/i.test(clean);
+  }
+
+  function formatGroupLabel129(hName) {
+    var u = normUp(hName);
+    if (u === 'MASTER_GROUP NAME5' || u.indexOf('GROUP NAME5') !== -1 || u === 'GROUP5' || u === 'CATEGORY' || u === 'MASTER_CATEGORY') {
+      return '📦 Category Wise (Grp 5)';
+    }
+    return '📌 ' + String(hName || '').replace(/^Master_/i, '').trim();
+  }
+
+  function collectAllowedHeaders129(periodObjs) {
+    var set = new Set();
+    for (var i = 0; i < periodObjs.length; i++) {
+      var p = periodObjs[i]; if (!p) continue;
+      if (p.attributes) Object.keys(p.attributes).forEach(function(h) { if (h && !isExcludedSeasonSizeFit129(h)) set.add(h); });
+      if (p.cube && Array.isArray(p.cube.h)) p.cube.h.forEach(function(h) { if (h && !isExcludedSeasonSizeFit129(h)) set.add(h); });
+      if (Array.isArray(p.stores)) {
+        for (var s = 0; s < p.stores.length; s++) {
+          var subs = p.stores[s] && p.stores[s].subStores;
+          if (Array.isArray(subs)) {
+            for (var j = 0; j < subs.length; j++) {
+              if (subs[j] && subs[j].attrs) Object.keys(subs[j].attrs).forEach(function(h) { if (h && !isExcludedSeasonSizeFit129(h)) set.add(h); });
+            }
+          }
+        }
+      }
+    }
+    var arr = Array.from(set).sort();
+    var g5 = arr.find(function(h) { var u = normUp(h); return u === 'MASTER_GROUP NAME5' || u.indexOf('GROUP NAME5') !== -1 || u === 'GROUP5'; });
+    if (g5) arr = [g5].concat(arr.filter(function(x) { return x !== g5; }));
+    return arr;
+  }
+
+  function getExactActualsForPeriod129(pObj, partyName, unitSet, brandWideFallback) {
+    var o = { qty: 0, net: 0, mrp: 0, disc: 0 };
+    if (!pObj) return o;
+    if (brandWideFallback) {
+      var gt = pObj.grandTotal || pObj.summary;
+      if (gt) return { qty: Number(gt.qty) || 0, net: Number(gt.net) || 0, mrp: Number(gt.mrp) || 0, disc: Number(gt.disc) || 0 };
+    }
+    if (!Array.isArray(pObj.stores)) return o;
+    var pUp = normUp(partyName), pCp = comp(partyName);
+    var hasUnits = !!(unitSet && unitSet.size > 0);
+    for (var s = 0; s < pObj.stores.length; s++) {
+      var st = pObj.stores[s]; if (!st || !st.party) continue;
+      if (!brandWideFallback && normUp(st.party) !== pUp && comp(st.party) !== pCp) continue;
+      if (hasUnits) {
+        var subs = (Array.isArray(st.subStores) && st.subStores.length > 0) ? st.subStores : [{ store: st.party, qty: st.qty, net: st.net, mrp: st.mrp, disc: st.disc }];
+        for (var j = 0; j < subs.length; j++) {
+          var su = subs[j];
+          if (su && (unitSet.has(normUp(su.store)) || unitSet.has(comp(su.store)))) {
+            o.qty += Number(su.qty) || 0; o.net += Number(su.net) || 0; o.mrp += Number(su.mrp) || 0; o.disc += Number(su.disc) || 0;
+          }
+        }
+      } else {
+        o.qty += Number(st.qty) || 0; o.net += Number(st.net) || 0; o.mrp += Number(st.mrp) || 0; o.disc += Number(st.disc) || 0;
+      }
+    }
+    return o;
+  }
+
+  function extractEntityBreakdownForPeriod129(pObj, primaryHdr, filterItemsSet, splitHdr, partyName, unitSet, brandWideFallback) {
+    var out = {};
+    if (!pObj || !primaryHdr) return out;
+
+    var pUp = normUp(partyName), pCp = comp(partyName);
+    var hasItemFilter = !!(filterItemsSet && filterItemsSet.size > 0);
+    var hasSplit = !!(splitHdr && normUp(splitHdr) !== normUp(primaryHdr));
+    var hasUnits = !!(unitSet && unitSet.size > 0 && !brandWideFallback);
+    var trueActual = getExactActualsForPeriod129(pObj, partyName, unitSet, brandWideFallback);
+
+    if (hasUnits && !hasSplit && Array.isArray(pObj.stores)) {
+      var uQtyMap = {};
+      var attrObjU = null;
+      if (pObj.attributes) {
+        var hUpU = normUp(primaryHdr);
+        Object.keys(pObj.attributes).forEach(function(k) { if (normUp(k) === hUpU) attrObjU = pObj.attributes[k]; });
+      }
+      var tmU = (attrObjU && attrObjU.totalsMetrics) ? attrObjU.totalsMetrics : null;
+
+      for (var s = 0; s < pObj.stores.length; s++) {
+        var st = pObj.stores[s]; if (!st || (normUp(st.party) !== pUp && comp(st.party) !== pCp)) continue;
+        var subs = Array.isArray(st.subStores) ? st.subStores : [];
+        for (var j = 0; j < subs.length; j++) {
+          var su = subs[j];
+          if (!su || (!unitSet.has(normUp(su.store)) && !unitSet.has(comp(su.store)))) continue;
+          if (!su.attrs) continue;
+          var ak = Object.keys(su.attrs).find(function(k) { return normUp(k) === normUp(primaryHdr); });
+          if (!ak || !su.attrs[ak]) continue;
+          Object.keys(su.attrs[ak]).forEach(function(vn) {
+            uQtyMap[vn] = (uQtyMap[vn] || 0) + (Number(su.attrs[ak][vn]) || 0);
+          });
+        }
+      }
+
+      var uKeys = Object.keys(uQtyMap);
+      if (uKeys.length > 0) {
+        var sumQU = 0, rNU = 0, rMU = 0, rDU = 0, tmpU = {};
+        uKeys.forEach(function(vn) {
+          var q = uQtyMap[vn]; if (!q) return;
+          sumQU += q;
+          var en = 0, em = 0, ed = 0;
+          if (tmU && Array.isArray(tmU[vn]) && Number(tmU[vn][0]) > 0) {
+            en = q * (Number(tmU[vn][1]) / Number(tmU[vn][0]));
+            em = q * (Number(tmU[vn][2]) / Number(tmU[vn][0]));
+            ed = q * (Number(tmU[vn][3]) / Number(tmU[vn][0]));
+          }
+          tmpU[vn] = { qty: q, net: en, mrp: em, disc: ed };
+          rNU += en; rMU += em; rDU += ed;
+        });
+        if (sumQU > 0) {
+          Object.keys(tmpU).forEach(function(vn) {
+            if (hasItemFilter && !filterItemsSet.has(normUp(vn))) return;
+            var o = tmpU[vn];
+            out[vn] = {
+              qty: o.qty,
+              net: trueActual.net > 0 ? (rNU > 0 ? (o.net * (trueActual.net / rNU)) : ((o.qty / sumQU) * trueActual.net)) : o.net,
+              mrp: trueActual.mrp > 0 ? (rMU > 0 ? (o.mrp * (trueActual.mrp / rMU)) : ((o.qty / sumQU) * trueActual.mrp)) : o.mrp,
+              disc: trueActual.disc > 0 ? (rDU > 0 ? (o.disc * (trueActual.disc / rDU)) : ((o.qty / sumQU) * trueActual.disc)) : o.disc
+            };
+          });
+          return out;
+        }
+      }
+    }
+
+    if (pObj.cube && Array.isArray(pObj.cube.h) && Array.isArray(pObj.cube.r)) {
+      var ci1 = pObj.cube.h.findIndex(function(h) { return normUp(h) === normUp(primaryHdr); });
+      var ci2 = hasSplit ? pObj.cube.h.findIndex(function(h) { return normUp(h) === normUp(splitHdr); }) : -1;
+
+      if (ci1 !== -1 && (!hasSplit || ci2 !== -1)) {
+        var pIdxSet = new Set(), pDict = pObj.cube.p || [];
+        for (var pi = 0; pi < pDict.length; pi++) {
+          if (brandWideFallback || normUp(pDict[pi]) === pUp || comp(pDict[pi]) === pCp) pIdxSet.add(pi);
+        }
+
+        if (pIdxSet.size > 0) {
+          var vDict1 = pObj.cube.v[ci1] || [];
+          var vDict2 = ci2 !== -1 ? (pObj.cube.v[ci2] || []) : null;
+          var off = 1 + pObj.cube.h.length;
+
+          var rawTotQ = 0, rawTotN = 0, rawTotM = 0, rawTotD = 0, tuples = [];
+          for (var ri = 0; ri < pObj.cube.r.length; ri++) {
+            var tup = pObj.cube.r[ri];
+            if (!pIdxSet.has(tup[0])) continue;
+            tuples.push(tup);
+            rawTotQ += Number(tup[off]) || 0;
+            rawTotN += Number(tup[off + 1]) || 0;
+            rawTotM += Number(tup[off + 2]) || 0;
+            rawTotD += Number(tup[off + 3]) || 0;
+          }
+
+          if (tuples.length > 0) {
+            var scQ = (hasUnits && trueActual.qty > 0 && rawTotQ > 0) ? (trueActual.qty / rawTotQ) : 1;
+            var scN = (trueActual.net > 0 && rawTotN > 0 && (hasUnits || Math.abs(rawTotN - trueActual.net) > Math.max(50, trueActual.net * 0.02))) ? (trueActual.net / rawTotN) : scQ;
+            var scM = (trueActual.mrp > 0 && rawTotM > 0 && (hasUnits || Math.abs(rawTotM - trueActual.mrp) > Math.max(50, trueActual.mrp * 0.02))) ? (trueActual.mrp / rawTotM) : scQ;
+            var scD = (trueActual.disc > 0 && rawTotD > 0 && (hasUnits || Math.abs(rawTotD - trueActual.disc) > Math.max(50, trueActual.disc * 0.02))) ? (trueActual.disc / rawTotD) : scQ;
+
+            for (var ti = 0; ti < tuples.length; ti++) {
+              var t = tuples[ti];
+              var v1 = vDict1[t[1 + ci1]] || '(BLANK)';
+              if (hasItemFilter && !filterItemsSet.has(normUp(v1))) continue;
+
+              var rowKey = v1;
+              if (hasSplit && vDict2) {
+                var v2 = vDict2[t[1 + ci2]] || '(BLANK)';
+                rowKey = (hasItemFilter && filterItemsSet.size === 1) ? v2 : (v1 + ' • ' + v2);
+              }
+              if (!out[rowKey]) out[rowKey] = { qty: 0, net: 0, mrp: 0, disc: 0 };
+              out[rowKey].qty  += (Number(t[off]) || 0) * scQ;
+              out[rowKey].net  += (Number(t[off + 1]) || 0) * scN;
+              out[rowKey].mrp  += (Number(t[off + 2]) || 0) * scM;
+              out[rowKey].disc += (Number(t[off + 3]) || 0) * scD;
+            }
+            return out;
+          }
+        }
+      }
+    }
+
+    var targetHdr = (hasSplit && !hasItemFilter) ? splitHdr : primaryHdr;
+    var attrObj = null;
+    if (pObj.attributes) {
+      var hUp = normUp(targetHdr);
+      Object.keys(pObj.attributes).forEach(function(k) { if (normUp(k) === hUp) attrObj = pObj.attributes[k]; });
+    }
+    if (!attrObj) return out;
+
+    if (brandWideFallback && attrObj.totalsMetrics) {
+      Object.keys(attrObj.totalsMetrics).forEach(function(vn) {
+        if (hasItemFilter && !hasSplit && !filterItemsSet.has(normUp(vn))) return;
+        var arr = attrObj.totalsMetrics[vn];
+        if (!Array.isArray(arr)) return;
+        out[vn] = { qty: Number(arr[0]) || 0, net: Number(arr[1]) || 0, mrp: Number(arr[2]) || 0, disc: Number(arr[3]) || 0 };
+      });
+      return out;
+    }
+
+    var qtyMap = null;
+    if (brandWideFallback && attrObj.totals) {
+      qtyMap = attrObj.totals;
+    } else if (attrObj.byStore) {
+      var mk = Object.keys(attrObj.byStore).find(function(k) { return normUp(k) === pUp || comp(k) === pCp; });
+      if (mk) qtyMap = attrObj.byStore[mk];
+    }
+    if (!qtyMap) return out;
+
+    var tm = attrObj.totalsMetrics || null;
+    var sumQ = 0, rNet = 0, rMrp = 0, rDisc = 0, tmp = {};
+    Object.keys(qtyMap).forEach(function(vn) {
+      var q = Number(qtyMap[vn]) || 0; if (!q) return;
+      sumQ += q;
+      var en = 0, em = 0, ed = 0;
+      if (tm && Array.isArray(tm[vn]) && Number(tm[vn][0]) > 0) {
+        en = q * (Number(tm[vn][1]) / Number(tm[vn][0]));
+        em = q * (Number(tm[vn][2]) / Number(tm[vn][0]));
+        ed = q * (Number(tm[vn][3]) / Number(tm[vn][0]));
+      }
+      tmp[vn] = { qty: q, net: en, mrp: em, disc: ed };
+      rNet += en; rMrp += em; rDisc += ed;
+    });
+    if (sumQ > 0) {
+      Object.keys(tmp).forEach(function(vn) {
+        if (hasItemFilter && !hasSplit && !filterItemsSet.has(normUp(vn))) return;
+        var o = tmp[vn];
+        out[vn] = {
+          qty: o.qty,
+          net: trueActual.net > 0 ? (rNet > 0 ? (o.net * (trueActual.net / rNet)) : ((o.qty / sumQ) * trueActual.net)) : o.net,
+          mrp: trueActual.mrp > 0 ? (rMrp > 0 ? (o.mrp * (trueActual.mrp / rMrp)) : ((o.qty / sumQ) * trueActual.mrp)) : o.mrp,
+          disc: trueActual.disc > 0 ? (rDisc > 0 ? (o.disc * (trueActual.disc / rDisc)) : ((o.qty / sumQ) * trueActual.disc)) : o.disc
+        };
+      });
+    }
+    return out;
+  }
+
+  function mergePeriodList129(ds, periodKeys, primaryHdr, filterItemsSet, splitHdr, partyName, unitSet, brandWideFallback) {
+    var merged = {};
+    for (var i = 0; i < periodKeys.length; i++) {
+      var pObj = ds[periodKeys[i]];
+      if (!pObj) continue;
+      var part = extractEntityBreakdownForPeriod129(pObj, primaryHdr, filterItemsSet, splitHdr, partyName, unitSet, brandWideFallback);
+      Object.keys(part).forEach(function(vn) {
+        if (!merged[vn]) merged[vn] = { qty: 0, net: 0, mrp: 0, disc: 0 };
+        merged[vn].qty  += Number(part[vn].qty) || 0;
+        merged[vn].net  += Number(part[vn].net) || 0;
+        merged[vn].mrp  += Number(part[vn].mrp) || 0;
+        merged[vn].disc += Number(part[vn].disc) || 0;
+      });
+    }
+    return merged;
+  }
+
+  function computeCascadingPeriods129(ds, avail) {
+    var fys = M129.selectedFys.length > 0 ? M129.selectedFys.slice() : (avail.fys[0] ? [avail.fys[0]] : []);
+    var candSet = new Set();
+    fys.forEach(function(fy) {
+      var ms = getPeriodMonthsForFyAndMode129(fy, M129.reportMode, M129.selectedHalves, M129.selectedQuarters);
+      ms.forEach(function(m) {
+        if (ds[m] || ds[shiftMon(m, -1)]) candSet.add(m);
+      });
+    });
+
+    var candidateMonths = sortMonthsChronoDesc129(Array.from(candSet));
+    M129.selectedMonths = M129.selectedMonths.filter(function(m) { return candSet.has(m); });
+
+    var activeCyKeys = M129.selectedMonths.length > 0 ? M129.selectedMonths.slice() : candidateMonths.slice();
+    if (activeCyKeys.length === 0 && fys.length > 0) {
+      fys.forEach(function(fy) { if (ds['FULL_FY::' + fy]) activeCyKeys.push('FULL_FY::' + fy); });
+    }
+
+    var lySet = new Set();
+    activeCyKeys.forEach(function(k) {
+      if (k.indexOf('FULL_FY::') === 0) {
+        var lfy = shiftFy(k.slice(9), -1);
+        if (lfy) lySet.add('FULL_FY::' + lfy);
+      } else {
+        var lm = shiftMon(k, -1);
+        if (lm) lySet.add(lm);
+      }
+    });
+    var activeLyKeys = Array.from(lySet);
+
+    var modeTag = M129.reportMode === 'SEASON' ? 'Season' : 'FY';
+    var parts = [];
+    if (fys.length > 0) parts.push(modeTag + ' ' + fys.join(', '));
+    if (M129.selectedHalves.length > 0) parts.push(M129.selectedHalves.join('+'));
+    if (M129.selectedQuarters.length > 0) parts.push(M129.selectedQuarters.join('+'));
+    if (M129.selectedMonths.length > 0) {
+      parts.push(M129.selectedMonths.length === 1 ? M129.selectedMonths[0] : (M129.selectedMonths.length + ' Months'));
+    }
+    var title = (parts.join(' · ') || 'Selected Period') + ' vs LY';
+
+    return {
+      candidateMonths: candidateMonths,
+      cyKeys: activeCyKeys,
+      lyKeys: activeLyKeys,
+      title: title
+    };
+  }
+
+  function mountCat4Charts129(rows) {
+    destroyCharts129();
+    if (typeof Chart === 'undefined' || !rows || rows.length === 0) return;
+
+    var top = rows.slice(0, 10);
+    var labels = top.map(function(r) { return r.name.length > 20 ? (r.name.slice(0, 20) + '…') : r.name; });
+    var palette = ['#4f46e5', '#10b981', '#0ea5e9', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#06b6d4', '#84cc16'];
+
+    var c1 = document.getElementById('k97ChartValBar');
+    if (c1) {
+      CHARTS_129.push(new Chart(c1.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            { label: 'CY Value (₹)', data: top.map(function(r) { return r.cyNet; }), backgroundColor: 'rgba(79,70,229,0.88)', borderRadius: 5 },
+            { label: 'LY Value (₹)', data: top.map(function(r) { return r.lyNet; }), backgroundColor: 'rgba(16,185,129,0.72)', borderRadius: 5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          layout: { padding: { top: 30, right: 10, bottom: 0, left: 0 } },
+          plugins: { legend: { position: 'top', labels: { font: { size: 11, weight: '700' } } }, tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.label + ': ' + fmtI(ctx.parsed.y); } } } },
+          scales: { y: { beginAtZero: true, ticks: { callback: function(v) { return fmtShortI(v); } } } }
+        }
+      }));
+    }
+
+    var c2 = document.getElementById('k97ChartQtyBar');
+    if (c2) {
+      CHARTS_129.push(new Chart(c2.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            { label: 'CY Qty', data: top.map(function(r) { return r.cyQty; }), backgroundColor: 'rgba(14,165,233,0.88)', borderRadius: 5 },
+            { label: 'LY Qty', data: top.map(function(r) { return r.lyQty; }), backgroundColor: 'rgba(245,158,11,0.75)', borderRadius: 5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          layout: { padding: { top: 30, right: 10, bottom: 0, left: 0 } },
+          plugins: { legend: { position: 'top', labels: { font: { size: 11, weight: '700' } } }, tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.label + ': ' + fmtQ(ctx.parsed.y) + ' Pcs'; } } } },
+          scales: { y: { beginAtZero: true, ticks: { callback: function(v) { return fmtQ(v); } } } }
+        }
+      }));
+    }
+
+    var c3 = document.getElementById('k97ChartSharePie');
+    if (c3) {
+      var pieSrc = rows.filter(function(r) { return r.cyNet > 0 || r.cyQty > 0; });
+      var useNet = pieSrc.some(function(r) { return r.cyNet > 0; });
+      var topPie = pieSrc.slice(0, 8);
+      if (pieSrc.length > 8) {
+        var restV = pieSrc.slice(8).reduce(function(a, x) { return a + (useNet ? x.cyNet : x.cyQty); }, 0);
+        topPie = topPie.concat([{ name: 'OTHERS', cyNet: restV, cyQty: restV }]);
+      }
+      var totP = topPie.reduce(function(a, x) { return a + (useNet ? x.cyNet : x.cyQty); }, 0) || 1;
+      CHARTS_129.push(new Chart(c3.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: topPie.map(function(x) { var v = useNet ? x.cyNet : x.cyQty; return x.name + ' (' + ((v / totP) * 100).toFixed(1) + '%)'; }),
+          datasets: [{ data: topPie.map(function(x) { return useNet ? x.cyNet : x.cyQty; }), backgroundColor: palette, borderColor: '#fff', borderWidth: 2 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '54%',
+          plugins: {
+            legend: { position: 'right', labels: { boxWidth: 11, font: { size: 10.5, weight: '700' } } },
+            tooltip: { callbacks: { label: function(ctx) { return ctx.label + ': ' + (useNet ? fmtI(ctx.parsed) : (fmtQ(ctx.parsed) + ' Pcs')); } } }
+          }
+        }
+      }));
+    }
+
+    var c4 = document.getElementById('k97ChartGrowthBar');
+    if (c4) {
+      var grRows = top.map(function(r) {
+        var useV = (r.lyNet > 0 || r.cyNet > 0);
+        var cy = useV ? r.cyNet : r.cyQty, ly = useV ? r.lyNet : r.lyQty;
+        var pct = ly > 0 ? Number((((cy - ly) / ly) * 100).toFixed(1)) : (cy > 0 ? 100 : 0);
+        return { name: r.name.length > 20 ? (r.name.slice(0, 20) + '…') : r.name, pct: pct, isNew: (ly <= 0 && cy > 0) };
+      });
+      CHARTS_129.push(new Chart(c4.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: grRows.map(function(x) { return x.name; }),
+          datasets: [{
+            label: 'Growth % vs LY',
+            data: grRows.map(function(x) { return x.pct; }),
+            backgroundColor: grRows.map(function(x) { return x.isNew ? '#0ea5e9' : (x.pct >= 0 ? '#10b981' : '#ef4444'); }),
+            borderRadius: 5
+          }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          layout: { padding: { top: 8, bottom: 8, left: 46, right: 56 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: function(ctx) { var it = grRows[ctx.dataIndex]; return it && it.isNew ? '★ NEW (No LY Base)' : ('Growth vs LY: ' + (ctx.parsed.x >= 0 ? '+' : '') + ctx.parsed.x + '%'); } } }
+          },
+          scales: { x: { ticks: { callback: function(v) { return v + '%'; } } } }
+        }
+      }));
+    }
+  }
+
+  function closeModal129() {
+    destroyCharts129();
+    M129.open = false;
+    M129.openMenu = '';
+    modalRoot.innerHTML = '';
+  }
+  window.closeCatSaleModalV1697 = closeModal129;
+
+  function renderCatSaleModal129() {
+    if (!M129.open) { closeModal129(); return; }
+
+    var availBrands = getAvailableBrands129();
+    var availTypes  = getAvailableDataTypes129();
+    if (availBrands.indexOf(M129.brand) === -1) M129.brand = availBrands[0];
+    if (availTypes.indexOf(M129.dataType) === -1) M129.dataType = availTypes[0];
+
+    var ds = getBrandDs129(M129.dataType, M129.brand) || {};
+    var avail = getAvailableFysAndMonthsForDs129(ds);
+
+    M129.selectedFys = M129.selectedFys.filter(function(f) { return avail.fys.indexOf(f) !== -1; });
+    if (M129.selectedFys.length === 0 && avail.fys[0]) M129.selectedFys = [avail.fys[0]];
+
+    var per = computeCascadingPeriods129(ds, avail);
+    var sampleObjs = per.cyKeys.concat(per.lyKeys).map(function(pk) { return ds[pk]; }).filter(Boolean);
+    var availHeaders = collectAllowedHeaders129(sampleObjs);
+
+    if (!M129.groupHeader || availHeaders.indexOf(M129.groupHeader) === -1) {
+      M129.groupHeader = availHeaders[0] || '';
+      M129.selectedItems = [];
+    }
+    if (M129.splitHeader && (availHeaders.indexOf(M129.splitHeader) === -1 || normUp(M129.splitHeader) === normUp(M129.groupHeader))) {
+      M129.splitHeader = '';
+    }
+
+    var partyUnits = collectPartyUnits129(ds, per.cyKeys.concat(per.lyKeys), M129.party);
+    var validUnitUps = new Set(partyUnits.map(function(u) { return normUp(u.name); }));
+    M129.selectedUnits = M129.selectedUnits.filter(function(u) { return validUnitUps.has(normUp(u)); });
+    var unitSet = M129.selectedUnits.length > 0 ? new Set(M129.selectedUnits.map(normUp)) : null;
+
+    var isBrandWideSellIn = false;
+    var baseCyItemsMap = M129.groupHeader ? mergePeriodList129(ds, per.cyKeys, M129.groupHeader, null, '', M129.party, unitSet, false) : {};
+    var baseLyItemsMap = M129.groupHeader ? mergePeriodList129(ds, per.lyKeys, M129.groupHeader, null, '', M129.party, unitSet, false) : {};
+
+    if (M129.dataType === 'SELL_IN' && Object.keys(baseCyItemsMap).length === 0 && Object.keys(baseLyItemsMap).length === 0 && M129.groupHeader) {
+      isBrandWideSellIn = true;
+      baseCyItemsMap = mergePeriodList129(ds, per.cyKeys, M129.groupHeader, null, '', M129.party, null, true);
+      baseLyItemsMap = mergePeriodList129(ds, per.lyKeys, M129.groupHeader, null, '', M129.party, null, true);
+    }
+
+    var allPrimaryItems = Array.from(new Set(Object.keys(baseCyItemsMap).concat(Object.keys(baseLyItemsMap)))).map(function(vn) {
+      return {
+        name: vn,
+        cyQty: Math.round((baseCyItemsMap[vn] && baseCyItemsMap[vn].qty) || 0),
+        cyNet: Math.round((baseCyItemsMap[vn] && baseCyItemsMap[vn].net) || 0)
+      };
+    }).sort(function(a, b) { return (b.cyNet - a.cyNet) || (b.cyQty - a.cyQty) || a.name.localeCompare(b.name); });
+
+    var validItemUpSet = new Set(allPrimaryItems.map(function(x) { return normUp(x.name); }));
+    M129.selectedItems = M129.selectedItems.filter(function(v) { return validItemUpSet.has(normUp(v)); });
+    var filterSet = M129.selectedItems.length > 0 ? new Set(M129.selectedItems.map(normUp)) : null;
+
+    var cyMap = M129.groupHeader ? mergePeriodList129(ds, per.cyKeys, M129.groupHeader, filterSet, M129.splitHeader, M129.party, unitSet, isBrandWideSellIn) : {};
+    var lyMap = M129.groupHeader ? mergePeriodList129(ds, per.lyKeys, M129.groupHeader, filterSet, M129.splitHeader, M129.party, unitSet, isBrandWideSellIn) : {};
+
+    var rows = Array.from(new Set(Object.keys(cyMap).concat(Object.keys(lyMap)))).map(function(vn) {
+      var c = cyMap[vn] || { qty: 0, net: 0, mrp: 0, disc: 0 };
+      var l = lyMap[vn] || { qty: 0, net: 0, mrp: 0, disc: 0 };
+      return {
+        name: vn,
+        cyQty: Math.round(c.qty), lyQty: Math.round(l.qty),
+        cyNet: Math.round(c.net), lyNet: Math.round(l.net),
+        cyMrp: Math.round(c.mrp), lyMrp: Math.round(l.mrp),
+        cyDisc: Math.round(c.disc)
+      };
+    }).filter(function(r) {
+      return r.cyQty !== 0 || r.lyQty !== 0 || r.cyNet !== 0 || r.lyNet !== 0;
+    }).sort(function(a, b) {
+      return (b.cyNet - a.cyNet) || (b.cyQty - a.cyQty) || (b.lyNet - a.lyNet);
+    });
+
+    var qTbl = String(M129.tableSearch || '').trim().toLowerCase();
+    var visRows = qTbl ? rows.filter(function(r) { return r.name.toLowerCase().indexOf(qTbl) !== -1; }) : rows;
+
+    var tot = { cyQty: 0, lyQty: 0, cyNet: 0, lyNet: 0, cyMrp: 0, lyMrp: 0, cyDisc: 0 };
+    visRows.forEach(function(r) {
+      tot.cyQty += r.cyQty; tot.lyQty += r.lyQty;
+      tot.cyNet += r.cyNet; tot.lyNet += r.lyNet;
+      tot.cyMrp += r.cyMrp; tot.lyMrp += r.lyMrp;
+      tot.cyDisc += r.cyDisc;
+    });
+    var totDisPct = tot.cyMrp > 0 ? ((tot.cyDisc / tot.cyMrp) * 100).toFixed(2) : '0.00';
+
+    var displayParty = stripBrandSuffix(M129.party) + ' - (' + M129.brand + ')';
+    var entityTitle = isBrandWideSellIn
+      ? ('📥 ' + M129.brand + ' — Brand Sell In')
+      : (M129.selectedUnits.length === 1
+        ? ('🏪 ' + M129.selectedUnits[0] + ' [' + displayParty + ']')
+        : ('🏢 ' + displayParty + (M129.selectedUnits.length > 1 ? (' · ' + M129.selectedUnits.length + ' Units') : '')));
+
+    var grpNice = M129.groupHeader ? formatGroupLabel129(M129.groupHeader) : 'Category';
+    var splitNice = M129.splitHeader ? formatGroupLabel129(M129.splitHeader) : '';
+    var chartHeadingLbl = grpNice;
+    if (M129.selectedItems.length > 0 && M129.splitHeader) {
+      chartHeadingLbl = M129.selectedItems.slice(0, 2).join(', ') + (M129.selectedItems.length > 2 ? '…' : '') + ' ➔ ' + splitNice;
+    } else if (M129.splitHeader) {
+      chartHeadingLbl = grpNice + ' × ' + splitNice;
+    } else if (M129.selectedItems.length > 0) {
+      chartHeadingLbl = grpNice + ' (' + M129.selectedItems.slice(0, 2).join(', ') + (M129.selectedItems.length > 2 ? '…' : '') + ')';
+    }
+    var tblColHdr = (M129.splitHeader && M129.selectedItems.length === 1)
+      ? M129.splitHeader
+      : (M129.splitHeader ? (M129.groupHeader + ' • ' + M129.splitHeader) : (M129.groupHeader || 'Item'));
+
+    var valMetricTitle = M129.dataType === 'STOCK' ? 'STOCK VALUE' : (M129.dataType === 'SELL_IN' ? 'SELL-IN VALUE' : (M129.dataType === 'SELL_OUT' ? 'SELL-OUT VALUE' : 'NET SALE VALUE'));
+    var qtyMetricTitle = M129.dataType === 'STOCK' ? 'STOCK QTY' : (M129.dataType === 'SELL_IN' ? 'SELL-IN QTY' : (M129.dataType === 'SELL_OUT' ? 'SELL-OUT QTY' : 'SALE QTY'));
+
+    var brandBtnsHtml = availBrands.map(function(b) {
+      return '<button type="button" class="k129-h-btn' + (b === M129.brand ? ' is-brand-on' : '') + '" data-k129-brand="' + esc(b) + '">' + esc(b) + '</button>';
+    }).join('');
+    var typeBtnsHtml = availTypes.map(function(dt) {
+      return '<button type="button" class="k129-h-btn' + (dt === M129.dataType ? ' is-type-on' : '') + '" data-k129-dtype="' + esc(dt) + '">' + esc(TYPE_LABELS_129[dt] || dt) + '</button>';
+    }).join('');
+
+    var grpOptsHtml = availHeaders.map(function(h) {
+      return '<option value="' + esc(h) + '"' + (h === M129.groupHeader ? ' selected' : '') + '>' + esc(formatGroupLabel129(h)) + '</option>';
+    }).join('') || '<option value="">No Headers</option>';
+
+    var splitOptsHtml = '<option value="">— None (Same Group) —</option>' +
+      availHeaders.filter(function(h) { return normUp(h) !== normUp(M129.groupHeader); }).map(function(h) {
+        return '<option value="' + esc(h) + '"' + (h === M129.splitHeader ? ' selected' : '') + '>' + esc(formatGroupLabel129(h)) + '</option>';
+      }).join('');
+
+    var itemBtnTxt = (M129.selectedItems.length === 0)
+      ? ('🏷️ All Items (' + allPrimaryItems.length + ') ▾')
+      : ('🏷️ ' + M129.selectedItems.slice(0, 2).join(', ') + (M129.selectedItems.length > 2 ? (' +' + (M129.selectedItems.length - 2)) : '') + ' ▾');
+
+    var itemMenuHtml = '';
+    if (M129.openMenu === 'ITEM') {
+      var qI = String(M129.menuSearch || '').trim().toLowerCase();
+      var iList = allPrimaryItems.filter(function(x) { return !qI || x.name.toLowerCase().indexOf(qI) !== -1; }).map(function(x) {
+        var chk = M129.selectedItems.some(function(v) { return normUp(v) === normUp(x.name); });
+        return '<label class="k129-dd-item' + (chk ? ' is-chk' : '') + '">' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;"><input type="checkbox" data-k129-itemchk="' + esc(x.name) + '"' + (chk ? ' checked' : '') + '><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(x.name) + '</span></span>' +
+          '<span class="k129-dd-qty">' + fmtQ(x.cyQty) + '</span></label>';
+      }).join('') || '<div style="padding:10px;font-size:11px;color:#64748b;text-align:center;">No items</div>';
+      itemMenuHtml = '<div class="k129-dd-menu" data-k129-menu-box="1">' +
+        '<div class="k129-dd-top"><span style="font-size:11px;font-weight:900;color:#4c1d95;">Select Items (' + M129.selectedItems.length + ')</span>' +
+        '<button type="button" class="k129-dd-act" data-k129-item-clr="1" style="background:#e2e8f0;color:#334155;">All / Clear</button></div>' +
+        '<input type="text" id="k129MenuSearchInp" class="k129-dd-search" value="' + esc(M129.menuSearch) + '" placeholder="🔍 Search SHIRTS, TROUSERS...">' +
+        '<div class="k129-dd-list">' + iList + '</div></div>';
+    }
+
+    var unitBtnTxt = (M129.selectedUnits.length === 0)
+      ? ('📍 All Units (' + partyUnits.length + ') ▾')
+      : ('📍 ' + (M129.selectedUnits.length === 1 ? (M129.selectedUnits[0].length > 22 ? M129.selectedUnits[0].slice(0, 22) + '…' : M129.selectedUnits[0]) : (M129.selectedUnits.length + ' Units Ticked')) + ' ▾');
+
+    var unitMenuHtml = '';
+    if (M129.openMenu === 'UNIT') {
+      var qU = String(M129.menuSearch || '').trim().toLowerCase();
+      var uList = partyUnits.filter(function(u) { return !qU || u.name.toLowerCase().indexOf(qU) !== -1; }).map(function(u) {
+        var chk = M129.selectedUnits.some(function(v) { return normUp(v) === normUp(u.name); });
+        return '<label class="k129-dd-item' + (chk ? ' is-chk' : '') + '">' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;"><input type="checkbox" data-k129-unitchk="' + esc(u.name) + '"' + (chk ? ' checked' : '') + '><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(u.name) + '">' + esc(u.name) + '</span></span>' +
+          '<span class="k129-dd-qty">' + fmtQ(u.qty) + '</span></label>';
+      }).join('') || '<div style="padding:10px;font-size:11px;color:#64748b;text-align:center;">No units found</div>';
+      unitMenuHtml = '<div class="k129-dd-menu" data-k129-menu-box="1">' +
+        '<div class="k129-dd-top"><span style="font-size:11px;font-weight:900;color:#0369a1;">Unit / Location (' + M129.selectedUnits.length + '/' + partyUnits.length + ')</span>' +
+        '<button type="button" class="k129-dd-act" data-k129-unit-clr="1" style="background:#e2e8f0;color:#334155;">All Units</button></div>' +
+        '<input type="text" id="k129MenuSearchInp" class="k129-dd-search" value="' + esc(M129.menuSearch) + '" placeholder="🔍 Search Unit / Location...">' +
+        '<div class="k129-dd-list">' + uList + '</div></div>';
+    }
+
+    var halfDefs = (M129.reportMode === 'SEASON') ? SEA_HALVES : FIN_HALVES;
+    var qtrDefs  = (M129.reportMode === 'SEASON') ? SEA_QUARTERS : FIN_QUARTERS;
+
+    var fyBtnTxt = (M129.selectedFys.length === 1)
+      ? ('🗓️ FY: ' + M129.selectedFys[0] + ' ▾')
+      : ('🗓️ FY: ' + M129.selectedFys.length + ' Ticked ▾');
+
+    var halfBtnTxt = (M129.selectedHalves.length === 0)
+      ? '🌗 Half Yearly: All ▾'
+      : ('🌗 ' + M129.selectedHalves.join(', ') + ' ▾');
+
+    var qtrBtnTxt = (M129.selectedQuarters.length === 0)
+      ? '📆 Quarter: All ▾'
+      : ('📆 ' + M129.selectedQuarters.join(', ') + ' ▾');
+
+    var monBtnTxt = (M129.selectedMonths.length === 0)
+      ? ('📅 Month: All (' + per.candidateMonths.length + ') ▾')
+      : ('📅 ' + (M129.selectedMonths.length === 1 ? M129.selectedMonths[0] : (M129.selectedMonths.length + ' Months Ticked')) + ' ▾');
+
+    var fyMenuHtml = '';
+    if (M129.openMenu === 'FY') {
+      var fList = avail.fys.map(function(fy) {
+        var chk = M129.selectedFys.indexOf(fy) !== -1;
+        return '<label class="k129-dd-item' + (chk ? ' is-chk' : '') + '">' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" data-k129-fychk="' + esc(fy) + '"' + (chk ? ' checked' : '') + '><span>' + (M129.reportMode === 'SEASON' ? 'Season ' : 'FY ') + esc(fy) + '</span></span>' +
+          '<span class="k129-dd-qty">vs ' + esc(shiftFy(fy, -1)) + '</span></label>';
+      }).join('') || '<div style="padding:10px;font-size:11px;color:#64748b;">No FYs</div>';
+      fyMenuHtml = '<div class="k129-dd-menu" data-k129-menu-box="1">' +
+        '<div class="k129-dd-top"><span style="font-size:11px;font-weight:900;color:#065f46;">Multi-Tick FY</span>' +
+        '<span style="display:inline-flex;gap:4px;"><button type="button" class="k129-dd-act" data-k129-fy-act="ALL" style="background:#059669;color:#fff;">All</button>' +
+        '<button type="button" class="k129-dd-act" data-k129-fy-act="CUR" style="background:#e2e8f0;color:#334155;">Latest</button></span></div>' +
+        '<div class="k129-dd-list">' + fList + '</div></div>';
+    }
+
+    var halfMenuHtml = '';
+    if (M129.openMenu === 'HALF') {
+      var hList = halfDefs.map(function(h) {
+        var chk = M129.selectedHalves.indexOf(h.id) !== -1;
+        return '<label class="k129-dd-item' + (chk ? ' is-chk' : '') + '">' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" data-k129-halfchk="' + esc(h.id) + '"' + (chk ? ' checked' : '') + '><span>' + esc(h.label) + '</span></span>' +
+          '</label>';
+      }).join('');
+      halfMenuHtml = '<div class="k129-dd-menu" data-k129-menu-box="1">' +
+        '<div class="k129-dd-top"><span style="font-size:11px;font-weight:900;color:#065f46;">Half Yearly (' + (M129.reportMode === 'SEASON' ? 'Season' : 'Financial') + ')</span>' +
+        '<button type="button" class="k129-dd-act" data-k129-half-clr="1" style="background:#e2e8f0;color:#334155;">Clear</button></div>' +
+        '<div class="k129-dd-list">' + hList + '</div></div>';
+    }
+
+    var qtrMenuHtml = '';
+    if (M129.openMenu === 'QTR') {
+      var qList = qtrDefs.map(function(q) {
+        var chk = M129.selectedQuarters.indexOf(q.id) !== -1;
+        return '<label class="k129-dd-item' + (chk ? ' is-chk' : '') + '">' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" data-k129-qtrchk="' + esc(q.id) + '"' + (chk ? ' checked' : '') + '><span>' + esc(q.label) + '</span></span>' +
+          '</label>';
+      }).join('');
+      qtrMenuHtml = '<div class="k129-dd-menu" data-k129-menu-box="1">' +
+        '<div class="k129-dd-top"><span style="font-size:11px;font-weight:900;color:#065f46;">Quarter (' + (M129.reportMode === 'SEASON' ? 'Season' : 'Financial') + ')</span>' +
+        '<button type="button" class="k129-dd-act" data-k129-qtr-clr="1" style="background:#e2e8f0;color:#334155;">Clear</button></div>' +
+        '<div class="k129-dd-list">' + qList + '</div></div>';
+    }
+
+    var monMenuHtml = '';
+    if (M129.openMenu === 'MONTH') {
+      var qM = String(M129.menuSearch || '').trim().toLowerCase();
+      var mList = per.candidateMonths.filter(function(m) { return !qM || m.toLowerCase().indexOf(qM) !== -1; }).map(function(m) {
+        var chk = M129.selectedMonths.indexOf(m) !== -1;
+        return '<label class="k129-dd-item' + (chk ? ' is-chk' : '') + '">' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" data-k129-monchk="' + esc(m) + '"' + (chk ? ' checked' : '') + '><span>' + esc(m) + '</span></span>' +
+          '<span class="k129-dd-qty">vs ' + esc(shiftMon(m, -1)) + '</span></label>';
+      }).join('') || '<div style="padding:10px;font-size:11px;color:#64748b;text-align:center;">No months in this filter</div>';
+      monMenuHtml = '<div class="k129-dd-menu" data-k129-menu-box="1">' +
+        '<div class="k129-dd-top"><span style="font-size:11px;font-weight:900;color:#065f46;">Months (' + per.candidateMonths.length + ' matching)</span>' +
+        '<button type="button" class="k129-dd-act" data-k129-mon-clr="1" style="background:#059669;color:#fff;">All Matching</button></div>' +
+        '<input type="text" id="k129MenuSearchInp" class="k129-dd-search" value="' + esc(M129.menuSearch) + '" placeholder="🔍 Search Month...">' +
+        '<div class="k129-dd-list">' + mList + '</div></div>';
+    }
+
+    var bodyHtml = '';
+    if (!M129.groupHeader) {
+      bodyHtml = '<div style="background:#fffbeb;border:2px dashed #f59e0b;border-radius:12px;padding:28px;text-align:center;color:#92400e;font-weight:800;">Is Brand / Data Type / Period ke liye koi header data available nahi hai.</div>';
+    } else if (visRows.length === 0) {
+      bodyHtml = '<div style="background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;padding:28px;text-align:center;color:#64748b;font-weight:800;">' +
+        esc(displayParty) + ' (' + esc(M129.brand) + ' • ' + esc(TYPE_LABELS_129[M129.dataType] || M129.dataType) + ') mein is period/filter ke liye koi record nahi mila.</div>';
+    } else {
+      var tblRowsHtml = visRows.map(function(r, idx) {
+        var qSh = tot.cyQty > 0 ? ((r.cyQty / tot.cyQty) * 100) : 0;
+        var vSh = tot.cyNet > 0 ? ((r.cyNet / tot.cyNet) * 100) : 0;
+        var dp = r.cyMrp > 0 ? ((r.cyDisc / r.cyMrp) * 100).toFixed(2) : '0.00';
+        return '<tr>' +
+          '<td>' + (idx + 1) + '</td><td><b>' + esc(r.name) + '</b></td>' +
+          '<td class="num" style="color:#0284c7;font-weight:800;">' + fmtI(r.cyNet) + '</td>' +
+          '<td class="ly-td">' + fmtI(r.lyNet) + '</td>' +
+          '<td class="num">' + growthBadge(r.cyNet, r.lyNet) + '</td>' +
+          '<td class="num" style="font-weight:700;color:#4f46e5;">' + vSh.toFixed(1) + '%<span class="k97-share-bar"><span class="k97-share-fill" style="width:' + Math.min(100, vSh).toFixed(1) + '%;"></span></span></td>' +
+          '<td class="num"><b>' + fmtQ(r.cyQty) + '</b></td>' +
+          '<td class="ly-td">' + fmtQ(r.lyQty) + '</td>' +
+          '<td class="num">' + growthBadge(r.cyQty, r.lyQty) + '</td>' +
+          '<td class="num" style="color:#059669;font-weight:700;">' + qSh.toFixed(1) + '%</td>' +
+          '<td class="num">' + fmtI(r.cyMrp) + '</td><td class="ly-td">' + fmtI(r.lyMrp) + '</td>' +
+          '<td class="num" style="color:#dc2626;font-weight:700;">' + dp + '%</td>' +
+        '</tr>';
+      }).join('');
+
+      var totRowHtml =
+        '<tr class="total-row">' +
+          '<td>Σ</td><td>TOTAL (' + visRows.length + ' Items)</td>' +
+          '<td class="num" style="color:#0369a1;">' + fmtI(tot.cyNet) + '</td>' +
+          '<td class="num">' + fmtI(tot.lyNet) + '</td>' +
+          '<td class="num">' + growthBadge(tot.cyNet, tot.lyNet) + '</td>' +
+          '<td class="num">100.0%</td>' +
+          '<td class="num">' + fmtQ(tot.cyQty) + '</td>' +
+          '<td class="num">' + fmtQ(tot.lyQty) + '</td>' +
+          '<td class="num">' + growthBadge(tot.cyQty, tot.lyQty) + '</td>' +
+          '<td class="num">100.0%</td>' +
+          '<td class="num">' + fmtI(tot.cyMrp) + '</td><td class="num">' + fmtI(tot.lyMrp) + '</td>' +
+          '<td class="num" style="color:#dc2626;">' + totDisPct + '%</td>' +
+        '</tr>';
+
+      function chartCardHtml(titleTxt, canvasId) {
+        return '<div class="k97-chart-box">' +
+          '<div class="k103-chart-head">' +
+            '<div class="k97-chart-title">' + titleTxt + '</div>' +
+            '<button type="button" class="k103-exp-btn" data-k103-exp-canvas="' + canvasId + '" data-k103-exp-title="' + esc(titleTxt.replace(/<[^>]+>/g, '')) + '" title="Expand Graph to Full Screen">⛶ Expand</button>' +
+          '</div>' +
+          '<div class="k97-canvas-wrap"><canvas id="' + canvasId + '"></canvas></div>' +
+        '</div>';
+      }
+
+      bodyHtml =
+        (isBrandWideSellIn ? '<div class="k129-sellin-note">📥 Note: Sell In (Company Purchase) distributor level par hota hai — isliye <b>' + esc(M129.brand) + '</b> ka complete Sell In Category breakdown dikhaya ja raha hai.</div>' : '') +
+        '<div class="k97-kpi-strip">' +
+          '<div class="k97-kpi-card"><div class="k97-kpi-lbl">💰 CY ' + valMetricTitle + '</div><div class="k97-kpi-val" style="color:#38bdf8;">' + fmtI(tot.cyNet) + '</div><div class="k97-kpi-sub"><span>LY: ' + fmtI(tot.lyNet) + '</span>' + growthBadge(tot.cyNet, tot.lyNet) + '</div></div>' +
+          '<div class="k97-kpi-card"><div class="k97-kpi-lbl">📦 CY ' + qtyMetricTitle + '</div><div class="k97-kpi-val" style="color:#34d399;">' + fmtQ(tot.cyQty) + ' Pcs</div><div class="k97-kpi-sub"><span>LY: ' + fmtQ(tot.lyQty) + '</span>' + growthBadge(tot.cyQty, tot.lyQty) + '</div></div>' +
+          '<div class="k97-kpi-card"><div class="k97-kpi-lbl">🏷️ CY MRP &amp; DISCOUNT</div><div class="k97-kpi-val" style="color:#fbbf24;">' + fmtI(tot.cyMrp) + '</div><div class="k97-kpi-sub"><span>Disc: ' + fmtI(tot.cyDisc) + ' (' + totDisPct + '%)</span></div></div>' +
+          '<div class="k97-kpi-card"><div class="k97-kpi-lbl">🧩 ACTIVE ITEMS</div><div class="k97-kpi-val" style="color:#c4b5fd;">' + visRows.filter(function(x) { return x.cyQty > 0; }).length + ' / ' + visRows.length + '</div><div class="k97-kpi-sub">View: ' + esc(tblColHdr) + '</div></div>' +
+        '</div>' +
+        '<div class="k97-charts-grid">' +
+          chartCardHtml('📊 1. ' + esc(chartHeadingLbl) + ' — CY vs LY Value (₹)', 'k97ChartValBar') +
+          chartCardHtml('📦 2. ' + esc(chartHeadingLbl) + ' — CY vs LY Quantity (Pcs)', 'k97ChartQtyBar') +
+          chartCardHtml('🍩 3. ' + esc(chartHeadingLbl) + ' — Share % (Top Selling)', 'k97ChartSharePie') +
+          chartCardHtml('📈 4. ' + esc(chartHeadingLbl) + ' — Growth % vs Last Year', 'k97ChartGrowthBar') +
+        '</div>' +
+        '<div class="k129-tbl-card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+            '<div style="font-size:13.5px;font-weight:900;color:#0f172a;">📋 Detailed ' + esc(chartHeadingLbl) + ' Breakdown (' + visRows.length + ' Rows)</div>' +
+            '<input type="text" id="k129CatSearchInp" value="' + esc(M129.tableSearch) + '" placeholder="🔍 Search in table..." style="padding:6px 10px;border:1.5px solid #94a3b8;border-radius:7px;font-size:12px;width:230px;">' +
+          '</div>' +
+          '<div class="table-scroll" style="max-height:420px;">' +
+            '<table><thead><tr>' +
+              '<th>#</th><th>' + esc(tblColHdr) + '</th>' +
+              '<th class="num">CY Value (₹)</th><th class="ly-th">LY Value (₹)</th><th class="ly-th">Val Gr %</th><th class="num">Val Share %</th>' +
+              '<th class="num">CY Qty</th><th class="ly-th">LY Qty</th><th class="ly-th">Qty Gr %</th><th class="num">Qty Share %</th>' +
+              '<th class="num">CY MRP</th><th class="ly-th">LY MRP</th><th class="num">CY Dis %</th>' +
+            '</tr></thead><tbody>' + totRowHtml + tblRowsHtml + '</tbody></table>' +
+          '</div>' +
+        '</div>';
+    }
+
+    var activeId = document.activeElement ? document.activeElement.id : '';
+    var caret = (activeId === 'k129CatSearchInp' || activeId === 'k129MenuSearchInp') ? (document.activeElement.selectionStart || 0) : -1;
+    var hasDrill = (M129.selectedItems.length > 0 || !!M129.splitHeader || M129.selectedUnits.length > 0);
+
+    modalRoot.innerHTML =
+      '<div class="fs-modal-backdrop" data-k129-backdrop="1">' +
+        '<div class="fs-modal-card">' +
+          '<div class="fs-modal-head">' +
+            '<div class="k129-head-left">' +
+              '<div style="font-size:17px;font-weight:900;">📊 Category Sale Analytics — ' + esc(entityTitle) + '</div>' +
+              '<div style="font-size:11.5px;color:#cbd5e1;margin-top:3px;">Brand: <b style="color:#fff;">' + esc(M129.brand) + '</b> | Data: <b style="color:#fde68a;">' + esc(TYPE_LABELS_129[M129.dataType] || M129.dataType) + '</b> | Period: <b style="color:#6ee7b7;">' + esc(per.title) + '</b></div>' +
+            '</div>' +
+            '<div class="k129-head-mid">' +
+              '<div class="k129-pill-grp"><span class="k129-grp-lbl">Brand:</span>' + brandBtnsHtml + '</div>' +
+              '<span class="k129-vdiv"></span>' +
+              '<div class="k129-pill-grp"><span class="k129-grp-lbl">Type:</span>' + typeBtnsHtml + '</div>' +
+            '</div>' +
+            '<button type="button" data-k129-close="1" style="background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:12.5px;font-weight:800;cursor:pointer;flex-shrink:0;">✖ Close</button>' +
+          '</div>' +
+          '<div class="k129-ctrl-bar">' +
+            '<div class="k129-ctrl-row">' +
+              '<span class="k129-ctrl-lbl">📊 Group:</span>' +
+              '<select id="k129GroupSel" class="k129-sel">' + grpOptsHtml + '</select>' +
+              '<div class="k129-dd-wrap">' +
+                '<button type="button" class="k129-dd-btn' + (M129.selectedItems.length > 0 ? ' is-item-on' : '') + '" data-k129-toggle-menu="ITEM">' + esc(itemBtnTxt) + '</button>' +
+                itemMenuHtml +
+              '</div>' +
+              '<span class="k129-ctrl-lbl">🔀 Detail / Split By:</span>' +
+              '<select id="k129SplitSel" class="k129-sel is-split">' + splitOptsHtml + '</select>' +
+              (partyUnits.length > 0 && !isBrandWideSellIn
+                ? '<div class="k129-dd-wrap"><button type="button" class="k129-dd-btn' + (M129.selectedUnits.length > 0 ? ' is-unit-on' : '') + '" data-k129-toggle-menu="UNIT">' + esc(unitBtnTxt) + '</button>' + unitMenuHtml + '</div>'
+                : '') +
+              (hasDrill ? '<button type="button" class="k129-reset-chip" data-k129-reset-drill="1">✖ Reset Filter</button>' : '') +
+            '</div>' +
+            '<div class="k129-ctrl-row">' +
+              '<span class="k129-ctrl-lbl">🗓️ Period:</span>' +
+              '<select id="k129ReportModeSel" class="k129-sel is-mode" title="Switch between Financial Report & Season Report">' +
+                '<option value="FINANCIAL"' + (M129.reportMode === 'FINANCIAL' ? ' selected' : '') + '>📊 Financial Report</option>' +
+                '<option value="SEASON"' + (M129.reportMode === 'SEASON' ? ' selected' : '') + '>🌤️ Season Report</option>' +
+              '</select>' +
+              '<div class="k129-dd-wrap">' +
+                '<button type="button" class="k129-dd-btn is-active" data-k129-toggle-menu="FY">' + esc(fyBtnTxt) + '</button>' +
+                fyMenuHtml +
+              '</div>' +
+              '<div class="k129-dd-wrap">' +
+                '<button type="button" class="k129-dd-btn' + (M129.selectedHalves.length > 0 ? ' is-active' : '') + '" data-k129-toggle-menu="HALF">' + esc(halfBtnTxt) + '</button>' +
+                halfMenuHtml +
+              '</div>' +
+              '<div class="k129-dd-wrap">' +
+                '<button type="button" class="k129-dd-btn' + (M129.selectedQuarters.length > 0 ? ' is-active' : '') + '" data-k129-toggle-menu="QTR">' + esc(qtrBtnTxt) + '</button>' +
+                qtrMenuHtml +
+              '</div>' +
+              '<div class="k129-dd-wrap">' +
+                '<button type="button" class="k129-dd-btn' + (M129.selectedMonths.length > 0 ? ' is-active' : '') + '" data-k129-toggle-menu="MONTH">' + esc(monBtnTxt) + '</button>' +
+                monMenuHtml +
+              '</div>' +
+              '<span class="k129-period-tag">Active: ' + esc(per.title) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="fs-modal-body">' + bodyHtml + '</div>' +
+        '</div>' +
+      '</div>';
+
+    if (M129.groupHeader && visRows.length > 0) {
+      setTimeout(function() { mountCat4Charts129(visRows); }, 20);
+    }
+    if (caret >= 0 && activeId) {
+      var elF = document.getElementById(activeId);
+      if (elF) { elF.focus(); try { elF.setSelectionRange(caret, caret); } catch (e) {} }
+    }
+  }
+
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var openBtn = t.closest('[data-k97-open-cat="1"]');
+    if (openBtn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+
+      var initBrand = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+      var initType  = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? String(ACTIVE_DATA_TYPE).toUpperCase() : 'TERTIARY';
+      var initMonth = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
+
+      var sc = openBtn.getAttribute('data-scope') || 'PARTY';
+      var pt = openBtn.getAttribute('data-party') || '';
+      var un = openBtn.getAttribute('data-unit') || '';
+
+      M129.open = true;
+      M129.scope = sc;
+      M129.party = pt;
+      M129.unit  = un;
+      M129.brand = initBrand;
+      M129.dataType = initType;
+      M129.groupHeader = '';
+      M129.selectedItems = [];
+      M129.splitHeader = '';
+      M129.selectedUnits = (sc === 'UNIT' && un) ? [un] : [];
+      M129.reportMode = 'FINANCIAL';
+      M129.selectedHalves = [];
+      M129.selectedQuarters = [];
+      M129.openMenu = '';
+      M129.menuSearch = '';
+      M129.tableSearch = '';
+
+      if (initMonth.indexOf('FULL_FY::') === 0) {
+        M129.selectedFys = [initMonth.slice(9)];
+        M129.selectedMonths = [];
+      } else if (parseMon(initMonth)) {
+        M129.selectedFys = [monToFy(initMonth)];
+        M129.selectedMonths = [initMonth];
+      } else {
+        M129.selectedFys = [];
+        M129.selectedMonths = [];
+      }
+
+      renderCatSaleModal129();
+      return;
+    }
+
+    if (!M129.open) return;
+    if (t.closest('[data-k103-exp-canvas]')) return;
+
+    if (t.closest('[data-k129-close="1"]') || t.getAttribute('data-k129-backdrop') === '1') {
+      ev.preventDefault(); ev.stopPropagation();
+      closeModal129();
+      return;
+    }
+
+    var brandBtn = t.closest('[data-k129-brand]');
+    if (brandBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      M129.brand = brandBtn.getAttribute('data-k129-brand') || M129.brand;
+      M129.selectedUnits = [];
+      M129.openMenu = '';
+      renderCatSaleModal129();
+      return;
+    }
+
+    var typeBtn = t.closest('[data-k129-dtype]');
+    if (typeBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      M129.dataType = typeBtn.getAttribute('data-k129-dtype') || 'TERTIARY';
+      M129.openMenu = '';
+      renderCatSaleModal129();
+      return;
+    }
+
+    var menuTog = t.closest('[data-k129-toggle-menu]');
+    if (menuTog) {
+      ev.preventDefault(); ev.stopPropagation();
+      var mk = menuTog.getAttribute('data-k129-toggle-menu');
+      M129.openMenu = (M129.openMenu === mk) ? '' : mk;
+      M129.menuSearch = '';
+      renderCatSaleModal129();
+      return;
+    }
+
+    if (t.closest('[data-k129-reset-drill="1"]')) {
+      ev.preventDefault(); ev.stopPropagation();
+      M129.selectedItems = [];
+      M129.splitHeader = '';
+      M129.selectedUnits = [];
+      M129.openMenu = '';
+      renderCatSaleModal129();
+      return;
+    }
+
+    if (t.closest('[data-k129-item-clr="1"]')) { ev.preventDefault(); ev.stopPropagation(); M129.selectedItems = []; renderCatSaleModal129(); return; }
+    if (t.closest('[data-k129-unit-clr="1"]')) { ev.preventDefault(); ev.stopPropagation(); M129.selectedUnits = []; renderCatSaleModal129(); return; }
+    if (t.closest('[data-k129-half-clr="1"]')) { ev.preventDefault(); ev.stopPropagation(); M129.selectedHalves = []; M129.selectedMonths = []; renderCatSaleModal129(); return; }
+    if (t.closest('[data-k129-qtr-clr="1"]'))  { ev.preventDefault(); ev.stopPropagation(); M129.selectedQuarters = []; M129.selectedMonths = []; renderCatSaleModal129(); return; }
+    if (t.closest('[data-k129-mon-clr="1"]'))  { ev.preventDefault(); ev.stopPropagation(); M129.selectedMonths = []; renderCatSaleModal129(); return; }
+
+    var fyAct = t.closest('[data-k129-fy-act]');
+    if (fyAct) {
+      ev.preventDefault(); ev.stopPropagation();
+      var ds = getBrandDs129(M129.dataType, M129.brand);
+      var av = getAvailableFysAndMonthsForDs129(ds);
+      M129.selectedFys = (fyAct.getAttribute('data-k129-fy-act') === 'ALL') ? av.fys.slice() : (av.fys[0] ? [av.fys[0]] : []);
+      M129.selectedMonths = [];
+      renderCatSaleModal129();
+      return;
+    }
+
+    if (M129.openMenu && !t.closest('[data-k129-menu-box="1"]')) {
+      M129.openMenu = '';
+      renderCatSaleModal129();
+    }
+  }, true);
+
+  document.addEventListener('change', function(ev) {
+    if (!M129.open) return;
+    var el = ev.target;
+    if (!el) return;
+
+    if (el.id === 'k129GroupSel') {
+      ev.stopPropagation();
+      M129.groupHeader = el.value || '';
+      M129.selectedItems = [];
+      if (normUp(M129.splitHeader) === normUp(M129.groupHeader)) M129.splitHeader = '';
+      M129.openMenu = '';
+      renderCatSaleModal129();
+      return;
+    }
+
+    if (el.id === 'k129SplitSel') {
+      ev.stopPropagation();
+      M129.splitHeader = el.value || '';
+      M129.openMenu = '';
+      renderCatSaleModal129();
+      return;
+    }
+
+    if (el.id === 'k129ReportModeSel') {
+      ev.stopPropagation();
+      M129.reportMode = el.value || 'FINANCIAL';
+      M129.selectedHalves = [];
+      M129.selectedQuarters = [];
+      M129.selectedMonths = [];
+      M129.openMenu = '';
+      renderCatSaleModal129();
+      return;
+    }
+
+    var itemVal = el.getAttribute('data-k129-itemchk');
+    if (itemVal !== null) {
+      ev.stopPropagation();
+      var s1 = new Set(M129.selectedItems);
+      if (el.checked) s1.add(itemVal); else s1.delete(itemVal);
+      M129.selectedItems = Array.from(s1);
+      renderCatSaleModal129();
+      return;
+    }
+
+    var unitVal = el.getAttribute('data-k129-unitchk');
+    if (unitVal !== null) {
+      ev.stopPropagation();
+      var sU = new Set(M129.selectedUnits);
+      if (el.checked) sU.add(unitVal); else sU.delete(unitVal);
+      M129.selectedUnits = Array.from(sU);
+      renderCatSaleModal129();
+      return;
+    }
+
+    var fyVal = el.getAttribute('data-k129-fychk');
+    if (fyVal !== null) {
+      ev.stopPropagation();
+      var sF = new Set(M129.selectedFys);
+      if (el.checked) sF.add(fyVal); else if (sF.size > 1) sF.delete(fyVal);
+      M129.selectedFys = Array.from(sF);
+      M129.selectedMonths = [];
+      renderCatSaleModal129();
+      return;
+    }
+
+    var halfVal = el.getAttribute('data-k129-halfchk');
+    if (halfVal !== null) {
+      ev.stopPropagation();
+      var sH = new Set(M129.selectedHalves);
+      if (el.checked) sH.add(halfVal); else sH.delete(halfVal);
+      M129.selectedHalves = Array.from(sH);
+      M129.selectedQuarters = [];
+      M129.selectedMonths = [];
+      renderCatSaleModal129();
+      return;
+    }
+
+    var qtrVal = el.getAttribute('data-k129-qtrchk');
+    if (qtrVal !== null) {
+      ev.stopPropagation();
+      var sQ = new Set(M129.selectedQuarters);
+      if (el.checked) sQ.add(qtrVal); else sQ.delete(qtrVal);
+      M129.selectedQuarters = Array.from(sQ);
+      M129.selectedMonths = [];
+      renderCatSaleModal129();
+      return;
+    }
+
+    var monVal = el.getAttribute('data-k129-monchk');
+    if (monVal !== null) {
+      ev.stopPropagation();
+      var sM = new Set(M129.selectedMonths);
+      if (el.checked) sM.add(monVal); else sM.delete(monVal);
+      M129.selectedMonths = Array.from(sM);
+      renderCatSaleModal129();
+      return;
+    }
+  }, true);
+
+  document.addEventListener('input', function(ev) {
+    if (!M129.open || !ev.target) return;
+    if (ev.target.id === 'k129CatSearchInp') {
+      ev.stopPropagation();
+      M129.tableSearch = ev.target.value || '';
+      renderCatSaleModal129();
+    } else if (ev.target.id === 'k129MenuSearchInp') {
+      ev.stopPropagation();
+      M129.menuSearch = ev.target.value || '';
+      renderCatSaleModal129();
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape' && M129.open) {
+      var exp = document.getElementById('kritoCatChartExpandRootV16103');
+      if (exp && exp.classList.contains('is-open')) return;
+      if (M129.openMenu) {
+        M129.openMenu = '';
+        renderCatSaleModal129();
+      } else {
+        closeModal129();
+      }
+    }
+  });
+
+})();
+</script>
 </body>
 </html>
