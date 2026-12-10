@@ -58731,5 +58731,119 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL FIX ONLY: INCLUDE (ENTER ATTRIBUTES) EVERYWHERE (v16.134)
+     - Paste right after v16.133 & before </body> in live.html (no delete needed)
+     - 0% setInterval / 0% MutationObserver / 0% change to any other feature
+     - Fixes v16.47 '__BLANK_ATTR__' alias mismatch so '(ENTER ATTRIBUTES)' &
+       missing attribute rows are included across Hero 3 Boxes, Manager-Wise,
+       Individual Store Data, Date & Month Wise Report & BOSS VIEW (unless
+       manually unticked in Header Qty Breakdown)
+     ============================================================================ -->
+<script>
+(function includeEnterAttributesEverywhereV16134() {
+
+  if (window._kritoV16134EnterAttrInstalled) return;
+  window._kritoV16134EnterAttrInstalled = true;
+
+  var sp134 = new URLSearchParams(window.location.search || '');
+  if (sp134.get('ba') === '1' || sp134.has('ba_unit') || sp134.has('unit_name')) return;
+
+  var BLANK_ALIASES = [
+    '__BLANK_ATTR__',
+    '(ENTER ATTRIBUTES)',
+    'ENTER ATTRIBUTES',
+    '⚠️ (ENTER ATTRIBUTES)',
+    '(BLANK)',
+    'BLANK',
+    ''
+  ];
+
+  function isBlankAlias134(v) {
+    var s = String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, ' ');
+    return s === '' || s === '__BLANK_ATTR__' || s === '(BLANK)' || s === 'BLANK' ||
+      s === '(ENTER ATTRIBUTES)' || s === 'ENTER ATTRIBUTES' || s === '⚠️ (ENTER ATTRIBUTES)';
+  }
+
+  function isEnterAttrExplicitlyUnchecked134(headerName) {
+    if (!headerName) return false;
+    var hUp = String(headerName).trim().toUpperCase();
+
+    try {
+      if (typeof UNCHECKED_ATTR_VALS !== 'undefined' && UNCHECKED_ATTR_VALS) {
+        var uKeys = Object.keys(UNCHECKED_ATTR_VALS);
+        for (var i = 0; i < uKeys.length; i++) {
+          if (uKeys[i].trim().toUpperCase() !== hUp) continue;
+          var uSet = UNCHECKED_ATTR_VALS[uKeys[i]];
+          if (uSet instanceof Set) {
+            var foundUnchk = false;
+            uSet.forEach(function(v) { if (isBlankAlias134(v)) foundUnchk = true; });
+            if (foundUnchk) return true;
+          }
+        }
+      }
+    } catch (e) {}
+
+    try {
+      var bar = document.querySelector('.attr-bar');
+      if (bar) {
+        var cards = bar.querySelectorAll('.hdr-subbox-card, .krito-attr-vcol-v1623');
+        for (var c = 0; c < cards.length; c++) {
+          var txt = (cards[c].firstElementChild ? cards[c].firstElementChild.textContent : '').toUpperCase();
+          if (txt.indexOf(hUp) === -1) continue;
+          var chks = cards[c].querySelectorAll('input[type="checkbox"]');
+          for (var j = 0; j < chks.length; j++) {
+            var lbl = chks[j].closest('label');
+            var oc = chks[j].getAttribute('onchange') || '';
+            var lblTxt = lbl ? String(lbl.textContent || '') : '';
+            if (oc.toUpperCase().indexOf('ENTER ATTRIBUTES') !== -1 || lblTxt.toUpperCase().indexOf('ENTER ATTRIBUTES') !== -1) {
+              if (!chks[j].checked) return true;
+            }
+          }
+        }
+      }
+    } catch (e) {}
+
+    return false;
+  }
+
+  if (typeof window.getStrictAllowedHeaderSetV1641 === 'function' && !window.getStrictAllowedHeaderSetV1641._v16134) {
+    var origGetStrict134 = window.getStrictAllowedHeaderSetV1641;
+    window.getStrictAllowedHeaderSetV1641 = function(headerName) {
+      var res = origGetStrict134.apply(this, arguments);
+      if (!(res instanceof Set) || res.size === 0) return res;
+      if (isEnterAttrExplicitlyUnchecked134(headerName)) return res;
+
+      var out = new Set(res);
+      for (var i = 0; i < BLANK_ALIASES.length; i++) {
+        out.add(BLANK_ALIASES[i]);
+      }
+      return out;
+    };
+    window.getStrictAllowedHeaderSetV1641._v16134 = true;
+  }
+
+  if (typeof window.getAdminPermittedSubValues === 'function' && !window.getAdminPermittedSubValues._v16134) {
+    var origPerm134 = window.getAdminPermittedSubValues;
+    window.getAdminPermittedSubValues = function(mData, headerName) {
+      var list = origPerm134.apply(this, arguments);
+      try {
+        var aObj = (mData && mData.attributes && mData.attributes[headerName]) ? mData.attributes[headerName] : null;
+        if (aObj && Array.isArray(aObj.values)) {
+          for (var i = 0; i < aObj.values.length; i++) {
+            var v = aObj.values[i];
+            if (isBlankAlias134(v) && list.indexOf(v) === -1) {
+              list = list.concat([v]);
+            }
+          }
+        }
+      } catch (e) {}
+      return list;
+    };
+    window.getAdminPermittedSubValues._v16134 = true;
+  }
+
+})();
+</script>
 </body>
 </html>
