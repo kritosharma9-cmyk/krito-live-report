@@ -59253,5 +59253,122 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<script>
+window._kritoV16106TillDatePermanentFixInstalled = true;
+window._kritoV16107TillDateLyAvgHeaderYearInstalled = true;
+window._kritoV16115ExcelSubtotalFreezeInstalled = true;
+</script>
+<!-- ============================================================================
+     🛡️ SURGICAL PERMANENT FIX: STOP BLANK STICKY CELLS + ZERO-BLINK (v16.136)
+     - Paste right after v16.135 & before </body> in live.html (no delete needed)
+     - 0% setInterval / 0% MutationObserver / 0% change to any other feature
+     - 1. Removes translateZ(0) on sticky subtotal <td> (fixes blank BA/FY/LY cells)
+     - 2. Keeps subtotal label cleanly as TOTAL (29 + 30 LY + X FY)
+     ============================================================================ -->
+<script>
+(function permanentZeroBlinkAndCleanSubtotalFixV16136() {
+
+  if (window._kritoV16136ZeroBlinkInstalled) return;
+  window._kritoV16136ZeroBlinkInstalled = true;
+
+  var sp136 = new URLSearchParams(window.location.search || '');
+  if (sp136.get('ba') === '1' || sp136.has('ba_unit') || sp136.has('unit_name')) return;
+
+  if (!document.getElementById('kritoV16136FixCss')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16136FixCss';
+    st.textContent = 'table.k117-excel-tbl > thead > tr.k117-excel-sub-row > td{transform:none !important;-webkit-transform:none !important;will-change:auto !important;backface-visibility:visible !important;}';
+    document.head.appendChild(st);
+  }
+
+  function patchSubtotalLabelClean136() {
+    if (document.getElementById('viewerPinInp')) return;
+    var tbody = document.getElementById('liveStoreTbody');
+    if (!tbody) return;
+    var table = tbody.closest('table');
+    if (!table) return;
+    var thRow = table.querySelector('thead tr:first-child');
+    var subTr = table.querySelector('thead tr.k117-excel-sub-row');
+    if (!thRow || !subTr) return;
+
+    var ths = Array.from(thRow.children);
+    var partyIdx = -1;
+    for (var i = 0; i < ths.length; i++) {
+      var u = String(ths[i].getAttribute('data-k105-label') || ths[i].getAttribute('data-orig-title-v1624') || ths[i].textContent || '').toUpperCase();
+      if (u.indexOf('PARTY / STORE') !== -1) { partyIdx = i; break; }
+    }
+    if (partyIdx < 0 || !subTr.children[partyIdx]) return;
+
+    var rows = Array.from(tbody.children);
+    var cyCnt = 0, lyCnt = 0, fyCnt = 0;
+    for (var r = 0; r < rows.length; r++) {
+      var tr = rows[r];
+      if (!tr || tr.tagName !== 'TR') continue;
+      if (tr.classList.contains('total-row') || tr.classList.contains('is-total-sub') ||
+          tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('expand-drawer-row') ||
+          tr.classList.contains('krito-inline-attr-drawer-v1634') || tr.classList.contains('krito-sub-unit-drawer-v1633') ||
+          tr.classList.contains('krito-gfilt-unit-row-v1637')) continue;
+      if (tr.style.display === 'none' || tr.classList.contains('k117-row-hid') || tr.classList.contains('k117-unit-hid') ||
+          tr.classList.contains('k116-row-hid') || tr.classList.contains('k113-row-hid') ||
+          tr.classList.contains('k109-row-hidden') || tr.classList.contains('krito-gfilt-hidden-v1637') ||
+          tr.classList.contains('krito-hidden-primary-v1631')) continue;
+
+      if (tr.classList.contains('k133-fyonly-row') || tr.classList.contains('k132-fyonly-row') ||
+          tr.classList.contains('k131-fyonly-row') || tr.classList.contains('k130-fyonly-row')) fyCnt++;
+      else if (tr.classList.contains('krito-lyonly-row-v1660')) lyCnt++;
+      else cyCnt++;
+    }
+
+    var selSt = document.getElementById('kritoStateFilterSelV16113') || document.getElementById('kritoStateFilterSelV16110');
+    var qInp = document.getElementById('kritoSmoothSearchInpV16109');
+    var stV = selSt ? String(selSt.value || '').trim() : '';
+    var qV = qInp ? String(qInp.value || '').trim() : '';
+    var shortMap = { 'Jammu & Kashmir':'J&K', 'Himachal Pradesh':'Himachal', 'Uttar Pradesh':'UP', 'Uttarakhand':'UK', 'Madhya Pradesh':'MP', 'West Bengal':'WB', 'Delhi / NCR':'Delhi', 'Other / Unmapped':'Other' };
+    var sh = stV ? (shortMap[stV] || stV) : '';
+    var suf = (sh && qV) ? (' · ' + sh + ' · Filtered') : (sh ? (' · ' + sh) : (qV ? ' · Filtered' : ''));
+    var tail = '(' + cyCnt + (lyCnt > 0 ? (' + ' + lyCnt + ' LY') : '') + (fyCnt > 0 ? (' + ' + fyCnt + ' FY') : '') + ')' + suf;
+    var wantHtml = '<span class="k117-tot-lbl"><b>' + tail + '</b></span>';
+    if (subTr.children[partyIdx].innerHTML !== wantHtml) {
+      subTr.children[partyIdx].innerHTML = wantHtml;
+    }
+  }
+
+  var t136 = 0;
+  function sched136(ms) {
+    if (t136) clearTimeout(t136);
+    t136 = setTimeout(function() { t136 = 0; try { patchSubtotalLabelClean136(); } catch (e) {} }, ms || 80);
+  }
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyGlobalFilterEverywhereV1637', 'applyHeroHeaderConnectedLyV1649'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16136) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        sched136(220);
+        setTimeout(patchSubtotalLabelClean136, 700);
+        setTimeout(patchSubtotalLabelClean136, 1380);
+        return res;
+      };
+      window[fn]._v16136 = true;
+    }
+  });
+
+  document.addEventListener('change', function(ev) {
+    if (ev.target && (ev.target.id === 'kritoStateFilterSelV16113' || ev.target.id === 'kritoStateFilterSelV16110' || ev.target.id === 'kritoHeroHdrSelV1649')) {
+      sched136(200);
+    }
+  }, true);
+  document.addEventListener('input', function(ev) {
+    if (ev.target && ev.target.id === 'kritoSmoothSearchInpV16109') sched136(200);
+  }, true);
+  window.addEventListener('resize', function() { sched136(140); });
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    sched136(300);
+    setTimeout(patchSubtotalLabelClean136, 1100);
+  }
+
+})();
+</script>
 </body>
 </html>
