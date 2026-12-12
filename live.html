@@ -60013,5 +60013,205 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL PERMANENT FIX: STOP SUBTOTAL "-" FLASH, ALIGN JUMP & HERO BOOT BLINK (v16.138)
+     - Paste right after v16.137 & before </body> in live.html (no delete needed)
+     - 0% setInterval / 0% MutationObserver / 0% change to any other feature
+     - 1. Blocks transient "-" wipe on populated subtotal cells (BA Qty, BA Value,
+          Type, Unit/Location, FY cols) while Brand/Month/Filter is unchanged
+     - 2. Locks consistent CSS text-align on subtotal row (stops BA Qty/Val jump)
+     - 3. Syncs Hero Till-Date synchronously (0ms) so Till 9 Dec -> Till 11 Dec
+          never flashes on unlock or filter change
+     ============================================================================ -->
+<script>
+(function stopSubtotalDashFlashAndHeroBootBlinkV16138() {
+
+  if (window._kritoV16138Installed) return;
+  window._kritoV16138Installed = true;
+
+  var sp138 = new URLSearchParams(window.location.search || '');
+  if (sp138.get('ba') === '1' || sp138.has('ba_unit') || sp138.has('unit_name')) return;
+
+  if (!document.getElementById('kritoV16138Css')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16138Css';
+    st.textContent = [
+      'table.k117-excel-tbl > thead > tr.k117-excel-sub-row > td{font-variant-numeric:tabular-nums !important;}',
+      'table.k117-excel-tbl > thead > tr.k117-excel-sub-row > td.k138-al-l{text-align:left !important;}',
+      'table.k117-excel-tbl > thead > tr.k117-excel-sub-row > td.k138-al-r{text-align:right !important;}',
+      'table.k117-excel-tbl > thead > tr.k117-excel-sub-row > td.k138-al-c{text-align:center !important;}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function getCtxKey138() {
+    var dt = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? String(ACTIVE_DATA_TYPE) : 'TERTIARY';
+    var br = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? String(ACTIVE_BRAND) : 'ARROW';
+    var mo = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
+    var hdr = document.getElementById('kritoHeroHdrSelV1649');
+    var stSel = document.getElementById('kritoStateFilterSelV16113') || document.getElementById('kritoStateFilterSelV16110');
+    var qInp = document.getElementById('kritoSmoothSearchInpV16109');
+    var clSel = document.getElementById('kritoGfClusterSelV1637');
+    var ptInp = document.getElementById('kritoGfPartyInpV1637');
+    return [
+      dt, br, mo,
+      hdr ? hdr.value : '',
+      stSel ? stSel.value : '',
+      qInp ? qInp.value : '',
+      clSel ? clSel.value : '',
+      ptInp ? ptInp.value : ''
+    ].join('|');
+  }
+
+  function stripTags138(s) {
+    return String(s == null ? '' : s).replace(/<[^>]+>/g, '').trim();
+  }
+
+  // 1. STOP TRANSIENT "-" WIPE ON SUBTOTAL CELLS (BA Qty, BA Value, Type, Unit / Location, etc.)
+  var prevInner138 = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  if (prevInner138 && prevInner138.get && prevInner138.set && !Element.prototype._k138SubShield) {
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      configurable: true,
+      enumerable: prevInner138.enumerable,
+      get: function() { return prevInner138.get.call(this); },
+      set: function(val) {
+        try {
+          if (this.tagName === 'TD' && this.parentElement && this.parentElement.classList &&
+              this.parentElement.classList.contains('k117-excel-sub-row')) {
+            var newStr = String(val == null ? '' : val);
+            var curHtml = prevInner138.get.call(this);
+            if (curHtml === newStr) return;
+
+            var ctxNow = getCtxKey138();
+            var newPlain = stripTags138(newStr);
+            var curPlain = stripTags138(curHtml);
+
+            // If same Brand/Month/Filter and cell already has real data, block transient "-" wipe!
+            if ((newPlain === '-' || newPlain === '') && curPlain !== '' && curPlain !== '-' &&
+                this.getAttribute('data-k138-ctx') === ctxNow) {
+              return;
+            }
+            prevInner138.set.call(this, val);
+            if (newPlain !== '' && newPlain !== '-') {
+              this.setAttribute('data-k138-ctx', ctxNow);
+            }
+            return;
+          }
+        } catch (e) {}
+        return prevInner138.set.call(this, val);
+      }
+    });
+    Element.prototype._k138SubShield = true;
+  }
+
+  // 2. LOCK FIXED COLUMN ALIGNMENT ON SUBTOTAL ROW (STOPS BA Qty / BA Value CENTER <-> RIGHT JUMP)
+  function getCleanTh138(th) {
+    if (!th) return '';
+    var raw = th.getAttribute('data-k105-label') || th.getAttribute('data-orig-title-v1624') || th.getAttribute('data-orig-title-v1626') || th.textContent || '';
+    return raw.replace(/❄️|Frozen|Freeze|📌/g, '').replace(/\+\s*$/, '').replace(/\s+/g, ' ').trim().toUpperCase();
+  }
+
+  function lockSubtotalAlignOnTable138(table) {
+    if (!table) return;
+    var thRow = table.querySelector('thead tr:first-child');
+    var subTr = table.querySelector('thead tr.k117-excel-sub-row');
+    if (!thRow || !subTr) return;
+
+    var ths = thRow.children;
+    var n = Math.min(ths.length, subTr.children.length);
+    for (var i = 0; i < n; i++) {
+      var u = getCleanTh138(ths[i]);
+      var mk = ths[i].getAttribute('data-k97-key') || ths[i].getAttribute('data-k96-key') || '';
+      var td = subTr.children[i];
+      var cls = 'k138-al-c';
+      if (u.indexOf('PARTY / STORE') !== -1 || u.indexOf('CUSTOMER NAME') !== -1 || u === 'MANAGER' || u === 'DATE' || u === 'MONTH') {
+        cls = 'k138-al-l';
+      } else if (mk || u === 'BA QTY' || u === 'BA VALUE' || u === 'BA VAL' || u === 'BA SALE VAL' ||
+                 u === 'QTY' || u === 'STORES' || u === 'MRP' || u === 'DIS %' || u === 'DISCOUNT %' ||
+                 u.indexOf('VALUE') !== -1 || u.indexOf('LY ') === 0 || u.indexOf('GROWTH') !== -1) {
+        cls = 'k138-al-r';
+      }
+      if (!td.classList.contains(cls)) {
+        td.classList.remove('k138-al-l', 'k138-al-r', 'k138-al-c');
+        td.classList.add(cls);
+      }
+    }
+  }
+
+  function lockAllSubtables138() {
+    var sTb = document.getElementById('liveStoreTbody');
+    if (sTb && sTb.closest('table')) lockSubtotalAlignOnTable138(sTb.closest('table'));
+    var dTbl = document.getElementById('kritoDateReportTableV1626');
+    if (dTbl) lockSubtotalAlignOnTable138(dTbl);
+    var mgrBar = document.getElementById('kritoMultiTypeBtnBarV1631');
+    if (mgrBar) {
+      var card = mgrBar.parentElement;
+      while (card && card.parentElement && !card.querySelector('table')) card = card.parentElement;
+      if (card && card.querySelector('table')) lockSubtotalAlignOnTable138(card.querySelector('table'));
+    }
+  }
+
+  // 3. SYNCHRONOUS ZERO-DELAY HERO TILL-DATE SYNC (STOPS 200ms "Till 9 Dec" -> "Till 11 Dec" FLASH!)
+  function syncHeroImmediately138() {
+    try {
+      var hdrSel = document.getElementById('kritoHeroHdrSelV1649');
+      if (hdrSel && typeof window._kritoV1697AHelpers !== 'undefined') {
+        // Trigger v16.109-FIX2 / v16.133 hero text lock immediately in the same frame
+        var gc = document.querySelector('.grand-card');
+        if (gc) {
+          var wraps = gc.querySelectorAll('.krito-ly4-wrap-v1648');
+          if (wraps.length > 0 && typeof ACTIVE_MONTH === 'string' && /^[A-Z]{3}-\d{4}$/.test(ACTIVE_MONTH)) {
+            var monMap = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+            var monShort = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            var m = ACTIVE_MONTH.match(/^([A-Z]{3})-(\d{4})$/);
+            var now = new Date();
+            if (m && parseInt(m[2], 10) === now.getFullYear() && monMap[m[1]] === (now.getMonth() + 1)) {
+              var yDay = Math.max(1, now.getDate() - 1);
+              var yTag = 'Till ' + yDay + ' ' + monShort[monMap[m[1]]];
+              var lbls = gc.querySelectorAll('.krito-ly4-lbl-v1648 b');
+              for (var i = 0; i < lbls.length; i++) {
+                var txt = String(lbls[i].textContent || '');
+                if (/^\(Till\s+\d+\s+[A-Za-z]+\)$/.test(txt) && txt !== '(' + yTag + ')') {
+                  lbls[i].textContent = '(' + yTag + ')';
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {}
+    try { lockAllSubtables138(); } catch (e) {}
+  }
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyHeroHeaderConnectedLyV1649', 'applyGlobalFilterEverywhereV1637', 'runAllV1648'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16138) {
+      var orig = window[fn];
+      window[fn] = function() {
+        var res = orig.apply(this, arguments);
+        syncHeroImmediately138();
+        return res;
+      };
+      window[fn]._v16138 = true;
+    }
+  });
+
+  if (window._kritoV1697AHelpers && typeof window._kritoV1697AHelpers.runAll === 'function' && !window._kritoV1697AHelpers.runAll._v16138) {
+    var orig97 = window._kritoV1697AHelpers.runAll;
+    window._kritoV1697AHelpers.runAll = function() {
+      var res = orig97.apply(this, arguments);
+      lockAllSubtables138();
+      return res;
+    };
+    window._kritoV1697AHelpers.runAll._v16138 = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    syncHeroImmediately138();
+    setTimeout(lockAllSubtables138, 300);
+    setTimeout(lockAllSubtables138, 1000);
+  }
+
+})();
+</script>
 </body>
 </html>
