@@ -60219,5 +60219,872 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 .krito-ly4-pct-v1648.is-neg, .krito-ly4-badge-v1648.is-neg { background: rgba(220,38,38,0.22) !important; color: #fca5a5 !important; border: 1px solid rgba(252,165,165,0.35) !important; }
 .krito-ly4-pct-v1648.is-flat, .krito-ly4-badge-v1648.is-flat { background: rgba(100,116,139,0.25) !important; color: #94a3b8 !important; border: 1px solid rgba(148,163,184,0.25) !important; }
 </style>
+<!-- ============================================================================
+     🚫 SURGICAL ADDON ONLY: EXCLUDED / HIDDEN PARTIES MANAGER (v16.140)
+     - Paste right after v16.139 & before </body> in live.html (no delete needed)
+     - 0% setInterval / 0% MutationObserver / 0% change to existing layout
+     - By Default excludes these 3 parties everywhere (Hero, Manager, Store,
+       Date, Pending, Header Breakdown, Sell Thru, KPIs, Graphs & Boss View):
+       1. ARVIND FASHIONS LIMITED(ARROW) -BANGALORE
+       2. ARVIND YOUTH BRANDS PRIVATE LIMITED -BANGALORE
+       3. ARVIND YOUTH BRANDS PVT LTD   -BANGALORE
+     - Adds "🚫 Hide / Restore Parties" inside "⚙️ Options ▾" to Hide any
+       future party or Restore any hidden party (syncs to localStorage + Cloud)
+     ============================================================================ -->
+<script>
+(function installExcludedPartiesManagerV16140() {
+
+  if (window._kritoV16140ExcludePartiesInstalled) return;
+  window._kritoV16140ExcludePartiesInstalled = true;
+
+  var sp140 = new URLSearchParams(window.location.search || '');
+  if (sp140.get('ba') === '1' || sp140.has('ba_unit') || sp140.has('unit_name')) return;
+
+  var FB_PROJECT = 'krito-8feb5';
+  var FB_KEY     = 'AIzaSyA6mTlRGDuCcAYhxe10XzfXhv3JzETAxSw';
+  var FS_COL     = 'krito_ba_sales';
+  var DOC_ID     = 'CFG_EXCLUDED_PARTIES_V16140';
+  var LS_KEY     = 'krito_excluded_parties_v16140';
+
+  var DEFAULT_EXCLUDED_140 = [
+    'ARVIND FASHIONS LIMITED(ARROW) -BANGALORE',
+    'ARVIND YOUTH BRANDS PRIVATE LIMITED -BANGALORE',
+    'ARVIND YOUTH BRANDS PVT LTD   -BANGALORE'
+  ];
+
+  function esc140(s) {
+    return String(s == null ? '' : s)
+      .split('&').join('&amp;').split('<').join('&lt;')
+      .split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp140(s) {
+    return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+  function compParty140(s) {
+    return normUp140(s).replace(/[^A-Z0-9]/g, '');
+  }
+
+  if (!document.getElementById('kritoV16140Css')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16140Css';
+    st.textContent = [
+      '#kritoExclPartiesModalRootV16140{position:fixed;inset:0;z-index:100080;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.75);backdrop-filter:blur(3px);padding:14px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;}',
+      '#kritoExclPartiesModalRootV16140.is-open{display:flex;}',
+      '.k140-card{width:100%;max-width:740px;max-height:90vh;background:#ffffff;border:2px solid #dc2626;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,0.45);display:flex;flex-direction:column;}',
+      '.k140-head{background:linear-gradient(135deg,#0f172a 0%,#450a0a 100%);color:#ffffff;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}',
+      '.k140-body{padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;flex:1;}',
+      '.k140-sec{border:1.5px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:8px;}',
+      '.k140-sec.is-hid{border-color:#fca5a5;background:#fef2f2;}',
+      '.k140-list{display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto;padding-right:2px;}',
+      '.k140-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:#ffffff;border:1px solid #cbd5e1;font-size:12px;font-weight:700;color:#0f172a;}',
+      '.k140-sec.is-hid .k140-row{border-color:#fecaca;}',
+      '.k140-btn{border:none;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}',
+      '.k140-btn-hide{background:#dc2626;color:#ffffff;}',
+      '.k140-btn-hide:hover{background:#b91c1c;}',
+      '.k140-btn-rest{background:#059669;color:#ffffff;}',
+      '.k140-btn-rest:hover{background:#047857;}',
+      '.k140-btn-soft{background:#e2e8f0;color:#1e293b;}',
+      '.k140-btn-soft:hover{background:#cbd5e1;}',
+      '.k140-tag-def{font-size:9.5px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;padding:1px 6px;border-radius:99px;font-weight:800;margin-left:6px;}',
+      '.k140-foot{padding:10px 18px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#475569;font-weight:700;}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  var modalRoot140 = document.getElementById('kritoExclPartiesModalRootV16140');
+  if (!modalRoot140) {
+    modalRoot140 = document.createElement('div');
+    modalRoot140.id = 'kritoExclPartiesModalRootV16140';
+    modalRoot140.addEventListener('click', function(ev) {
+      if (ev.target === modalRoot140) closeModal140();
+    });
+    document.body.appendChild(modalRoot140);
+  }
+
+  var STATE140 = {
+    excludedList: DEFAULT_EXCLUDED_140.slice(),
+    updatedAtMs: 0,
+    modalOpen: false,
+    searchQ: '',
+    manualInput: '',
+    statusMsg: '',
+    cacheVer: 0
+  };
+
+  var DEFAULT_COMP_SET = new Set(DEFAULT_EXCLUDED_140.map(compParty140));
+
+  function dedupeList140(arr) {
+    var seen = new Set(), out = [];
+    for (var i = 0; i < (arr || []).length; i++) {
+      var nm = String(arr[i] || '').trim();
+      var cp = compParty140(nm);
+      if (!cp || seen.has(cp)) continue;
+      seen.add(cp);
+      out.push(nm);
+    }
+    return out;
+  }
+
+  function getExcludedCompSet140() {
+    var s = new Set();
+    for (var i = 0; i < STATE140.excludedList.length; i++) {
+      var cp = compParty140(STATE140.excludedList[i]);
+      if (cp) s.add(cp);
+    }
+    return s;
+  }
+
+  function getExcludedSig140() {
+    return Array.from(getExcludedCompSet140()).sort().join('|');
+  }
+
+  function loadLocal140() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (raw && Array.isArray(raw.excludedList)) {
+        STATE140.excludedList = dedupeList140(raw.excludedList);
+        STATE140.updatedAtMs = Number(raw.updatedAtMs) || 0;
+        return;
+      }
+    } catch (e) {}
+    STATE140.excludedList = DEFAULT_EXCLUDED_140.slice();
+    STATE140.updatedAtMs = 0;
+  }
+
+  function saveLocal140() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        excludedList: STATE140.excludedList,
+        updatedAtMs: STATE140.updatedAtMs
+      }));
+    } catch (e) {}
+  }
+
+  async function saveCloud140() {
+    var payloadStr = JSON.stringify({
+      excludedList: STATE140.excludedList,
+      updatedAtMs: STATE140.updatedAtMs
+    });
+    var body = JSON.stringify({
+      fields: {
+        payloadJson: { stringValue: payloadStr },
+        updatedAtMs: { integerValue: String(STATE140.updatedAtMs) }
+      }
+    });
+    var base = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT +
+      '/databases/(default)/documents/' + FS_COL + '/' + DOC_ID;
+    try {
+      var r1 = await fetch(base, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: body
+      });
+      if (r1 && r1.ok) return true;
+      var r2 = await fetch(base + '?key=' + encodeURIComponent(FB_KEY), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: body
+      });
+      return !!(r2 && r2.ok);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function fetchCloud140() {
+    var base = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT +
+      '/databases/(default)/documents/' + FS_COL + '/' + DOC_ID;
+    try {
+      var res = await fetch(base + '?_t=' + Date.now(), { cache: 'no-store' });
+      if (!res || !res.ok) {
+        res = await fetch(base + '?key=' + encodeURIComponent(FB_KEY) + '&_t=' + Date.now(), { cache: 'no-store' });
+      }
+      if (!res || !res.ok) return false;
+      var doc = await res.json();
+      if (!doc || !doc.fields || !doc.fields.payloadJson || !doc.fields.payloadJson.stringValue) return false;
+      var parsed = JSON.parse(doc.fields.payloadJson.stringValue);
+      if (!parsed || !Array.isArray(parsed.excludedList)) return false;
+      var cloudTs = Number(parsed.updatedAtMs) || 0;
+      if (cloudTs > STATE140.updatedAtMs) {
+        var prevSig = getExcludedSig140();
+        STATE140.excludedList = dedupeList140(parsed.excludedList);
+        STATE140.updatedAtMs = cloudTs;
+        saveLocal140();
+        return getExcludedSig140() !== prevSig;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  loadLocal140();
+
+  function collectPeriodObjects140(payload) {
+    var list = [];
+    var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
+    function visitBrandMap(bMap) {
+      if (!bMap || typeof bMap !== 'object') return;
+      Object.keys(bMap).forEach(function(br) {
+        var pMap = bMap[br];
+        if (!pMap || typeof pMap !== 'object') return;
+        Object.keys(pMap).forEach(function(pk) {
+          var pObj = pMap[pk];
+          if (!pObj || typeof pObj !== 'object') return;
+          if (seen) { if (seen.has(pObj)) return; seen.add(pObj); }
+          list.push(pObj);
+        });
+      });
+    }
+    if (payload && payload.datasets) {
+      Object.keys(payload.datasets).forEach(function(tk) { visitBrandMap(payload.datasets[tk]); });
+    }
+    if (payload && payload.brands) visitBrandMap(payload.brands);
+    return list;
+  }
+
+  function backupPeriodSnap140(pObj) {
+    if (!pObj || pObj._k140OrigSnap) return;
+    pObj._k140OrigSnap = {
+      stores: Array.isArray(pObj.stores) ? pObj.stores.slice() : null,
+      pending: Array.isArray(pObj.pending) ? pObj.pending.slice() : null,
+      managers: Array.isArray(pObj.managers) ? pObj.managers.map(function(m) { return Object.assign({}, m); }) : null,
+      grandTotal: pObj.grandTotal ? Object.assign({}, pObj.grandTotal) : null,
+      summary: pObj.summary ? Object.assign({}, pObj.summary) : null,
+      daily: pObj.daily || null,
+      unitDaily: pObj.unitDaily || null,
+      cube: pObj.cube || null,
+      attributes: pObj._rawAttrsV1617 || pObj.attributes || null,
+      bills: pObj.bills || null,
+      sellOutSplit: pObj.sellOutSplit || null
+    };
+  }
+
+  function periodHasAnyExcluded140(snap, exclSet) {
+    if (exclSet.size === 0) return false;
+    if (snap.stores) {
+      for (var i = 0; i < snap.stores.length; i++) {
+        if (snap.stores[i] && exclSet.has(compParty140(snap.stores[i].party))) return true;
+      }
+    }
+    if (snap.pending) {
+      for (var p = 0; p < snap.pending.length; p++) {
+        if (snap.pending[p] && exclSet.has(compParty140(snap.pending[p].party))) return true;
+      }
+    }
+    if (snap.daily && Array.isArray(snap.daily.p)) {
+      for (var d = 0; d < snap.daily.p.length; d++) {
+        if (exclSet.has(compParty140(snap.daily.p[d]))) return true;
+      }
+    }
+    if (snap.cube && Array.isArray(snap.cube.p)) {
+      for (var c = 0; c < snap.cube.p.length; c++) {
+        if (exclSet.has(compParty140(snap.cube.p[c]))) return true;
+      }
+    }
+    if (snap.sellOutSplit && snap.sellOutSplit.byStore) {
+      var ks = Object.keys(snap.sellOutSplit.byStore);
+      for (var s = 0; s < ks.length; s++) {
+        if (exclSet.has(compParty140(ks[s]))) return true;
+      }
+    }
+    return false;
+  }
+
+  function restorePeriodFromSnap140(pObj) {
+    var snap = pObj && pObj._k140OrigSnap;
+    if (!snap) return;
+    if (snap.stores) pObj.stores = snap.stores.slice();
+    if (snap.pending) pObj.pending = snap.pending.slice();
+    if (snap.managers) pObj.managers = snap.managers.map(function(m) { return Object.assign({}, m); });
+    if (snap.grandTotal) pObj.grandTotal = Object.assign({}, snap.grandTotal);
+    if (snap.summary) pObj.summary = Object.assign({}, snap.summary);
+    if (snap.daily) pObj.daily = snap.daily;
+    if (snap.unitDaily) pObj.unitDaily = snap.unitDaily;
+    if (snap.cube) pObj.cube = snap.cube;
+    if (snap.attributes) {
+      pObj.attributes = snap.attributes;
+      pObj._rawAttrsV1617 = snap.attributes;
+    }
+    if (snap.bills) pObj.bills = snap.bills;
+    if (snap.sellOutSplit) pObj.sellOutSplit = snap.sellOutSplit;
+    pObj._k140WasFiltered = false;
+  }
+
+  function projectPeriodExcluding140(pObj, exclSet) {
+    backupPeriodSnap140(pObj);
+    var snap = pObj._k140OrigSnap;
+    if (!snap) return false;
+
+    if (!periodHasAnyExcluded140(snap, exclSet)) {
+      if (pObj._k140WasFiltered) {
+        restorePeriodFromSnap140(pObj);
+        return true;
+      }
+      return false;
+    }
+
+    var keptStores = [];
+    var keptMgrByComp = {};
+    if (snap.stores) {
+      for (var i = 0; i < snap.stores.length; i++) {
+        var st = snap.stores[i];
+        if (!st) continue;
+        var cp = compParty140(st.party);
+        if (!exclSet.has(cp)) {
+          keptStores.push(st);
+          keptMgrByComp[cp] = st.manager || 'Unassigned';
+        }
+      }
+      pObj.stores = keptStores;
+    }
+
+    var keptPending = [];
+    if (snap.pending) {
+      for (var p = 0; p < snap.pending.length; p++) {
+        var pe = snap.pending[p];
+        if (pe && !exclSet.has(compParty140(pe.party))) keptPending.push(pe);
+      }
+      pObj.pending = keptPending;
+    }
+
+    var gtQty = 0, gtNet = 0, gtMrp = 0, gtDisc = 0;
+    var mgrAgg = {};
+    for (var s = 0; s < keptStores.length; s++) {
+      var ks = keptStores[s];
+      var q = Number(ks.qty) || 0, n = Number(ks.net) || 0, m = Number(ks.mrp) || 0, d = Number(ks.disc) || 0;
+      gtQty += q; gtNet += n; gtMrp += m; gtDisc += d;
+      var mNm = ks.manager || 'Unassigned';
+      var mKey = normUp140(mNm);
+      if (!mgrAgg[mKey]) mgrAgg[mKey] = { manager: mNm, stores: 0, qty: 0, net: 0, mrp: 0, disc: 0, discPct: 0 };
+      mgrAgg[mKey].stores += 1;
+      mgrAgg[mKey].qty += q; mgrAgg[mKey].net += n; mgrAgg[mKey].mrp += m; mgrAgg[mKey].disc += d;
+    }
+    var gtDiscPct = gtMrp > 0 ? Number(((gtDisc / gtMrp) * 100).toFixed(2)) : 0;
+
+    if (snap.grandTotal) {
+      pObj.grandTotal = Object.assign({}, snap.grandTotal, {
+        stores: keptStores.length,
+        pendingStores: keptPending.length,
+        qty: Math.round(gtQty),
+        net: Math.round(gtNet),
+        mrp: Math.round(gtMrp),
+        disc: Math.round(gtDisc),
+        discPct: gtDiscPct
+      });
+    }
+    if (snap.summary) {
+      pObj.summary = Object.assign({}, snap.summary, {
+        stores: keptStores.length,
+        qty: Math.round(gtQty),
+        net: Math.round(gtNet),
+        mrp: Math.round(gtMrp),
+        disc: Math.round(gtDisc),
+        discPct: gtDiscPct
+      });
+    }
+    if (snap.managers) {
+      pObj.managers = Object.values(mgrAgg).map(function(x) {
+        x.qty = Math.round(x.qty); x.net = Math.round(x.net); x.mrp = Math.round(x.mrp); x.disc = Math.round(x.disc);
+        x.discPct = x.mrp > 0 ? Number(((x.disc / x.mrp) * 100).toFixed(2)) : 0;
+        return x;
+      }).sort(function(a, b) { return (b.net || b.mrp) - (a.net || a.mrp); });
+    }
+
+    if (snap.daily && Array.isArray(snap.daily.p) && Array.isArray(snap.daily.r)) {
+      var exclDP = new Set();
+      for (var dpi = 0; dpi < snap.daily.p.length; dpi++) {
+        if (exclSet.has(compParty140(snap.daily.p[dpi]))) exclDP.add(dpi);
+      }
+      if (exclDP.size > 0) {
+        var newDR = [];
+        for (var dri = 0; dri < snap.daily.r.length; dri++) {
+          var dr = snap.daily.r[dri];
+          var ents = Array.isArray(dr[6]) ? dr[6] : [];
+          var keptE = [], dq = 0, dn = 0, dm = 0, dd = 0;
+          for (var ei = 0; ei < ents.length; ei++) {
+            var e = ents[ei];
+            if (exclDP.has(e[0])) continue;
+            keptE.push(e);
+            dq += Number(e[2]) || 0; dn += Number(e[3]) || 0;
+            dm += Number(e[4]) || 0; dd += Number(e[5]) || 0;
+          }
+          if (keptE.length > 0) {
+            newDR.push([dr[0], dr[1], Math.round(dq), Math.round(dn), Math.round(dm), Math.round(dd), keptE]);
+          }
+        }
+        pObj.daily = { mode: snap.daily.mode, p: snap.daily.p, c: snap.daily.c, r: newDR };
+      } else {
+        pObj.daily = snap.daily;
+      }
+    }
+
+    if (snap.unitDaily && Array.isArray(snap.unitDaily.u) && Array.isArray(snap.unitDaily.r)) {
+      var exclDU = new Set();
+      for (var dui = 0; dui < snap.unitDaily.u.length; dui++) {
+        var uParts = String(snap.unitDaily.u[dui] || '').split('||');
+        if (exclSet.has(compParty140(uParts[0]))) exclDU.add(dui);
+      }
+      if (exclDU.size > 0) {
+        var newUR = [];
+        for (var uri = 0; uri < snap.unitDaily.r.length; uri++) {
+          var ur = snap.unitDaily.r[uri];
+          var uEnts = Array.isArray(ur[2]) ? ur[2] : [];
+          var keptU = uEnts.filter(function(tup) { return !exclDU.has(tup[0]); });
+          if (keptU.length > 0) newUR.push([ur[0], ur[1], keptU]);
+        }
+        pObj.unitDaily = { u: snap.unitDaily.u, r: newUR };
+      } else {
+        pObj.unitDaily = snap.unitDaily;
+      }
+    }
+
+    var filtCube = snap.cube;
+    if (snap.cube && Array.isArray(snap.cube.p) && Array.isArray(snap.cube.r)) {
+      var exclCP = new Set();
+      for (var cpi = 0; cpi < snap.cube.p.length; cpi++) {
+        if (exclSet.has(compParty140(snap.cube.p[cpi]))) exclCP.add(cpi);
+      }
+      if (exclCP.size > 0) {
+        var newCR = [];
+        for (var cri = 0; cri < snap.cube.r.length; cri++) {
+          if (!exclCP.has(snap.cube.r[cri][0])) newCR.push(snap.cube.r[cri]);
+        }
+        filtCube = { h: snap.cube.h, p: snap.cube.p, v: snap.cube.v, r: newCR };
+      }
+      pObj.cube = filtCube;
+    }
+
+    if (snap.attributes && typeof snap.attributes === 'object') {
+      var newAttrs = {};
+      var cubeHdrIdx = {};
+      if (filtCube && Array.isArray(filtCube.h)) {
+        for (var hi = 0; hi < filtCube.h.length; hi++) cubeHdrIdx[normUp140(filtCube.h[hi])] = hi;
+      }
+      var cubeOff = (filtCube && Array.isArray(filtCube.h)) ? (1 + filtCube.h.length) : 0;
+
+      Object.keys(snap.attributes).forEach(function(hName) {
+        var origA = snap.attributes[hName];
+        if (!origA || typeof origA !== 'object') return;
+
+        var newByStore = {};
+        if (origA.byStore && typeof origA.byStore === 'object') {
+          Object.keys(origA.byStore).forEach(function(pKey) {
+            if (!exclSet.has(compParty140(pKey))) newByStore[pKey] = origA.byStore[pKey];
+          });
+        }
+
+        var ci = cubeHdrIdx[normUp140(hName)];
+        var newTotals = {}, newMetrics = {}, newByMgr = {};
+
+        if (ci !== undefined && filtCube && Array.isArray(filtCube.r) && filtCube.v && filtCube.v[ci]) {
+          var vDict = filtCube.v[ci];
+          for (var ri = 0; ri < filtCube.r.length; ri++) {
+            var tup = filtCube.r[ri];
+            var vName = vDict[tup[1 + ci]];
+            if (vName === undefined) continue;
+            var q = Number(tup[cubeOff]) || 0;
+            var n = Number(tup[cubeOff + 1]) || 0;
+            var m = Number(tup[cubeOff + 2]) || 0;
+            var d = Number(tup[cubeOff + 3]) || 0;
+            newTotals[vName] = (newTotals[vName] || 0) + q;
+            if (!newMetrics[vName]) newMetrics[vName] = [0, 0, 0, 0];
+            newMetrics[vName][0] += q; newMetrics[vName][1] += n;
+            newMetrics[vName][2] += m; newMetrics[vName][3] += d;
+
+            var pNm = filtCube.p[tup[0]] || '';
+            var mgrN = keptMgrByComp[compParty140(pNm)] || 'Unassigned';
+            if (!newByMgr[mgrN]) newByMgr[mgrN] = {};
+            newByMgr[mgrN][vName] = (newByMgr[mgrN][vName] || 0) + q;
+          }
+          Object.keys(newMetrics).forEach(function(vn) {
+            newMetrics[vn] = [
+              Math.round(newMetrics[vn][0]), Math.round(newMetrics[vn][1]),
+              Math.round(newMetrics[vn][2]), Math.round(newMetrics[vn][3])
+            ];
+            newTotals[vn] = newMetrics[vn][0];
+          });
+        } else {
+          Object.keys(newByStore).forEach(function(pKey) {
+            var mp = newByStore[pKey] || {};
+            var mgrN = keptMgrByComp[compParty140(pKey)] || 'Unassigned';
+            Object.keys(mp).forEach(function(vName) {
+              var qv = Number(mp[vName]) || 0;
+              if (!qv) return;
+              newTotals[vName] = (newTotals[vName] || 0) + qv;
+              if (!newByMgr[mgrN]) newByMgr[mgrN] = {};
+              newByMgr[mgrN][vName] = (newByMgr[mgrN][vName] || 0) + qv;
+            });
+          });
+          if (origA.totalsMetrics) {
+            Object.keys(origA.totalsMetrics).forEach(function(vName) {
+              var oldArr = origA.totalsMetrics[vName];
+              if (!Array.isArray(oldArr)) return;
+              var oldQ = Number(oldArr[0]) || 0;
+              var newQ = Number(newTotals[vName]) || 0;
+              if (newQ === 0) return;
+              var ratio = oldQ !== 0 ? (newQ / oldQ) : 0;
+              newMetrics[vName] = [
+                Math.round(newQ),
+                Math.round((Number(oldArr[1]) || 0) * ratio),
+                Math.round((Number(oldArr[2]) || 0) * ratio),
+                Math.round((Number(oldArr[3]) || 0) * ratio)
+              ];
+            });
+          }
+        }
+
+        var origVals = Array.isArray(origA.values) ? origA.values : Object.keys(newTotals);
+        var keptVals = origVals.filter(function(v) { return (Number(newTotals[v]) || 0) !== 0; });
+        Object.keys(newTotals).forEach(function(v) {
+          if ((Number(newTotals[v]) || 0) !== 0 && keptVals.indexOf(v) === -1) keptVals.push(v);
+        });
+
+        newAttrs[hName] = {
+          values: keptVals,
+          totals: newTotals,
+          totalsMetrics: origA.totalsMetrics ? newMetrics : undefined,
+          byManager: newByMgr,
+          byStore: newByStore
+        };
+      });
+
+      pObj.attributes = newAttrs;
+      pObj._rawAttrsV1617 = newAttrs;
+    }
+
+    if (snap.bills && snap.bills.byStore) {
+      var bStore = {}, bMgr = {}, bTot = 0;
+      Object.keys(snap.bills.byStore).forEach(function(pk) {
+        var cp = compParty140(pk);
+        if (exclSet.has(cp)) return;
+        var bv = Number(snap.bills.byStore[pk]) || 0;
+        bStore[pk] = bv;
+        bTot += bv;
+        var mn = keptMgrByComp[cp] || 'Unassigned';
+        bMgr[mn] = (bMgr[mn] || 0) + bv;
+      });
+      pObj.bills = { total: bTot, byStore: bStore, byMgr: bMgr };
+    }
+
+    if (snap.sellOutSplit && snap.sellOutSplit.byStore) {
+      var soStore = {}, soMgr = {};
+      Object.keys(snap.sellOutSplit.byStore).forEach(function(pk) {
+        var cp = compParty140(pk);
+        if (exclSet.has(cp)) return;
+        var tup = snap.sellOutSplit.byStore[pk] || [0, 0, 0, 0];
+        soStore[pk] = tup.slice();
+        var mn = keptMgrByComp[cp] || 'Unassigned';
+        if (!soMgr[mn]) soMgr[mn] = [0, 0, 0, 0];
+        for (var idx = 0; idx < 4; idx++) soMgr[mn][idx] += Number(tup[idx]) || 0;
+      });
+      pObj.sellOutSplit = { byStore: soStore, byMgr: soMgr };
+    }
+
+    pObj._k140WasFiltered = true;
+    return true;
+  }
+
+  function applyExcludedPartiesToPayload140(forceAll) {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return false;
+    var sig = getExcludedSig140();
+    var pList = collectPeriodObjects140(LIVE_PAYLOAD);
+    var exclSet = getExcludedCompSet140();
+    var anyChanged = false;
+
+    for (var i = 0; i < pList.length; i++) {
+      var pObj = pList[i];
+      if (!forceAll && pObj._k140AppliedSig === sig) continue;
+      if (projectPeriodExcluding140(pObj, exclSet)) anyChanged = true;
+      pObj._k140AppliedSig = sig;
+    }
+    return anyChanged;
+  }
+
+  function clearAllDownstreamCachesAndRerender140() {
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+      if (!LIVE_PAYLOAD._k140RealIso) LIVE_PAYLOAD._k140RealIso = LIVE_PAYLOAD.generatedAtIso || '';
+      STATE140.cacheVer++;
+      LIVE_PAYLOAD.generatedAtIso = LIVE_PAYLOAD._k140RealIso + '#ex' + STATE140.cacheVer;
+      LIVE_PAYLOAD._v1663MergeAppliedSig = '';
+      collectPeriodObjects140(LIVE_PAYLOAD).forEach(function(po) { delete po._kritoOrigMgrSnapV1663; });
+    }
+    var gc = document.querySelector('.grand-card');
+    if (gc) gc.removeAttribute('data-k129-hero-sig');
+    var tb = document.getElementById('liveStoreTbody');
+    if (tb) tb.removeAttribute('data-k133-fy-sig');
+    var locked = document.querySelectorAll('[data-k137-lock]');
+    for (var i = 0; i < locked.length; i++) locked[i].removeAttribute('data-k137-lock');
+
+    applyExcludedPartiesToPayload140(true);
+    if (!document.getElementById('viewerPinInp') && typeof window.renderApp === 'function') {
+      window.renderApp();
+    }
+  }
+
+  function collectAllKnownParties140() {
+    var byComp = {};
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return [];
+    var dt = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? ACTIVE_DATA_TYPE : 'TERTIARY';
+    var br = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+
+    function ingestBrandMap(bMap, prio) {
+      if (!bMap || typeof bMap !== 'object') return;
+      Object.keys(bMap).forEach(function(pk) {
+        var pObj = bMap[pk];
+        if (!pObj) return;
+        var snap = pObj._k140OrigSnap;
+        var stArr = (snap && snap.stores) ? snap.stores : (Array.isArray(pObj.stores) ? pObj.stores : []);
+        for (var i = 0; i < stArr.length; i++) {
+          var st = stArr[i];
+          if (!st || !st.party) continue;
+          var cp = compParty140(st.party);
+          if (!byComp[cp]) {
+            byComp[cp] = { party: st.party, manager: st.manager || 'Unassigned', prio: prio };
+          } else if (prio > byComp[cp].prio) {
+            byComp[cp].party = st.party;
+            byComp[cp].manager = st.manager || byComp[cp].manager;
+            byComp[cp].prio = prio;
+          }
+        }
+      });
+    }
+
+    if (LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[dt] && LIVE_PAYLOAD.datasets[dt][br]) {
+      ingestBrandMap(LIVE_PAYLOAD.datasets[dt][br], 2);
+    }
+    if (LIVE_PAYLOAD.datasets) {
+      Object.keys(LIVE_PAYLOAD.datasets).forEach(function(tk) {
+        var tObj = LIVE_PAYLOAD.datasets[tk];
+        if (tObj && tObj[br]) ingestBrandMap(tObj[br], 1);
+      });
+    }
+    return Object.values(byComp).sort(function(a, b) {
+      return (b.prio - a.prio) || a.party.localeCompare(b.party);
+    });
+  }
+
+  function openModal140() {
+    STATE140.modalOpen = true;
+    STATE140.searchQ = '';
+    STATE140.statusMsg = '';
+    renderModal140();
+  }
+  function closeModal140() {
+    STATE140.modalOpen = false;
+    modalRoot140.classList.remove('is-open');
+    modalRoot140.innerHTML = '';
+  }
+
+  function mutateExcludedAndSave140(newList, msg) {
+    STATE140.excludedList = dedupeList140(newList);
+    STATE140.updatedAtMs = Date.now();
+    STATE140.statusMsg = msg || '✅ Updated & syncing to cloud...';
+    saveLocal140();
+    clearAllDownstreamCachesAndRerender140();
+    renderModal140();
+    saveCloud140().then(function(ok) {
+      if (STATE140.modalOpen) {
+        STATE140.statusMsg = ok ? '☁️ Saved permanently (All devices synced!)' : '💾 Saved on this device (Cloud sync pending)';
+        var stEl = document.getElementById('k140StatusTxt');
+        if (stEl) stEl.textContent = STATE140.statusMsg;
+      }
+    });
+  }
+
+  function renderModal140() {
+    if (!STATE140.modalOpen) { closeModal140(); return; }
+    modalRoot140.classList.add('is-open');
+
+    var exclSet = getExcludedCompSet140();
+    var allKnown = collectAllKnownParties140();
+    var q = STATE140.searchQ.trim().toLowerCase();
+
+    var activeParties = allKnown.filter(function(x) {
+      if (exclSet.has(compParty140(x.party))) return false;
+      if (!q) return true;
+      return x.party.toLowerCase().indexOf(q) !== -1 || x.manager.toLowerCase().indexOf(q) !== -1;
+    });
+
+    var hiddenHtml = STATE140.excludedList.map(function(nm, idx) {
+      var isDef = DEFAULT_COMP_SET.has(compParty140(nm));
+      return '<div class="k140-row">' +
+        '<div style="min-width:0;overflow:hidden;text-overflow:ellipsis;">🚫 ' + esc140(nm) +
+          (isDef ? '<span class="k140-tag-def">DEFAULT</span>' : '') +
+        '</div>' +
+        '<button type="button" class="k140-btn k140-btn-rest" data-k140-restore="' + idx + '">↩ Restore</button>' +
+      '</div>';
+    }).join('') || '<div style="font-size:12px;color:#64748b;padding:8px;text-align:center;">Abhi koi party hidden nahi hai.</div>';
+
+    var activeHtml = activeParties.slice(0, 120).map(function(x) {
+      return '<div class="k140-row">' +
+        '<div style="min-width:0;overflow:hidden;text-overflow:ellipsis;">🏢 ' + esc140(x.party) +
+          ' <span style="font-size:10.5px;color:#64748b;font-weight:600;">(' + esc140(x.manager) + ')</span>' +
+        '</div>' +
+        '<button type="button" class="k140-btn k140-btn-hide" data-k140-hide="' + esc140(x.party) + '">🚫 Hide</button>' +
+      '</div>';
+    }).join('') || '<div style="font-size:12px;color:#64748b;padding:8px;text-align:center;">Koi matching active party nahi mili.</div>';
+
+    var curFocusId = document.activeElement ? document.activeElement.id : '';
+    var caret = (curFocusId === 'k140SearchInp' || curFocusId === 'k140ManualInp') ? (document.activeElement.selectionStart || 0) : -1;
+
+    modalRoot140.innerHTML =
+      '<div class="k140-card">' +
+        '<div class="k140-head">' +
+          '<div>' +
+            '<div style="font-size:16px;font-weight:900;">🚫 Excluded / Hidden Parties Manager</div>' +
+            '<div style="font-size:11.5px;color:#fecaca;margin-top:2px;">Hidden parties ka data Hero, Manager, Store, Date, Pending, Sell Thru &amp; Boss View kahin bhi count nahi hoga</div>' +
+          '</div>' +
+          '<button type="button" class="k140-btn" data-k140-close="1" style="background:#ef4444;color:#fff;padding:6px 12px;">✖ Close</button>' +
+        '</div>' +
+        '<div class="k140-body">' +
+          '<div class="k140-sec is-hid">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-size:12.5px;font-weight:900;color:#991b1b;">🚫 Currently Hidden Parties (' + STATE140.excludedList.length + ')</span>' +
+              '<button type="button" class="k140-btn k140-btn-soft" data-k140-reset-def="1" title="Default 3 Arvind Bangalore parties ko wapis set karein">🔄 Reset Default 3</button>' +
+            '</div>' +
+            '<div class="k140-list">' + hiddenHtml + '</div>' +
+          '</div>' +
+          '<div class="k140-sec">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-size:12.5px;font-weight:900;color:#0f172a;">➕ Future Mein Kisi Aur Party Ko Hide Karein (' + activeParties.length + ' Active)</span>' +
+              '<input type="text" id="k140SearchInp" value="' + esc140(STATE140.searchQ) + '" placeholder="🔍 Search active party..." style="padding:5px 10px;border:1.5px solid #cbd5e1;border-radius:7px;font-size:12px;width:230px;font-weight:600;">' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<input type="text" id="k140ManualInp" value="' + esc140(STATE140.manualInput) + '" placeholder="Ya exact party name paste karke Hide karein..." style="flex:1;padding:6px 10px;border:1.5px solid #cbd5e1;border-radius:7px;font-size:12px;font-weight:600;">' +
+              '<button type="button" class="k140-btn k140-btn-hide" data-k140-add-manual="1">➕ Hide Party</button>' +
+            '</div>' +
+            '<div class="k140-list">' + activeHtml + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="k140-foot">' +
+          '<span id="k140StatusTxt">' + esc140(STATE140.statusMsg || '✅ Default 3 Arvind Bangalore parties page open hote hi auto-hidden rehti hain.') + '</span>' +
+          '<button type="button" class="k140-btn k140-btn-soft" data-k140-close="1">Done</button>' +
+        '</div>' +
+      '</div>';
+
+    if (caret >= 0) {
+      var el = document.getElementById(curFocusId);
+      if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) {} }
+    }
+  }
+
+  modalRoot140.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[data-k140-close]')) { closeModal140(); return; }
+
+    var rBtn = t.closest('[data-k140-restore]');
+    if (rBtn) {
+      var idx = parseInt(rBtn.getAttribute('data-k140-restore'), 10);
+      var nm = STATE140.excludedList[idx];
+      var next = STATE140.excludedList.filter(function(_, i) { return i !== idx; });
+      mutateExcludedAndSave140(next, '↩ Restored: ' + (nm || ''));
+      return;
+    }
+
+    var hBtn = t.closest('[data-k140-hide]');
+    if (hBtn) {
+      var pNm = hBtn.getAttribute('data-k140-hide') || '';
+      if (pNm) mutateExcludedAndSave140(STATE140.excludedList.concat([pNm]), '🚫 Hidden: ' + pNm);
+      return;
+    }
+
+    if (t.closest('[data-k140-add-manual]')) {
+      var inp = document.getElementById('k140ManualInp');
+      var val = inp ? String(inp.value || '').trim() : '';
+      if (!val) return;
+      STATE140.manualInput = '';
+      mutateExcludedAndSave140(STATE140.excludedList.concat([val]), '🚫 Hidden: ' + val);
+      return;
+    }
+
+    if (t.closest('[data-k140-reset-def]')) {
+      mutateExcludedAndSave140(DEFAULT_EXCLUDED_140.slice(), '🔄 Reset to Default 3 Arvind Bangalore parties');
+      return;
+    }
+  });
+
+  modalRoot140.addEventListener('input', function(ev) {
+    if (!ev.target) return;
+    if (ev.target.id === 'k140SearchInp') {
+      STATE140.searchQ = ev.target.value || '';
+      renderModal140();
+    } else if (ev.target.id === 'k140ManualInp') {
+      STATE140.manualInput = ev.target.value || '';
+    }
+  });
+
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape' && STATE140.modalOpen) {
+      ev.stopPropagation();
+      closeModal140();
+    }
+  }, true);
+
+  function injectExcludeMenuItem140() {
+    var menu = document.getElementById('kritoMoreOptsMenuV16109');
+    if (!menu) return;
+    var old = menu.querySelector('#k140OptExclBtn');
+    if (old) old.remove();
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'k140OptExclBtn';
+    btn.className = 'k109-opt-item';
+    btn.style.cssText = 'background:#fef2f2;border-color:#fca5a5;color:#991b1b;';
+    btn.innerHTML = '<span>🚫 Hide / Restore Parties</span><span class="k109-opt-badge" style="background:#dc2626;">' + STATE140.excludedList.length + '</span>';
+    btn.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var oBtn = document.getElementById('kritoMoreOptsBtnV16109');
+      if (oBtn && oBtn.classList.contains('is-open')) oBtn.click();
+      else menu.classList.remove('is-open');
+      openModal140();
+    });
+    menu.appendChild(btn);
+  }
+
+  document.addEventListener('click', function(ev) {
+    if (ev.target && ev.target.closest && (ev.target.closest('#kritoMoreOptsBtnV16109') || ev.target.closest('#kritoMoreOptsMenuV16109'))) {
+      setTimeout(injectExcludeMenuItem140, 10);
+    }
+  }, true);
+
+  if (typeof window.fetchLiveReportData === 'function' && !window.fetchLiveReportData._v16140) {
+    var origFetch140 = window.fetchLiveReportData;
+    window.fetchLiveReportData = async function() {
+      if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD._k140RealIso) {
+        LIVE_PAYLOAD.generatedAtIso = LIVE_PAYLOAD._k140RealIso;
+      }
+      var res = await origFetch140.apply(this, arguments);
+      try { applyExcludedPartiesToPayload140(false); } catch (e) {}
+      return res;
+    };
+    window.fetchLiveReportData._v16140 = true;
+  }
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16140) {
+    var origRender140 = window.renderApp;
+    window.renderApp = renderApp = function() {
+      try { applyExcludedPartiesToPayload140(false); } catch (e) {}
+      return origRender140.apply(this, arguments);
+    };
+    window.renderApp._v16140 = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    var changedNow = applyExcludedPartiesToPayload140(false);
+    if (changedNow && !document.getElementById('viewerPinInp') && typeof window.renderApp === 'function') {
+      window.renderApp();
+    }
+  }
+
+  fetchCloud140().then(function(cloudChanged) {
+    if (cloudChanged && typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+      clearAllDownstreamCachesAndRerender140();
+    }
+  });
+
+})();
+</script>
 </body>
 </html>
