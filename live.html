@@ -58845,5 +58845,413 @@ start30SecCountdownLoop();
 
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL PERMANENT MERGE: 4 EXACT PARTY / UNIT MAPPINGS (v16.135)
+     - Paste right after v16.134 & before </body> in live.html (no delete needed)
+     - 0% setInterval / 0% MutationObserver / 0% change to any other party/unit
+     - Exact 4 Merges across ALL Brands, ALL Data Types & ALL Periods:
+       1. YOUGAL SONS-KANGRA       -> YOUGALSONS  (Unit: YOUGAL SONS - KANGRA)
+       2. YOUGAL SONS JAMMU - JP 2 -> YOUGALSONS  (Unit: YOUGAL SONS JAMMU - JP 2)
+       3. YOUGALSONS - JAMMU       -> YOUGALSONS  (Unit: YOUGAL SONS JAMMU - GN)
+       4. LAL & SONS SHIMLA        -> LAL AND SONS READYMADE -SHIMLA
+     ============================================================================ -->
+<script>
+(function installExactFourPartyUnitMergesV16135() {
+
+  if (window._kritoV16135PartyMergeInstalled) return;
+  window._kritoV16135PartyMergeInstalled = true;
+
+  function normUp(s) {
+    return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+  function stripBrand(s) {
+    return normUp(s)
+      .replace(/[-–—]?\s*\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)\s*$/g, '')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function comp(s) {
+    return stripBrand(s).replace(/[^A-Z0-9]/g, '');
+  }
+  function compAmp(s) {
+    return stripBrand(s).replace(/&/g, ' AND ').replace(/[^A-Z0-9]/g, '');
+  }
+
+  var RULES_135 = [
+    {
+      id: 'YS_KANGRA',
+      matchSourceParty: function(name) { return comp(name) === 'YOUGALSONSKANGRA'; },
+      matchSourceUnit:  function(name) { return comp(name) === 'YOUGALSONSKANGRA' && normUp(name) !== 'YOUGAL SONS - KANGRA'; },
+      matchTargetParty: function(name) { return comp(name) === 'YOUGALSONS'; },
+      matchTargetUnit:  function(name) { return comp(name) === 'YOUGALSONSKANGRA'; },
+      defaultTargetParty: function(br) { return 'YOUGALSONS - (' + (br || 'ARROW') + ')'; },
+      defaultTargetUnit:  'YOUGAL SONS - KANGRA',
+      forceMultiSub: true
+    },
+    {
+      id: 'YS_JP2',
+      matchSourceParty: function(name) {
+        var c = comp(name);
+        return c === 'YOUGALSONSJAMMUJP2' || c === 'YOUGALSONSJP2';
+      },
+      matchSourceUnit:  function(name) {
+        var c = comp(name);
+        return (c === 'YOUGALSONSJAMMUJP2' || c === 'YOUGALSONSJP2') && normUp(name) !== 'YOUGAL SONS JAMMU - JP 2';
+      },
+      matchTargetParty: function(name) { return comp(name) === 'YOUGALSONS'; },
+      matchTargetUnit:  function(name) {
+        var c = comp(name);
+        return c === 'YOUGALSONSJAMMUJP2' || c === 'YOUGALSONSJP2';
+      },
+      defaultTargetParty: function(br) { return 'YOUGALSONS - (' + (br || 'ARROW') + ')'; },
+      defaultTargetUnit:  'YOUGAL SONS JAMMU - JP 2',
+      forceMultiSub: true
+    },
+    {
+      id: 'YS_JAMMU_GN',
+      matchSourceParty: function(name) { return comp(name) === 'YOUGALSONSJAMMU'; },
+      matchSourceUnit:  function(name) { return comp(name) === 'YOUGALSONSJAMMU'; },
+      matchTargetParty: function(name) { return comp(name) === 'YOUGALSONS'; },
+      matchTargetUnit:  function(name) { return comp(name) === 'YOUGALSONSJAMMUGN'; },
+      defaultTargetParty: function(br) { return 'YOUGALSONS - (' + (br || 'ARROW') + ')'; },
+      defaultTargetUnit:  'YOUGAL SONS JAMMU - GN',
+      forceMultiSub: true
+    },
+    {
+      id: 'LAL_SHIMLA',
+      matchSourceParty: function(name) { return compAmp(name) === 'LALANDSONSSHIMLA'; },
+      matchSourceUnit:  function(name) { return compAmp(name) === 'LALANDSONSSHIMLA'; },
+      matchTargetParty: function(name) { return compAmp(name) === 'LALANDSONSREADYMADESHIMLA'; },
+      matchTargetUnit:  function(name) { return compAmp(name) === 'LALANDSONSREADYMADESHIMLA'; },
+      defaultTargetParty: function() { return 'LAL AND SONS READYMADE -SHIMLA'; },
+      defaultTargetUnit:  'LAL AND SONS READYMADE -SHIMLA',
+      forceMultiSub: false
+    }
+  ];
+
+  function mergeAttrsMap135(dst, src) {
+    if (!src || typeof src !== 'object') return dst || {};
+    if (!dst || typeof dst !== 'object') dst = {};
+    Object.keys(src).forEach(function(h) {
+      var sm = src[h]; if (!sm || typeof sm !== 'object') return;
+      if (!dst[h]) dst[h] = {};
+      Object.keys(sm).forEach(function(v) {
+        dst[h][v] = (Number(dst[h][v]) || 0) + (Number(sm[v]) || 0);
+      });
+    });
+    return dst;
+  }
+
+  function applyRuleOnPeriod135(pObj, br, rule) {
+    var changed = false;
+    var tParty = rule.defaultTargetParty(br);
+    var tUnit  = rule.defaultTargetUnit;
+
+    if (Array.isArray(pObj.stores)) {
+      var dst = null;
+      for (var i = 0; i < pObj.stores.length; i++) {
+        if (pObj.stores[i] && rule.matchTargetParty(pObj.stores[i].party)) {
+          dst = pObj.stores[i];
+          tParty = dst.party;
+          break;
+        }
+      }
+      if (dst && Array.isArray(dst.subStores)) {
+        for (var u0 = 0; u0 < dst.subStores.length; u0++) {
+          if (dst.subStores[u0] && rule.matchTargetUnit(dst.subStores[u0].store) && !rule.matchSourceUnit(dst.subStores[u0].store)) {
+            tUnit = dst.subStores[u0].store;
+            break;
+          }
+        }
+      }
+
+      var kept = [], srcs = [];
+      for (var s = 0; s < pObj.stores.length; s++) {
+        var st = pObj.stores[s];
+        if (st && rule.matchSourceParty(st.party)) srcs.push(st);
+        else kept.push(st);
+      }
+
+      if (srcs.length > 0) {
+        changed = true;
+        if (!dst) {
+          dst = {
+            party: tParty,
+            manager: srcs[0].manager || 'Unassigned',
+            qty: 0, net: 0, mrp: 0, disc: 0, discPct: 0,
+            lastUpd: srcs[0].lastUpd || '',
+            subStores: rule.forceMultiSub ? [] : undefined
+          };
+          kept.push(dst);
+        }
+
+        var needSub = rule.forceMultiSub || (Array.isArray(dst.subStores) && dst.subStores.length > 0);
+        var uDst = null;
+        if (needSub) {
+          if (!Array.isArray(dst.subStores)) {
+            dst.subStores = [{
+              store: dst.party,
+              manager: dst.manager || 'Unassigned',
+              qty: Number(dst.qty) || 0,
+              net: Number(dst.net) || 0,
+              mrp: Number(dst.mrp) || 0,
+              disc: Number(dst.disc) || 0,
+              discPct: Number(dst.discPct) || 0,
+              attrs: {}
+            }];
+          }
+          uDst = dst.subStores.find(function(x) { return x && rule.matchTargetUnit(x.store) && !rule.matchSourceUnit(x.store); });
+          if (!uDst) {
+            uDst = {
+              store: tUnit,
+              manager: dst.manager || srcs[0].manager || 'Unassigned',
+              qty: 0, net: 0, mrp: 0, disc: 0, discPct: 0,
+              attrs: {}
+            };
+            dst.subStores.push(uDst);
+          }
+        }
+
+        for (var k = 0; k < srcs.length; k++) {
+          var sr = srcs[k];
+          var sq = Number(sr.qty) || 0, sn = Number(sr.net) || 0, sm = Number(sr.mrp) || 0, sd = Number(sr.disc) || 0;
+          dst.qty  = (Number(dst.qty) || 0) + sq;
+          dst.net  = (Number(dst.net) || 0) + sn;
+          dst.mrp  = (Number(dst.mrp) || 0) + sm;
+          dst.disc = (Number(dst.disc) || 0) + sd;
+          dst.discPct = dst.mrp > 0 ? Number(((dst.disc / dst.mrp) * 100).toFixed(2)) : 0;
+          if (!dst.lastUpd && sr.lastUpd) dst.lastUpd = sr.lastUpd;
+
+          if (uDst) {
+            uDst.qty  = (Number(uDst.qty) || 0) + sq;
+            uDst.net  = (Number(uDst.net) || 0) + sn;
+            uDst.mrp  = (Number(uDst.mrp) || 0) + sm;
+            uDst.disc = (Number(uDst.disc) || 0) + sd;
+            uDst.discPct = uDst.mrp > 0 ? Number(((uDst.disc / uDst.mrp) * 100).toFixed(2)) : 0;
+            if (Array.isArray(sr.subStores)) {
+              sr.subStores.forEach(function(su) { if (su && su.attrs) uDst.attrs = mergeAttrsMap135(uDst.attrs, su.attrs); });
+            }
+          }
+        }
+        pObj.stores = kept;
+      }
+
+      if (dst && Array.isArray(dst.subStores) && dst.subStores.length > 0) {
+        var keepSubs = [], srcSubs = [];
+        for (var u2 = 0; u2 < dst.subStores.length; u2++) {
+          var su2 = dst.subStores[u2];
+          if (!su2) continue;
+          if (rule.matchSourceUnit(su2.store)) srcSubs.push(su2);
+          else keepSubs.push(su2);
+        }
+        if (srcSubs.length > 0) {
+          changed = true;
+          var targetSub = keepSubs.find(function(x) { return x && rule.matchTargetUnit(x.store); });
+          if (!targetSub) {
+            targetSub = {
+              store: tUnit,
+              manager: dst.manager || srcSubs[0].manager || 'Unassigned',
+              qty: 0, net: 0, mrp: 0, disc: 0, discPct: 0,
+              attrs: {}
+            };
+            keepSubs.push(targetSub);
+          }
+          for (var ss = 0; ss < srcSubs.length; ss++) {
+            targetSub.qty  = (Number(targetSub.qty) || 0) + (Number(srcSubs[ss].qty) || 0);
+            targetSub.net  = (Number(targetSub.net) || 0) + (Number(srcSubs[ss].net) || 0);
+            targetSub.mrp  = (Number(targetSub.mrp) || 0) + (Number(srcSubs[ss].mrp) || 0);
+            targetSub.disc = (Number(targetSub.disc) || 0) + (Number(srcSubs[ss].disc) || 0);
+            targetSub.discPct = targetSub.mrp > 0 ? Number(((targetSub.disc / targetSub.mrp) * 100).toFixed(2)) : 0;
+            if (srcSubs[ss].attrs) targetSub.attrs = mergeAttrsMap135(targetSub.attrs, srcSubs[ss].attrs);
+          }
+          dst.subStores = keepSubs;
+        }
+      }
+    }
+
+    var tPartyUp = normUp(tParty);
+
+    if (Array.isArray(pObj.pending)) {
+      var oLen = pObj.pending.length;
+      pObj.pending = pObj.pending.filter(function(p) { return !(p && rule.matchSourceParty(p.party)); });
+      if (pObj.pending.length !== oLen) changed = true;
+    }
+
+    if (pObj.daily && Array.isArray(pObj.daily.p) && Array.isArray(pObj.daily.r)) {
+      var pd = pObj.daily.p, srcP = {}, dstP = -1;
+      for (var pi = 0; pi < pd.length; pi++) {
+        if (rule.matchTargetParty(pd[pi]) && !rule.matchSourceParty(pd[pi])) dstP = pi;
+        else if (rule.matchSourceParty(pd[pi])) srcP[pi] = true;
+      }
+      if (Object.keys(srcP).length > 0) {
+        changed = true;
+        if (dstP < 0) { dstP = pd.length; pd.push(tParty); }
+        for (var di = 0; di < pObj.daily.r.length; di++) {
+          var ents = pObj.daily.r[di][6];
+          if (!Array.isArray(ents)) continue;
+          var dEnt = null, nEnts = [];
+          for (var ei = 0; ei < ents.length; ei++) {
+            var e = ents[ei];
+            if (e[0] === dstP) { dEnt = e; nEnts.push(e); }
+            else if (srcP[e[0]]) {
+              if (!dEnt) {
+                dEnt = [dstP, e[1], Number(e[2]) || 0, Number(e[3]) || 0, Number(e[4]) || 0, Number(e[5]) || 0];
+                nEnts.push(dEnt);
+              } else {
+                for (var z = 2; z <= 5; z++) dEnt[z] = (Number(dEnt[z]) || 0) + (Number(e[z]) || 0);
+              }
+            } else {
+              nEnts.push(e);
+            }
+          }
+          pObj.daily.r[di][6] = nEnts;
+        }
+      }
+    }
+
+    if (pObj.unitDaily && Array.isArray(pObj.unitDaily.u) && Array.isArray(pObj.unitDaily.r)) {
+      var ud = pObj.unitDaily.u, srcU = {}, dstU = -1;
+      for (var ui = 0; ui < ud.length; ui++) {
+        var pts = String(ud[ui] || '').split('||');
+        var pp = pts[0] || '', up = pts[1] || pts[0] || '';
+        if (rule.matchTargetParty(pp) && rule.matchTargetUnit(up) && !rule.matchSourceUnit(up)) {
+          dstU = ui;
+        } else if (rule.matchSourceParty(pp) || rule.matchSourceUnit(up)) {
+          srcU[ui] = true;
+        }
+      }
+      if (Object.keys(srcU).length > 0) {
+        changed = true;
+        if (dstU < 0) { dstU = ud.length; ud.push(tParty + '||' + tUnit); }
+        for (var udi = 0; udi < pObj.unitDaily.r.length; udi++) {
+          var uEnts = pObj.unitDaily.r[udi][2];
+          if (!Array.isArray(uEnts)) continue;
+          var du = null, nu = [];
+          for (var ue = 0; ue < uEnts.length; ue++) {
+            var tup = uEnts[ue];
+            if (tup[0] === dstU) { du = tup; nu.push(tup); }
+            else if (srcU[tup[0]]) {
+              if (!du) {
+                du = [dstU, Number(tup[1]) || 0, Number(tup[2]) || 0, Number(tup[3]) || 0, Number(tup[4]) || 0];
+                nu.push(du);
+              } else {
+                for (var z2 = 1; z2 <= 4; z2++) du[z2] = (Number(du[z2]) || 0) + (Number(tup[z2]) || 0);
+              }
+            } else {
+              nu.push(tup);
+            }
+          }
+          pObj.unitDaily.r[udi][2] = nu;
+        }
+      }
+    }
+
+    if (pObj.attributes && typeof pObj.attributes === 'object') {
+      Object.keys(pObj.attributes).forEach(function(h) {
+        var byS = pObj.attributes[h] && pObj.attributes[h].byStore;
+        if (!byS) return;
+        var ks = Object.keys(byS);
+        var dk = ks.find(function(k) { return rule.matchTargetParty(k) && !rule.matchSourceParty(k); }) || tPartyUp;
+        for (var i = 0; i < ks.length; i++) {
+          if (!rule.matchSourceParty(ks[i])) continue;
+          changed = true;
+          if (!byS[dk]) byS[dk] = {};
+          Object.keys(byS[ks[i]] || {}).forEach(function(v) {
+            byS[dk][v] = (Number(byS[dk][v]) || 0) + (Number(byS[ks[i]][v]) || 0);
+          });
+          delete byS[ks[i]];
+        }
+      });
+    }
+
+    if (pObj.cube && Array.isArray(pObj.cube.p)) {
+      for (var ci = 0; ci < pObj.cube.p.length; ci++) {
+        if (rule.matchSourceParty(pObj.cube.p[ci])) {
+          pObj.cube.p[ci] = tPartyUp;
+          changed = true;
+        }
+      }
+    }
+
+    if (pObj.bills && pObj.bills.byStore && typeof pObj.bills.byStore === 'object') {
+      var bS = pObj.bills.byStore, bKs = Object.keys(bS);
+      var bDk = bKs.find(function(k) { return rule.matchTargetParty(k) && !rule.matchSourceParty(k); }) || tPartyUp;
+      for (var bi = 0; bi < bKs.length; bi++) {
+        if (!rule.matchSourceParty(bKs[bi])) continue;
+        changed = true;
+        bS[bDk] = (Number(bS[bDk]) || 0) + (Number(bS[bKs[bi]]) || 0);
+        delete bS[bKs[bi]];
+      }
+    }
+    if (pObj.sellOutSplit && pObj.sellOutSplit.byStore && typeof pObj.sellOutSplit.byStore === 'object') {
+      var sS = pObj.sellOutSplit.byStore, sKs = Object.keys(sS);
+      var sDk = sKs.find(function(k) { return rule.matchTargetParty(k) && !rule.matchSourceParty(k); }) || tPartyUp;
+      for (var si = 0; si < sKs.length; si++) {
+        if (!rule.matchSourceParty(sKs[si])) continue;
+        changed = true;
+        var srcArr = sS[sKs[si]] || [0, 0, 0, 0];
+        if (!Array.isArray(sS[sDk])) sS[sDk] = [0, 0, 0, 0];
+        for (var idx = 0; idx < 4; idx++) sS[sDk][idx] = (Number(sS[sDk][idx]) || 0) + (Number(srcArr[idx]) || 0);
+        delete sS[sKs[si]];
+      }
+    }
+
+    return changed;
+  }
+
+  function mergeAllFourRulesPeriod135(pObj, br) {
+    if (!pObj || typeof pObj !== 'object' || pObj._k135MergeDone) return false;
+    pObj._k135MergeDone = true;
+    var any = false;
+    for (var i = 0; i < RULES_135.length; i++) {
+      if (applyRuleOnPeriod135(pObj, br, RULES_135[i])) any = true;
+    }
+    return any;
+  }
+
+  function mergeAllFourRulesPayload135() {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return false;
+    var any = false;
+    if (LIVE_PAYLOAD.datasets) {
+      Object.keys(LIVE_PAYLOAD.datasets).forEach(function(tk) {
+        var t = LIVE_PAYLOAD.datasets[tk]; if (!t) return;
+        Object.keys(t).forEach(function(br) {
+          var b = t[br]; if (!b) return;
+          Object.keys(b).forEach(function(pk) {
+            if (mergeAllFourRulesPeriod135(b[pk], br)) any = true;
+          });
+        });
+      });
+    }
+    if (LIVE_PAYLOAD.brands) {
+      Object.keys(LIVE_PAYLOAD.brands).forEach(function(br) {
+        var b = LIVE_PAYLOAD.brands[br]; if (!b) return;
+        Object.keys(b).forEach(function(pk) {
+          if (mergeAllFourRulesPeriod135(b[pk], br)) any = true;
+        });
+      });
+    }
+    return any;
+  }
+
+  ['renderApp', 'updateStoreTableBodyOnly', 'applyAllMultiTypeTablesV1631', 'renderPartySubStoresModal'].forEach(function(fn) {
+    if (typeof window[fn] === 'function' && !window[fn]._v16135) {
+      var orig = window[fn];
+      window[fn] = function() {
+        try { mergeAllFourRulesPayload135(); } catch (e) {}
+        return orig.apply(this, arguments);
+      };
+      window[fn]._v16135 = true;
+    }
+  });
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    var didMerge = mergeAllFourRulesPayload135();
+    if (didMerge && !document.getElementById('viewerPinInp') && typeof window.renderApp === 'function') {
+      window.renderApp();
+    }
+  }
+
+})();
+</script>
 </body>
 </html>
