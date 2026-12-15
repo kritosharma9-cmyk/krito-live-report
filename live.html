@@ -61537,5 +61537,1401 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 
 })();
 </script>
+<!-- ============================================================================
+     🔗 KRITO LIVE LINK SURGICAL PATCH (v16.142) — PASTE RIGHT BEFORE </body> IN live.html
+     - NO need to delete or edit any existing code in live.html!
+     - 1. Sell Out ➔ Tertiary Party + Unit/Location Auto & Manual Matching Engine
+          (Rebuilds Sell Out across ALL periods so Unit/Location, Party, Multi-Type
+           rows, Sell Thru Report, Boss View & Category Sale Analytics all match!)
+     - 2. Options Menu -> "🔒 🔗 Sell Out Unit / Party Matcher" Modal:
+          Shows Unmatched / Matched / All Sell Out entries with Smart Suggestions
+          & 1-Click Manual Mapping to any Tertiary Party ➔ Unit/Location
+     - 3. Permanent Cloud Save (Firebase Firestore) + Local Storage -> Changes
+          apply permanently across the entire Live Link page for ALL viewers!
+     - 4. Password Lock (boss@123) on BOTH "Hide / Restore Parties" AND
+          "Sell Out Unit / Party Matcher" so nobody else can open or modify them!
+     ============================================================================ -->
+<style id="kritoV16142SellOutMatcherCss">
+  #kritoAdminPwdModalV16142{position:fixed;inset:0;z-index:100120;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.78);backdrop-filter:blur(4px);padding:16px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;}
+  #kritoAdminPwdModalV16142.is-open{display:flex;}
+  .k142-pwd-box{width:100%;max-width:380px;background:#ffffff;border:2px solid #4f46e5;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,0.45);}
+  .k142-pwd-head{background:linear-gradient(135deg,#0f172a 0%,#312e81 100%);color:#ffffff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;}
+  .k142-pwd-body{padding:18px;display:flex;flex-direction:column;gap:11px;}
+  .k142-pwd-inp{width:100%;padding:10px 12px;border:2px solid #cbd5e1;border-radius:9px;font-size:14px;font-weight:800;text-align:center;letter-spacing:1.5px;outline:none;box-sizing:border-box;}
+  .k142-pwd-inp:focus{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,0.18);}
+  .k142-pwd-err{color:#dc2626;font-size:12px;font-weight:800;text-align:center;min-height:16px;}
+
+  #kritoSoMatchModalRootV16142{position:fixed;inset:0;z-index:100090;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,0.76);backdrop-filter:blur(3px);padding:12px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;}
+  #kritoSoMatchModalRootV16142.is-open{display:flex;}
+  .k142-card{width:100%;max-width:1180px;max-height:92vh;background:#ffffff;border:2px solid #0284c7;border-radius:16px;overflow:hidden;box-shadow:0 25px 65px rgba(15,23,42,0.48);display:flex;flex-direction:column;}
+  .k142-head{background:linear-gradient(135deg,#0f172a 0%,#0c4a6e 100%);color:#ffffff;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+  .k142-subbar{padding:10px 18px;background:#f8fafc;border-bottom:1.5px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+  .k142-tabs{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;}
+  .k142-tab{padding:5px 12px;border-radius:8px;border:1.5px solid #cbd5e1;background:#ffffff;color:#334155;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}
+  .k142-tab:hover{border-color:#0284c7;background:#f0f9ff;}
+  .k142-tab.is-on{background:#0284c7;color:#ffffff;border-color:#0369a1;}
+  .k142-tab.is-warn.is-on{background:#dc2626;border-color:#b91c1c;color:#ffffff;}
+  .k142-tab.is-ok.is-on{background:#059669;border-color:#047857;color:#ffffff;}
+  .k142-b-pill{padding:4px 10px;border-radius:7px;border:1.5px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:11px;font-weight:800;cursor:pointer;}
+  .k142-b-pill.is-on{background:#4f46e5;color:#ffffff;border-color:#4338ca;}
+  .k142-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;padding:10px 18px;background:#ffffff;border-bottom:1px solid #e2e8f0;}
+  .k142-kpi{background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:7px 11px;}
+  .k142-kpi.is-red{background:#fef2f2;border-color:#fecaca;}
+  .k142-kpi.is-grn{background:#f0fdf4;border-color:#bbf7d0;}
+  .k142-kpi.is-blu{background:#eff6ff;border-color:#bfdbfe;}
+  .k142-kpi-l{font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;}
+  .k142-kpi-v{font-size:17px;font-weight:900;color:#0f172a;margin-top:1px;}
+  .k142-kpi.is-red .k142-kpi-v{color:#dc2626;}
+  .k142-kpi.is-grn .k142-kpi-v{color:#059669;}
+  .k142-kpi.is-blu .k142-kpi-v{color:#1d4ed8;}
+  .k142-body{flex:1;overflow:auto;padding:12px 18px;background:#f8fafc;}
+  .k142-tbl{width:100%;border-collapse:collapse;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #cbd5e1;font-size:12px;}
+  .k142-tbl th{background:#1e293b;color:#ffffff;padding:8px 10px;text-align:left;font-weight:800;white-space:nowrap;position:sticky;top:0;z-index:3;}
+  .k142-tbl td{padding:7px 10px;border-bottom:1px solid #e2e8f0;vertical-align:middle;}
+  .k142-tbl tr.is-unm{background:#fffbeb;}
+  .k142-tbl tr.is-unm:hover{background:#fef3c7;}
+  .k142-tbl tr:hover{background:#f1f5f9;}
+  .k142-badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:800;white-space:nowrap;}
+  .k142-bg-auto{background:#dcfce7;color:#166534;border:1px solid #86efac;}
+  .k142-bg-man{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;}
+  .k142-bg-unm{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;}
+  .k142-sel{width:100%;min-width:250px;max-width:390px;padding:6px 8px;border:1.5px solid #94a3b8;border-radius:7px;font-size:11.5px;font-weight:700;background:#ffffff;color:#0f172a;}
+  .k142-sel:focus{border-color:#0284c7;outline:none;}
+  .k142-btn{border:none;border-radius:7px;padding:6px 11px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}
+  .k142-btn-pri{background:#0284c7;color:#ffffff;}
+  .k142-btn-pri:hover{background:#0369a1;}
+  .k142-btn-ok{background:#059669;color:#ffffff;}
+  .k142-btn-ok:hover{background:#047857;}
+  .k142-btn-warn{background:#d97706;color:#ffffff;}
+  .k142-btn-warn:hover{background:#b45309;}
+  .k142-btn-del{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;}
+  .k142-btn-del:hover{background:#fecaca;}
+  .k142-btn-soft{background:#e2e8f0;color:#1e293b;}
+  .k142-foot{padding:10px 18px;background:#ffffff;border-top:1.5px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:#475569;}
+  .k142-sug-pill{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#0369a1;background:#e0f2fe;border:1px solid #7dd3fc;padding:2px 7px;border-radius:6px;margin-top:3px;}
+</style>
+
+<script>
+(function installSellOutUnitMatcherAndAdminLockV16142() {
+  if (window._kritoV16142SellOutMatcherInstalled) return;
+  window._kritoV16142SellOutMatcherInstalled = true;
+
+  var sp142 = new URLSearchParams(window.location.search || '');
+  if (sp142.get('ba') === '1' || sp142.has('ba_unit') || sp142.has('unit_name')) return;
+
+  var ADMIN_PASS_142 = 'boss@123';
+  var FB_PROJECT     = 'krito-8feb5';
+  var FB_KEY         = 'AIzaSyA6mTlRGDuCcAYhxe10XzfXhv3JzETAxSw';
+  var FS_COL         = 'krito_ba_sales';
+  var DOC_ID_142     = 'CFG_SELLOUT_UNIT_MAP_V16142';
+  var LS_KEY_142     = 'krito_sellout_unit_map_v16142';
+
+  function esc142(s) {
+    return String(s == null ? '' : s)
+      .split('&').join('&amp;').split('<').join('&lt;')
+      .split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp142(s) {
+    return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+  function stripBrand142(s) {
+    return normUp142(s)
+      .replace(/[-–—]?\s*\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)\s*$/g, '')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function comp142(s) {
+    return stripBrand142(s).replace(/[^A-Z0-9]/g, '');
+  }
+  function compAmp142(s) {
+    return stripBrand142(s).replace(/&/g, ' AND ').replace(/[^A-Z0-9]/g, '');
+  }
+  function fmtQ142(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI142(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+
+  function isSellOutContainerName142(name) {
+    var c = comp142(name);
+    return c === 'SELLOUT' || c.indexOf('SELLOUT') === 0 || c === 'SECONDARY';
+  }
+
+  // =========================================================================
+  // 1. ADMIN PASSWORD LOCK MODAL (boss@123) FOR HIDE/RESTORE & SELL OUT MATCHER
+  // =========================================================================
+  var pwdModal = document.getElementById('kritoAdminPwdModalV16142');
+  if (!pwdModal) {
+    pwdModal = document.createElement('div');
+    pwdModal.id = 'kritoAdminPwdModalV16142';
+    document.body.appendChild(pwdModal);
+  }
+  var pwdCallback142 = null;
+
+  function closePwdModal142() {
+    pwdCallback142 = null;
+    pwdModal.classList.remove('is-open');
+    pwdModal.innerHTML = '';
+  }
+
+  function promptAdminPassword142(featureTitle, onSuccess) {
+    pwdCallback142 = onSuccess;
+    pwdModal.innerHTML =
+      '<div class="k142-pwd-box">' +
+        '<div class="k142-pwd-head">' +
+          '<div style="font-size:15px;font-weight:900;">🔐 Admin Password Required</div>' +
+          '<button type="button" id="k142PwdCloseX" style="background:rgba(255,255,255,0.18);color:#fff;border:none;border-radius:6px;padding:3px 9px;font-weight:800;cursor:pointer;">✖</button>' +
+        '</div>' +
+        '<div class="k142-pwd-body">' +
+          '<div style="font-size:12px;font-weight:700;color:#334155;text-align:center;"><b>' + esc142(featureTitle) + '</b> open karne ke liye Admin Password daalein:</div>' +
+          '<input type="password" id="k142PwdInp" class="k142-pwd-inp" placeholder="Enter Password" autocomplete="off">' +
+          '<div id="k142PwdErr" class="k142-pwd-err"></div>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" id="k142PwdCancel" class="k142-btn k142-btn-soft" style="flex:1;padding:9px;">Cancel</button>' +
+            '<button type="button" id="k142PwdSubmit" class="k142-btn k142-btn-pri" style="flex:1.4;padding:9px;background:#4f46e5;">🔓 Unlock</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    pwdModal.classList.add('is-open');
+
+    var inp = document.getElementById('k142PwdInp');
+    var err = document.getElementById('k142PwdErr');
+    function tryVerify() {
+      var v = inp ? String(inp.value || '').trim() : '';
+      if (v === ADMIN_PASS_142) {
+        var cb = pwdCallback142;
+        closePwdModal142();
+        if (typeof cb === 'function') cb();
+      } else {
+        if (err) err.textContent = '❌ Wrong Password! Access Denied.';
+        if (inp) { inp.value = ''; inp.focus(); }
+      }
+    }
+    document.getElementById('k142PwdCloseX').onclick = closePwdModal142;
+    document.getElementById('k142PwdCancel').onclick = closePwdModal142;
+    document.getElementById('k142PwdSubmit').onclick = tryVerify;
+    if (inp) {
+      inp.onkeydown = function(ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); tryVerify(); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); closePwdModal142(); }
+      };
+      setTimeout(function() { inp.focus(); }, 40);
+    }
+  }
+
+  pwdModal.addEventListener('click', function(ev) {
+    if (ev.target === pwdModal) closePwdModal142();
+  });
+
+  // Intercept #k140OptExclBtn (Hide / Restore Parties) in capture phase with boss@123 password!
+  var allowExclClickOnce142 = false;
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var exclBtn = t.closest('#k140OptExclBtn');
+    if (!exclBtn) return;
+    if (allowExclClickOnce142) {
+      allowExclClickOnce142 = false;
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+    ev.stopImmediatePropagation();
+
+    var menu = document.getElementById('kritoMoreOptsMenuV16109');
+    var oBtn = document.getElementById('kritoMoreOptsBtnV16109');
+    if (oBtn && oBtn.classList.contains('is-open')) oBtn.click();
+    else if (menu) menu.classList.remove('is-open');
+
+    promptAdminPassword142('🚫 Hide / Restore Parties', function() {
+      var curBtn = document.getElementById('k140OptExclBtn') || exclBtn;
+      if (curBtn) {
+        allowExclClickOnce142 = true;
+        try { curBtn.click(); } finally { allowExclClickOnce142 = false; }
+      }
+    });
+  }, true);
+
+  // =========================================================================
+  // 2. PERSISTENT MAPPING STORAGE (LOCAL + FIREBASE CLOUD SYNC)
+  //    manualMap structure: { [BRAND]: { [compSrcKey]: { party, unit, srcLabel } | { unmapped: true } } }
+  // =========================================================================
+  var STATE142 = {
+    manualMap: {},
+    updatedAtMs: 0,
+    modalOpen: false,
+    brand: 'ARROW',
+    tab: 'UNMATCHED', // 'UNMATCHED' | 'MATCHED' | 'ALL'
+    searchQ: '',
+    statusMsg: '',
+    cacheVer: 0
+  };
+
+  function getMapSig142() {
+    var keys = [];
+    Object.keys(STATE142.manualMap || {}).sort().forEach(function(br) {
+      var bm = STATE142.manualMap[br] || {};
+      Object.keys(bm).sort().forEach(function(sk) {
+        var v = bm[sk];
+        if (!v) return;
+        keys.push(br + '|' + sk + '=>' + (v.unmapped ? '__UNM__' : (comp142(v.party) + '::' + comp142(v.unit))));
+      });
+    });
+    return keys.join(';');
+  }
+
+  function loadLocal142() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_KEY_142) || 'null');
+      if (raw && raw.manualMap && typeof raw.manualMap === 'object') {
+        STATE142.manualMap = raw.manualMap;
+        STATE142.updatedAtMs = Number(raw.updatedAtMs) || 0;
+      }
+    } catch (e) {}
+  }
+
+  function saveLocal142() {
+    try {
+      localStorage.setItem(LS_KEY_142, JSON.stringify({
+        manualMap: STATE142.manualMap,
+        updatedAtMs: STATE142.updatedAtMs
+      }));
+    } catch (e) {}
+  }
+
+  async function saveCloud142() {
+    var payloadStr = JSON.stringify({
+      manualMap: STATE142.manualMap,
+      updatedAtMs: STATE142.updatedAtMs
+    });
+    var body = JSON.stringify({
+      fields: {
+        payloadJson: { stringValue: payloadStr },
+        updatedAtMs: { integerValue: String(STATE142.updatedAtMs) }
+      }
+    });
+    var base = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT +
+      '/databases/(default)/documents/' + FS_COL + '/' + DOC_ID_142;
+    try {
+      var r1 = await fetch(base, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: body
+      });
+      if (r1 && r1.ok) return true;
+      var r2 = await fetch(base + '?key=' + encodeURIComponent(FB_KEY), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: body
+      });
+      return !!(r2 && r2.ok);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function fetchCloud142() {
+    var base = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT +
+      '/databases/(default)/documents/' + FS_COL + '/' + DOC_ID_142;
+    try {
+      var res = await fetch(base + '?_t=' + Date.now(), { cache: 'no-store' });
+      if (!res || !res.ok) {
+        res = await fetch(base + '?key=' + encodeURIComponent(FB_KEY) + '&_t=' + Date.now(), { cache: 'no-store' });
+      }
+      if (!res || !res.ok) return false;
+      var doc = await res.json();
+      if (!doc || !doc.fields || !doc.fields.payloadJson || !doc.fields.payloadJson.stringValue) return false;
+      var parsed = JSON.parse(doc.fields.payloadJson.stringValue);
+      if (!parsed || typeof parsed.manualMap !== 'object') return false;
+      var cloudTs = Number(parsed.updatedAtMs) || 0;
+      if (cloudTs > STATE142.updatedAtMs) {
+        var prevSig = getMapSig142();
+        STATE142.manualMap = parsed.manualMap;
+        STATE142.updatedAtMs = cloudTs;
+        saveLocal142();
+        return getMapSig142() !== prevSig;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  loadLocal142();
+
+  // =========================================================================
+  // 3. REFERENCE CATALOG (TERTIARY PARTY -> UNIT/LOCATION) & FUZZY MATCHER
+  // =========================================================================
+  function getAvailBrands142() {
+    var set = new Set();
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.datasets) {
+      ['TERTIARY', 'SELL_OUT', 'STOCK'].forEach(function(tk) {
+        var bm = LIVE_PAYLOAD.datasets[tk];
+        if (bm) Object.keys(bm).forEach(function(b) { if (b) set.add(b); });
+      });
+    }
+    var arr = Array.from(set);
+    return arr.length ? arr : ['ARROW', 'FLYING MACHINE', 'BENSHERMAN'];
+  }
+
+  function buildTertiaryUnitCatalog142(brand) {
+    var units = [];
+    var seenKey = new Set();
+    var byUnitComp = {};
+    var byUnitAmp = {};
+    var byPartyComp = {};
+    var partyMgrMap = {};
+
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) {
+      return { units: units, byUnitComp: byUnitComp, byUnitAmp: byUnitAmp, byPartyComp: byPartyComp, partyMgrMap: partyMgrMap };
+    }
+
+    function ingestBucket(bMap) {
+      if (!bMap || typeof bMap !== 'object') return;
+      Object.keys(bMap).forEach(function(pk) {
+        var pObj = bMap[pk];
+        if (!pObj || !Array.isArray(pObj.stores)) return;
+        for (var i = 0; i < pObj.stores.length; i++) {
+          var st = pObj.stores[i];
+          if (!st || !st.party) continue;
+          var pName = st.party;
+          var pCp = comp142(pName);
+          var mgr = st.manager || 'Unassigned';
+          if (pCp && (!partyMgrMap[pCp] || partyMgrMap[pCp] === 'Unassigned')) partyMgrMap[pCp] = mgr;
+
+          var subs = (Array.isArray(st.subStores) && st.subStores.length > 0)
+            ? st.subStores
+            : [{ store: pName, manager: mgr }];
+
+          for (var j = 0; j < subs.length; j++) {
+            var su = subs[j];
+            if (!su || !su.store) continue;
+            var uName = su.store;
+            var uMgr = su.manager || mgr || 'Unassigned';
+            var uCp = comp142(uName);
+            var uAmp = compAmp142(uName);
+            var fk = pCp + '||' + uCp;
+            if (!uCp || seenKey.has(fk)) continue;
+            seenKey.add(fk);
+            var entry = {
+              party: pName,
+              unit: uName,
+              manager: uMgr,
+              partyComp: pCp,
+              unitComp: uCp,
+              label: stripBrand142(pName) + '  ➔  ' + uName
+            };
+            units.push(entry);
+            if (!byUnitComp[uCp]) byUnitComp[uCp] = entry;
+            if (uAmp && !byUnitAmp[uAmp]) byUnitAmp[uAmp] = entry;
+            if (!byPartyComp[pCp]) byPartyComp[pCp] = [];
+            byPartyComp[pCp].push(entry);
+          }
+        }
+      });
+    }
+
+    var ds = LIVE_PAYLOAD.datasets || {};
+    if (ds.TERTIARY && ds.TERTIARY[brand]) ingestBucket(ds.TERTIARY[brand]);
+    else if (LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[brand]) ingestBucket(LIVE_PAYLOAD.brands[brand]);
+    if (ds.STOCK && ds.STOCK[brand]) ingestBucket(ds.STOCK[brand]);
+
+    units.sort(function(a, b) {
+      return a.party.localeCompare(b.party) || a.unit.localeCompare(b.unit);
+    });
+    return { units: units, byUnitComp: byUnitComp, byUnitAmp: byUnitAmp, byPartyComp: byPartyComp, partyMgrMap: partyMgrMap };
+  }
+
+  function tokenizeName142(s) {
+    var stop = { THE:1, AND:1, PVT:1, LTD:1, PRIVATE:1, LIMITED:1, CO:1, RETAIL:1, STORE:1, STORES:1, ARROW:1, FM:1, FLYING:1, MACHINE:1, BENSHERMAN:1 };
+    return stripBrand142(s).replace(/[^A-Z0-9]+/g, ' ').trim().split(/\s+/).filter(function(w) {
+      return w.length >= 2 && !stop[w];
+    });
+  }
+
+  function findBestSuggestion142(srcName, catalog) {
+    var srcTokens = tokenizeName142(srcName);
+    if (srcTokens.length === 0 || !catalog.units.length) return null;
+    var srcSet = new Set(srcTokens);
+    var srcCp = comp142(srcName);
+    var best = null, bestScore = 0;
+
+    for (var i = 0; i < catalog.units.length; i++) {
+      var u = catalog.units[i];
+      var score = 0;
+      if (srcCp && u.unitComp && (u.unitComp.indexOf(srcCp) !== -1 || srcCp.indexOf(u.unitComp) !== -1)) {
+        score = 0.85;
+      } else {
+        var uTokens = tokenizeName142(u.unit + ' ' + u.party);
+        if (uTokens.length === 0) continue;
+        var uSet = new Set(uTokens);
+        var inter = 0;
+        srcSet.forEach(function(tk) { if (uSet.has(tk)) inter++; });
+        if (inter === 0) continue;
+        score = inter / Math.max(srcSet.size, uSet.size);
+        if (inter >= 2) score += 0.12;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = u;
+      }
+    }
+    return bestScore >= 0.42 ? { target: best, score: Math.min(0.99, bestScore) } : null;
+  }
+
+  function resolveSellOutTarget142(brand, srcParty, srcUnit, catalog) {
+    var bMap = (STATE142.manualMap && STATE142.manualMap[brand]) ? STATE142.manualMap[brand] : {};
+    var uKey = comp142(srcUnit || srcParty);
+    var pKey = comp142(srcParty || srcUnit);
+
+    // 1. Check Explicit Manual Mapping (by unit key first, then party key)
+    var man = bMap[uKey] || bMap[pKey];
+    if (man) {
+      if (man.unmapped) return null;
+      var tParty = man.party, tUnit = man.unit || man.party;
+      var tMgr = (catalog.byUnitComp[comp142(tUnit)] && catalog.byUnitComp[comp142(tUnit)].manager)
+        || catalog.partyMgrMap[comp142(tParty)] || 'Unassigned';
+      return { party: tParty, unit: tUnit, manager: tMgr, matchType: 'MANUAL' };
+    }
+
+    // 2. Auto-Match directly against Tertiary Unit/Location
+    var uAmp = compAmp142(srcUnit || srcParty);
+    var pAmp = compAmp142(srcParty || srcUnit);
+    var hit = catalog.byUnitComp[uKey] || catalog.byUnitAmp[uAmp] || catalog.byUnitComp[pKey] || catalog.byUnitAmp[pAmp];
+    if (hit) {
+      return { party: hit.party, unit: hit.unit, manager: hit.manager, matchType: 'AUTO' };
+    }
+
+    // 3. Auto-Match against Tertiary Party Name (if exact match to a single-unit party or known party)
+    var pHits = catalog.byPartyComp[uKey] || catalog.byPartyComp[pKey];
+    if (pHits && pHits.length === 1) {
+      return { party: pHits[0].party, unit: pHits[0].unit, manager: pHits[0].manager, matchType: 'AUTO' };
+    }
+    if (pHits && pHits.length > 1) {
+      return { party: pHits[0].party, unit: srcUnit || pHits[0].unit, manager: pHits[0].manager, matchType: 'AUTO' };
+    }
+
+    return null;
+  }
+
+  // =========================================================================
+  // 4. TRANSFORM LIVE_PAYLOAD.datasets.SELL_OUT PERMANENTLY ACROSS ALL PERIODS
+  // =========================================================================
+  function mergeAttrsObj142(dst, src) {
+    if (!src || typeof src !== 'object') return dst || {};
+    if (!dst || typeof dst !== 'object') dst = {};
+    Object.keys(src).forEach(function(h) {
+      var sm = src[h];
+      if (!sm || typeof sm !== 'object') return;
+      if (!dst[h]) dst[h] = {};
+      Object.keys(sm).forEach(function(v) {
+        dst[h][v] = (Number(dst[h][v]) || 0) + (Number(sm[v]) || 0);
+      });
+    });
+    return dst;
+  }
+
+  function backupSellOutSnap142(pObj) {
+    if (!pObj || pObj._k142OrigSoSnap) return;
+    var base = pObj._k140OrigSnap || pObj;
+    pObj._k142OrigSoSnap = {
+      stores: Array.isArray(base.stores) ? base.stores.map(function(st) {
+        if (!st) return st;
+        var cp = Object.assign({}, st);
+        if (Array.isArray(st.subStores)) {
+          cp.subStores = st.subStores.map(function(su) { return su ? Object.assign({}, su) : su; });
+        }
+        return cp;
+      }) : null,
+      managers: Array.isArray(base.managers) ? base.managers.map(function(m) { return Object.assign({}, m); }) : null,
+      grandTotal: base.grandTotal ? Object.assign({}, base.grandTotal) : null,
+      summary: base.summary ? Object.assign({}, base.summary) : null,
+      daily: base.daily || null,
+      unitDaily: base.unitDaily || null,
+      cube: base.cube || null,
+      attributes: base.attributes || pObj._rawAttrsV1617 || pObj.attributes || null,
+      sellOutSplit: base.sellOutSplit || null
+    };
+  }
+
+  function projectSellOutPeriod142(pObj, brand, catalog) {
+    backupSellOutSnap142(pObj);
+    var snap = pObj._k142OrigSoSnap;
+    if (!snap || !Array.isArray(snap.stores)) return false;
+
+    var partyGroups = {}; // targetPartyComp -> storeObj
+    var srcPartyToTargets = {}; // comp(srcParty) -> Map(targetPartyComp -> { party, manager, qty, net })
+    var anyMapped = false;
+
+    for (var i = 0; i < snap.stores.length; i++) {
+      var st = snap.stores[i];
+      if (!st || !st.party) continue;
+      var srcP = st.party;
+      var srcPCp = comp142(srcP);
+      var isContainer = isSellOutContainerName142(srcP);
+      var hasSubs = Array.isArray(st.subStores) && st.subStores.length > 0;
+      var leaves = [];
+
+      if (hasSubs && (st.subStores.length > 1 || isContainer)) {
+        for (var j = 0; j < st.subStores.length; j++) {
+          var su = st.subStores[j];
+          if (!su || !su.store) continue;
+          leaves.push({
+            srcParty: srcP,
+            srcUnit: su.store,
+            manager: su.manager || st.manager || 'Unassigned',
+            qty: Number(su.qty) || 0,
+            net: Number(su.net) || 0,
+            mrp: Number(su.mrp) || 0,
+            disc: Number(su.disc) || 0,
+            lastUpd: st.lastUpd || '',
+            attrs: su.attrs || null
+          });
+        }
+      } else {
+        var singleSub = hasSubs ? st.subStores[0] : null;
+        leaves.push({
+          srcParty: srcP,
+          srcUnit: (singleSub && singleSub.store) ? singleSub.store : srcP,
+          manager: st.manager || (singleSub && singleSub.manager) || 'Unassigned',
+          qty: Number(st.qty) || 0,
+          net: Number(st.net) || 0,
+          mrp: Number(st.mrp) || 0,
+          disc: Number(st.disc) || 0,
+          lastUpd: st.lastUpd || '',
+          attrs: (singleSub && singleSub.attrs) ? singleSub.attrs : null
+        });
+      }
+
+      for (var li = 0; li < leaves.length; li++) {
+        var lf = leaves[li];
+        var hit = resolveSellOutTarget142(brand, lf.srcParty, lf.srcUnit, catalog);
+        var tgtParty = hit ? hit.party : (isContainer ? lf.srcUnit : lf.srcParty);
+        var tgtUnit  = hit ? hit.unit  : lf.srcUnit;
+        var tgtMgr   = hit ? hit.manager : lf.manager;
+
+        if (hit && (comp142(tgtParty) !== srcPCp || comp142(tgtUnit) !== comp142(lf.srcUnit) || normUp142(tgtMgr) !== normUp142(lf.manager))) {
+          anyMapped = true;
+        } else if (isContainer) {
+          anyMapped = true;
+        }
+
+        var tpCp = comp142(tgtParty);
+        var tuUp = normUp142(tgtUnit);
+        if (!partyGroups[tpCp]) {
+          partyGroups[tpCp] = {
+            party: tgtParty,
+            manager: tgtMgr || 'Unassigned',
+            qty: 0, net: 0, mrp: 0, disc: 0, discPct: 0,
+            lastUpd: lf.lastUpd || '',
+            subMap: {}
+          };
+        }
+        var pg = partyGroups[tpCp];
+        if ((pg.manager === 'Unassigned' || !pg.manager) && tgtMgr) pg.manager = tgtMgr;
+        if (!pg.lastUpd && lf.lastUpd) pg.lastUpd = lf.lastUpd;
+        pg.qty  += lf.qty;
+        pg.net  += lf.net;
+        pg.mrp  += lf.mrp;
+        pg.disc += lf.disc;
+
+        if (!pg.subMap[tuUp]) {
+          pg.subMap[tuUp] = {
+            store: tgtUnit,
+            manager: tgtMgr || pg.manager || 'Unassigned',
+            qty: 0, net: 0, mrp: 0, disc: 0, discPct: 0,
+            attrs: {}
+          };
+        }
+        var sb = pg.subMap[tuUp];
+        sb.qty  += lf.qty;
+        sb.net  += lf.net;
+        sb.mrp  += lf.mrp;
+        sb.disc += lf.disc;
+        if (lf.attrs) sb.attrs = mergeAttrsObj142(sb.attrs, lf.attrs);
+
+        if (!srcPartyToTargets[srcPCp]) srcPartyToTargets[srcPCp] = {};
+        if (!srcPartyToTargets[srcPCp][tpCp]) {
+          srcPartyToTargets[srcPCp][tpCp] = { party: tgtParty, manager: tgtMgr, qty: 0, net: 0 };
+        }
+        srcPartyToTargets[srcPCp][tpCp].qty += Math.abs(lf.qty);
+        srcPartyToTargets[srcPCp][tpCp].net += Math.abs(lf.net);
+      }
+    }
+
+    // 1. Rebuild pObj.stores & pObj.managers
+    var newStores = [];
+    var mgrAgg = {};
+    var targetMgrByPartyComp = {};
+
+    Object.keys(partyGroups).forEach(function(tpCp) {
+      var pg = partyGroups[tpCp];
+      var subArr = Object.values(pg.subMap).map(function(s) {
+        s.qty = Math.round(s.qty);
+        s.net = Math.round(s.net);
+        s.mrp = Math.round(s.mrp);
+        s.disc = Math.round(s.disc);
+        s.discPct = s.mrp > 0 ? Number(((s.disc / s.mrp) * 100).toFixed(2)) : 0;
+        return s;
+      }).sort(function(a, b) { return (b.net - a.net) || (b.qty - a.qty); });
+
+      var stObj = {
+        party: pg.party,
+        manager: pg.manager || 'Unassigned',
+        qty: Math.round(pg.qty),
+        net: Math.round(pg.net),
+        mrp: Math.round(pg.mrp),
+        disc: Math.round(pg.disc),
+        discPct: pg.mrp > 0 ? Number(((pg.disc / pg.mrp) * 100).toFixed(2)) : 0,
+        lastUpd: pg.lastUpd || '',
+        subStores: subArr
+      };
+      newStores.push(stObj);
+      targetMgrByPartyComp[tpCp] = stObj.manager;
+
+      var mk = normUp142(stObj.manager);
+      if (!mgrAgg[mk]) mgrAgg[mk] = { manager: stObj.manager, stores: 0, qty: 0, net: 0, mrp: 0, disc: 0, discPct: 0 };
+      mgrAgg[mk].stores += 1;
+      mgrAgg[mk].qty += stObj.qty;
+      mgrAgg[mk].net += stObj.net;
+      mgrAgg[mk].mrp += stObj.mrp;
+      mgrAgg[mk].disc += stObj.disc;
+    });
+
+    newStores.sort(function(a, b) { return (b.net - a.net) || (b.qty - a.qty); });
+    pObj.stores = newStores;
+
+    pObj.managers = Object.values(mgrAgg).map(function(m) {
+      m.discPct = m.mrp > 0 ? Number(((m.disc / m.mrp) * 100).toFixed(2)) : 0;
+      return m;
+    }).sort(function(a, b) { return (b.net || b.mrp) - (a.net || a.mrp); });
+
+    if (snap.grandTotal) {
+      pObj.grandTotal = Object.assign({}, snap.grandTotal, { stores: newStores.length });
+    }
+    if (snap.summary) {
+      pObj.summary = Object.assign({}, snap.summary, { stores: newStores.length });
+    }
+
+    // 2. Rebuild pObj.unitDaily & pObj.daily (so Till Date works accurately for Party & Unit!)
+    var newUnitDaily = snap.unitDaily;
+    if (snap.unitDaily && Array.isArray(snap.unitDaily.u) && Array.isArray(snap.unitDaily.r)) {
+      var uListOut = [], uMapOut = {}, oldToNewU = {};
+      for (var ui = 0; ui < snap.unitDaily.u.length; ui++) {
+        var pts = String(snap.unitDaily.u[ui] || '').split('||');
+        var uSrcP = pts[0] || '', uSrcU = pts[1] || pts[0] || '';
+        var uHit = resolveSellOutTarget142(brand, uSrcP, uSrcU, catalog);
+        var uTgtP = uHit ? uHit.party : (isSellOutContainerName142(uSrcP) ? uSrcU : uSrcP);
+        var uTgtU = uHit ? uHit.unit  : uSrcU;
+        var fk = uTgtP + '||' + uTgtU;
+        var nIdx = uMapOut[fk];
+        if (nIdx === undefined) {
+          nIdx = uListOut.length;
+          uListOut.push(fk);
+          uMapOut[fk] = nIdx;
+        }
+        oldToNewU[ui] = nIdx;
+      }
+
+      var newURows = [];
+      for (var uri = 0; uri < snap.unitDaily.r.length; uri++) {
+        var ur = snap.unitDaily.r[uri];
+        var ents = Array.isArray(ur[2]) ? ur[2] : [];
+        var mergedDayU = {};
+        for (var k = 0; k < ents.length; k++) {
+          var tup = ents[k];
+          var ni = oldToNewU[tup[0]];
+          if (ni === undefined) continue;
+          if (!mergedDayU[ni]) mergedDayU[ni] = [ni, 0, 0, 0, 0];
+          mergedDayU[ni][1] += Number(tup[1]) || 0;
+          mergedDayU[ni][2] += Number(tup[2]) || 0;
+          mergedDayU[ni][3] += Number(tup[3]) || 0;
+          mergedDayU[ni][4] += Number(tup[4]) || 0;
+        }
+        var outEnts = Object.values(mergedDayU).map(function(a) {
+          return [a[0], Math.round(a[1]), Math.round(a[2]), Math.round(a[3]), Math.round(a[4])];
+        });
+        if (outEnts.length > 0) newURows.push([ur[0], ur[1], outEnts]);
+      }
+      newUnitDaily = { u: uListOut, r: newURows };
+      pObj.unitDaily = newUnitDaily;
+
+      // Rebuild pObj.daily from remapped unitDaily so Party-level Till Date matches 100%!
+      if (snap.daily && Array.isArray(snap.daily.r)) {
+        var dPDict = [], dPMap = {}, dCDict = [], dCMap = {}, newDRows = [];
+        function getPIdx(pn) {
+          var k = comp142(pn);
+          if (dPMap[k] === undefined) { dPMap[k] = dPDict.length; dPDict.push(pn); }
+          return dPMap[k];
+        }
+        function getCIdx(cn) {
+          var k = normUp142(cn || 'Unassigned');
+          if (dCMap[k] === undefined) { dCMap[k] = dCDict.length; dCDict.push(cn || 'Unassigned'); }
+          return dCMap[k];
+        }
+        for (var dri = 0; dri < newURows.length; dri++) {
+          var dr = newURows[dri];
+          var byP = {}, dq = 0, dn = 0, dm = 0, dd = 0;
+          var uEnts = dr[2] || [];
+          for (var e = 0; e < uEnts.length; e++) {
+            var ut = uEnts[e];
+            var uFull = String(uListOut[ut[0]] || '').split('||');
+            var pn = uFull[0] || 'UNKNOWN';
+            var pIdx = getPIdx(pn);
+            var mgr = targetMgrByPartyComp[comp142(pn)] || 'Unassigned';
+            var cIdx = getCIdx(mgr);
+            if (!byP[pIdx]) byP[pIdx] = [pIdx, cIdx, 0, 0, 0, 0];
+            byP[pIdx][2] += ut[1]; byP[pIdx][3] += ut[2]; byP[pIdx][4] += ut[3]; byP[pIdx][5] += ut[4];
+            dq += ut[1]; dn += ut[2]; dm += ut[3]; dd += ut[4];
+          }
+          newDRows.push([dr[0], dr[1], Math.round(dq), Math.round(dn), Math.round(dm), Math.round(dd), Object.values(byP)]);
+        }
+        pObj.daily = { mode: snap.daily.mode || 'DATE', p: dPDict, c: dCDict, r: newDRows };
+      }
+    }
+
+    // 3. Rebuild pObj.attributes (byStore & byManager) so Category Analytics & Drawers work!
+    if (snap.attributes && typeof snap.attributes === 'object') {
+      var newAttrs = {};
+      Object.keys(snap.attributes).forEach(function(hName) {
+        var origA = snap.attributes[hName];
+        if (!origA || typeof origA !== 'object') return;
+        var newByStore = {};
+        var newByMgr = {};
+
+        // First populate from mapped subStores[].attrs (exact unit-level category data!)
+        var coveredPartyComps = new Set();
+        for (var si = 0; si < newStores.length; si++) {
+          var stN = newStores[si];
+          var subsN = stN.subStores || [];
+          var pAttrSum = {};
+          var hasAny = false;
+          for (var sj = 0; sj < subsN.length; sj++) {
+            var aMap = subsN[sj] && subsN[sj].attrs;
+            if (!aMap) continue;
+            var ak = Object.keys(aMap).find(function(k) { return normUp142(k) === normUp142(hName); });
+            if (!ak || !aMap[ak]) continue;
+            Object.keys(aMap[ak]).forEach(function(vn) {
+              var qv = Number(aMap[ak][vn]) || 0;
+              if (!qv) return;
+              hasAny = true;
+              pAttrSum[vn] = (pAttrSum[vn] || 0) + qv;
+            });
+          }
+          if (hasAny) {
+            coveredPartyComps.add(comp142(stN.party));
+            newByStore[stN.party] = pAttrSum;
+            var mN = stN.manager || 'Unassigned';
+            if (!newByMgr[mN]) newByMgr[mN] = {};
+            Object.keys(pAttrSum).forEach(function(vn) {
+              newByMgr[mN][vn] = (newByMgr[mN][vn] || 0) + pAttrSum[vn];
+            });
+          }
+        }
+
+        // Fallback: remap any 1-to-1 parties from origA.byStore not already covered by subStores[].attrs
+        if (origA.byStore && typeof origA.byStore === 'object') {
+          Object.keys(origA.byStore).forEach(function(oldP) {
+            var oldPCp = comp142(oldP);
+            var tgts = srcPartyToTargets[oldPCp];
+            var tgtList = tgts ? Object.values(tgts) : [];
+            if (tgtList.length === 1) {
+              var tp = tgtList[0].party;
+              var tpCp = comp142(tp);
+              if (coveredPartyComps.has(tpCp)) return;
+              var mp = origA.byStore[oldP] || {};
+              if (!newByStore[tp]) newByStore[tp] = {};
+              var mN2 = targetMgrByPartyComp[tpCp] || tgtList[0].manager || 'Unassigned';
+              if (!newByMgr[mN2]) newByMgr[mN2] = {};
+              Object.keys(mp).forEach(function(vn) {
+                var qv = Number(mp[vn]) || 0;
+                if (!qv) return;
+                newByStore[tp][vn] = (newByStore[tp][vn] || 0) + qv;
+                newByMgr[mN2][vn] = (newByMgr[mN2][vn] || 0) + qv;
+              });
+            }
+          });
+        }
+
+        newAttrs[hName] = {
+          values: origA.values,
+          totals: origA.totals,
+          totalsMetrics: origA.totalsMetrics,
+          byManager: newByMgr,
+          byStore: newByStore
+        };
+      });
+      pObj.attributes = newAttrs;
+      pObj._rawAttrsV1617 = newAttrs;
+    }
+
+    // 4. Rebuild pObj.cube (remap 1-to-1 parties; drop split-container rows so v16.141 uses exact unit/party attributes!)
+    if (snap.cube && Array.isArray(snap.cube.p) && Array.isArray(snap.cube.r)) {
+      var newCubeP = [], cPMap = {}, oldToNewCP = {};
+      for (var cpi = 0; cpi < snap.cube.p.length; cpi++) {
+        var oldCpName = snap.cube.p[cpi];
+        var oldCp = comp142(oldCpName);
+        var tgtsMap = srcPartyToTargets[oldCp];
+        var tgtArr = tgtsMap ? Object.values(tgtsMap) : [];
+        if (tgtArr.length === 1) {
+          var mappedP = tgtArr[0].party;
+          var mpCp = comp142(mappedP);
+          if (cPMap[mpCp] === undefined) { cPMap[mpCp] = newCubeP.length; newCubeP.push(mappedP); }
+          oldToNewCP[cpi] = cPMap[mpCp];
+        } else if (tgtArr.length > 1) {
+          // Container party split into multiple parties -> omit from cube so subStores/attributes handle exact per-party split!
+          oldToNewCP[cpi] = -1;
+        } else {
+          if (cPMap[oldCp] === undefined) { cPMap[oldCp] = newCubeP.length; newCubeP.push(oldCpName); }
+          oldToNewCP[cpi] = cPMap[oldCp];
+        }
+      }
+      var newCR = [];
+      for (var cri = 0; cri < snap.cube.r.length; cri++) {
+        var rowC = snap.cube.r[cri];
+        var npi = oldToNewCP[rowC[0]];
+        if (npi === undefined || npi < 0) continue;
+        var cpRow = rowC.slice();
+        cpRow[0] = npi;
+        newCR.push(cpRow);
+      }
+      pObj.cube = { h: snap.cube.h, p: newCubeP, v: snap.cube.v, r: newCR };
+    }
+
+    // 5. Rebuild pObj.sellOutSplit (for Sell Thru Report!)
+    if (snap.sellOutSplit && snap.sellOutSplit.byStore) {
+      var newSoStore = {}, newSoMgr = {};
+      Object.keys(snap.sellOutSplit.byStore).forEach(function(oldP) {
+        var tup = snap.sellOutSplit.byStore[oldP] || [0, 0, 0, 0];
+        var oldCp = comp142(oldP);
+        var tgtsMap = srcPartyToTargets[oldCp];
+        var tgtArr = tgtsMap ? Object.values(tgtsMap) : [];
+        if (tgtArr.length === 0) {
+          newSoStore[oldP] = tup.slice();
+          var m0 = targetMgrByPartyComp[oldCp] || 'Unassigned';
+          if (!newSoMgr[m0]) newSoMgr[m0] = [0, 0, 0, 0];
+          for (var z = 0; z < 4; z++) newSoMgr[m0][z] += Number(tup[z]) || 0;
+        } else {
+          var sumW = tgtArr.reduce(function(acc, x) { return acc + (x.net || x.qty || 1); }, 0) || 1;
+          tgtArr.forEach(function(tg) {
+            var w = (tg.net || tg.qty || 1) / sumW;
+            if (!newSoStore[tg.party]) newSoStore[tg.party] = [0, 0, 0, 0];
+            var mn = targetMgrByPartyComp[comp142(tg.party)] || tg.manager || 'Unassigned';
+            if (!newSoMgr[mn]) newSoMgr[mn] = [0, 0, 0, 0];
+            for (var z = 0; z < 4; z++) {
+              var partV = (Number(tup[z]) || 0) * w;
+              newSoStore[tg.party][z] += partV;
+              newSoMgr[mn][z] += partV;
+            }
+          });
+        }
+      });
+      Object.keys(newSoStore).forEach(function(k) { newSoStore[k] = newSoStore[k].map(Math.round); });
+      Object.keys(newSoMgr).forEach(function(k) { newSoMgr[k] = newSoMgr[k].map(Math.round); });
+      pObj.sellOutSplit = { byStore: newSoStore, byMgr: newSoMgr };
+    }
+
+    // Keep v16.140 snapshot synchronized so Hide/Restore works cleanly ON TOP of matched Sell Out!
+    if (pObj._k140OrigSnap) {
+      pObj._k140OrigSnap = {
+        stores: pObj.stores.slice(),
+        pending: pObj._k140OrigSnap.pending,
+        managers: pObj.managers.map(function(m) { return Object.assign({}, m); }),
+        grandTotal: pObj.grandTotal ? Object.assign({}, pObj.grandTotal) : null,
+        summary: pObj.summary ? Object.assign({}, pObj.summary) : null,
+        daily: pObj.daily || null,
+        unitDaily: pObj.unitDaily || null,
+        cube: pObj.cube || null,
+        attributes: pObj.attributes || null,
+        bills: pObj._k140OrigSnap.bills || null,
+        sellOutSplit: pObj.sellOutSplit || null
+      };
+      delete pObj._k140AppliedSig;
+    }
+
+    return anyMapped;
+  }
+
+  function applySellOutMatchingToPayload142(forceAll) {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD || !LIVE_PAYLOAD.datasets || !LIVE_PAYLOAD.datasets.SELL_OUT) {
+      return false;
+    }
+    var sig = getMapSig142();
+    var soDs = LIVE_PAYLOAD.datasets.SELL_OUT;
+    var anyChanged = false;
+
+    Object.keys(soDs).forEach(function(brand) {
+      var bMap = soDs[brand];
+      if (!bMap || typeof bMap !== 'object') return;
+      var catalog = buildTertiaryUnitCatalog142(brand);
+      Object.keys(bMap).forEach(function(pk) {
+        var pObj = bMap[pk];
+        if (!pObj || typeof pObj !== 'object') return;
+        if (!forceAll && pObj._k142AppliedSig === sig) return;
+        if (projectSellOutPeriod142(pObj, brand, catalog)) anyChanged = true;
+        pObj._k142AppliedSig = sig;
+      });
+    });
+    return anyChanged;
+  }
+
+  function clearCachesAndRerenderAll142() {
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+      if (!LIVE_PAYLOAD._k142RealIso) LIVE_PAYLOAD._k142RealIso = LIVE_PAYLOAD.generatedAtIso || '';
+      STATE142.cacheVer++;
+      LIVE_PAYLOAD.generatedAtIso = LIVE_PAYLOAD._k142RealIso + '#so' + STATE142.cacheVer;
+      LIVE_PAYLOAD._v1663MergeAppliedSig = '';
+    }
+    var gc = document.querySelector('.grand-card');
+    if (gc) gc.removeAttribute('data-k129-hero-sig');
+    var tb = document.getElementById('liveStoreTbody');
+    if (tb) tb.removeAttribute('data-k133-fy-sig');
+    var locked = document.querySelectorAll('[data-k137-lock]');
+    for (var i = 0; i < locked.length; i++) locked[i].removeAttribute('data-k137-lock');
+
+    applySellOutMatchingToPayload142(true);
+    if (!document.getElementById('viewerPinInp') && typeof window.renderApp === 'function') {
+      window.renderApp();
+    }
+  }
+
+  // =========================================================================
+  // 5. COLLECT SELL OUT SOURCES FOR MATCHER MODAL (UNMATCHED / MATCHED / ALL)
+  // =========================================================================
+  function analyzeSellOutSourcesForBrand142(brand) {
+    var catalog = buildTertiaryUnitCatalog142(brand);
+    var srcMap = {};
+    var soBrandMap = (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets.SELL_OUT && LIVE_PAYLOAD.datasets.SELL_OUT[brand])
+      ? LIVE_PAYLOAD.datasets.SELL_OUT[brand] : {};
+
+    Object.keys(soBrandMap).forEach(function(pk) {
+      if (pk.indexOf('FULL_FY::') === 0) return; // avoid double counting FY vs months
+      var pObj = soBrandMap[pk];
+      if (!pObj) return;
+      backupSellOutSnap142(pObj);
+      var snap = pObj._k142OrigSoSnap;
+      if (!snap || !Array.isArray(snap.stores)) return;
+
+      for (var i = 0; i < snap.stores.length; i++) {
+        var st = snap.stores[i];
+        if (!st || !st.party) continue;
+        var srcP = st.party;
+        var isCont = isSellOutContainerName142(srcP);
+        var hasSubs = Array.isArray(st.subStores) && st.subStores.length > 0;
+        var leaves = (hasSubs && (st.subStores.length > 1 || isCont))
+          ? st.subStores.map(function(su) { return { p: srcP, u: su.store, q: Number(su.qty) || 0, n: Number(su.net) || 0 }; })
+          : [{ p: srcP, u: (hasSubs && st.subStores[0] && st.subStores[0].store) ? st.subStores[0].store : srcP, q: Number(st.qty) || 0, n: Number(st.net) || 0 }];
+
+        for (var j = 0; j < leaves.length; j++) {
+          var lf = leaves[j];
+          var key = comp142(lf.u || lf.p);
+          if (!key) continue;
+          if (!srcMap[key]) {
+            srcMap[key] = { key: key, srcParty: lf.p, srcUnit: lf.u || lf.p, qty: 0, net: 0, months: new Set() };
+          }
+          srcMap[key].qty += lf.q;
+          srcMap[key].net += lf.n;
+          srcMap[key].months.add(pk);
+        }
+      }
+    });
+
+    var items = Object.values(srcMap).map(function(it) {
+      var hit = resolveSellOutTarget142(brand, it.srcParty, it.srcUnit, catalog);
+      var sug = !hit ? findBestSuggestion142(it.srcUnit, catalog) : null;
+      return {
+        key: it.key,
+        srcParty: it.srcParty,
+        srcUnit: it.srcUnit,
+        qty: Math.round(it.qty),
+        net: Math.round(it.net),
+        monthCount: it.months.size,
+        matched: !!hit,
+        matchType: hit ? hit.matchType : 'UNMATCHED',
+        targetParty: hit ? hit.party : '',
+        targetUnit: hit ? hit.unit : '',
+        targetMgr: hit ? hit.manager : '',
+        suggestion: sug
+      };
+    }).sort(function(a, b) {
+      if (a.matched !== b.matched) return a.matched ? 1 : -1;
+      return (Math.abs(b.net) - Math.abs(a.net)) || (Math.abs(b.qty) - Math.abs(a.qty)) || a.srcUnit.localeCompare(b.srcUnit);
+    });
+
+    return { catalog: catalog, items: items };
+  }
+
+  function getUnmatchedCountForActiveBrand142() {
+    var br = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+    var info = analyzeSellOutSourcesForBrand142(br);
+    return info.items.filter(function(x) { return !x.matched; }).length;
+  }
+
+  // =========================================================================
+  // 6. SELL OUT UNIT / PARTY MATCHER MODAL UI
+  // =========================================================================
+  var modalRoot142 = document.getElementById('kritoSoMatchModalRootV16142');
+  if (!modalRoot142) {
+    modalRoot142 = document.createElement('div');
+    modalRoot142.id = 'kritoSoMatchModalRootV16142';
+    modalRoot142.addEventListener('click', function(ev) {
+      if (ev.target === modalRoot142) closeMatcherModal142();
+    });
+    document.body.appendChild(modalRoot142);
+  }
+
+  function openMatcherModal142() {
+    STATE142.modalOpen = true;
+    STATE142.brand = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+    STATE142.searchQ = '';
+    STATE142.statusMsg = '';
+    var info = analyzeSellOutSourcesForBrand142(STATE142.brand);
+    var unmCnt = info.items.filter(function(x) { return !x.matched; }).length;
+    STATE142.tab = unmCnt > 0 ? 'UNMATCHED' : 'ALL';
+    renderMatcherModal142();
+  }
+
+  function closeMatcherModal142() {
+    STATE142.modalOpen = false;
+    modalRoot142.classList.remove('is-open');
+    modalRoot142.innerHTML = '';
+  }
+
+  function persistMappingChange142(msg) {
+    STATE142.updatedAtMs = Date.now();
+    STATE142.statusMsg = msg || '✅ Mapping updated & syncing to Cloud...';
+    saveLocal142();
+    clearCachesAndRerenderAll142();
+    renderMatcherModal142();
+    saveCloud142().then(function(ok) {
+      if (STATE142.modalOpen) {
+        STATE142.statusMsg = ok
+          ? '☁️ Permanently Saved to Cloud — Pure page par sabhi viewers ko ab yahi matched Sell Out dikhega!'
+          : '💾 Saved locally on this device (Cloud sync retry pending)';
+        var el = document.getElementById('k142FootStatus');
+        if (el) el.textContent = STATE142.statusMsg;
+      }
+    });
+  }
+
+  function renderMatcherModal142() {
+    if (!STATE142.modalOpen) { closeMatcherModal142(); return; }
+    modalRoot142.classList.add('is-open');
+
+    var brands = getAvailBrands142();
+    if (brands.indexOf(STATE142.brand) === -1) STATE142.brand = brands[0];
+
+    var analysis = analyzeSellOutSourcesForBrand142(STATE142.brand);
+    var catalog = analysis.catalog;
+    var items = analysis.items;
+
+    var unmList = items.filter(function(x) { return !x.matched; });
+    var autoCnt = items.filter(function(x) { return x.matchType === 'AUTO'; }).length;
+    var manCnt  = items.filter(function(x) { return x.matchType === 'MANUAL'; }).length;
+    var matList = items.filter(function(x) { return x.matched; });
+
+    var baseList = STATE142.tab === 'UNMATCHED' ? unmList : (STATE142.tab === 'MATCHED' ? matList : items);
+    var q = String(STATE142.searchQ || '').trim().toLowerCase();
+    var vis = q ? baseList.filter(function(x) {
+      return x.srcUnit.toLowerCase().indexOf(q) !== -1 ||
+             x.srcParty.toLowerCase().indexOf(q) !== -1 ||
+             x.targetParty.toLowerCase().indexOf(q) !== -1 ||
+             x.targetUnit.toLowerCase().indexOf(q) !== -1;
+    }) : baseList;
+
+    // Build options HTML once for all Target Tertiary Party -> Unit/Location rows
+    var unitOptionsArr = catalog.units.map(function(u) {
+      return { val: u.party + '|||' + u.unit, text: stripBrand142(u.party) + ' ➔ ' + u.unit + ' (' + u.manager + ')' };
+    });
+
+    var rowsHtml = vis.map(function(it, idx) {
+      var curVal = it.matched ? (it.targetParty + '|||' + it.targetUnit) : '';
+      var sugVal = (!it.matched && it.suggestion && it.suggestion.target)
+        ? (it.suggestion.target.party + '|||' + it.suggestion.target.unit) : '';
+
+      var optsHtml = '<option value="">-- Select Tertiary Party ➔ Unit / Location --</option>';
+      for (var oi = 0; oi < unitOptionsArr.length; oi++) {
+        var o = unitOptionsArr[oi];
+        var isSel = (curVal && curVal === o.val);
+        var isSug = (!curVal && sugVal && sugVal === o.val);
+        optsHtml += '<option value="' + esc142(o.val) + '"' + (isSel ? ' selected' : '') + '>' + (isSug ? '★ [Suggested] ' : '') + esc142(o.text) + '</option>';
+      }
+
+      var statusBadge = it.matchType === 'MANUAL'
+        ? '<span class="k142-badge k142-bg-man">🔧 Manual</span>'
+        : (it.matchType === 'AUTO'
+          ? '<span class="k142-badge k142-bg-auto">✅ Auto</span>'
+          : '<span class="k142-badge k142-bg-unm">⚠️ Unmatched</span>');
+
+      var sugHintHtml = (!it.matched && it.suggestion && it.suggestion.target)
+        ? '<div class="k142-sug-pill">💡 Suggested: ' + esc142(stripBrand142(it.suggestion.target.party)) + ' ➔ ' + esc142(it.suggestion.target.unit) + '</div>'
+        : '';
+
+      var showSubParent = comp142(it.srcParty) !== comp142(it.srcUnit);
+
+      return '<tr class="' + (it.matched ? '' : 'is-unm') + '">' +
+        '<td>' + (idx + 1) + '</td>' +
+        '<td>' +
+          '<div style="font-weight:800;color:#0f172a;">' + esc142(it.srcUnit) + '</div>' +
+          (showSubParent ? '<div style="font-size:10px;color:#64748b;font-weight:700;">Raw Party: ' + esc142(it.srcParty) + '</div>' : '') +
+          sugHintHtml +
+        '</td>' +
+        '<td style="text-align:right;white-space:nowrap;font-weight:800;">' + fmtQ142(it.qty) + ' Qty<div style="font-size:10.5px;color:#0284c7;">' + fmtI142(it.net) + '</div></td>' +
+        '<td>' + statusBadge + '</td>' +
+        '<td>' +
+          '<select class="k142-sel" data-k142-sel-key="' + esc142(it.key) + '" data-k142-src-label="' + esc142(it.srcUnit) + '">' + optsHtml + '</select>' +
+        '</td>' +
+        '<td style="white-space:nowrap;">' +
+          (it.matched
+            ? '<button type="button" class="k142-btn k142-btn-del" data-k142-unmap="' + esc142(it.key) + '" title="Unmap / Clear Match">✖ Unmap</button>'
+            : (sugVal
+              ? '<button type="button" class="k142-btn k142-btn-ok" data-k142-apply-sug="' + esc142(it.key) + '" data-k142-sug-val="' + esc142(sugVal) + '" data-k142-src-label="' + esc142(it.srcUnit) + '">✓ Apply</button>'
+              : '<span style="font-size:10.5px;color:#94a3b8;font-weight:700;">Select dropdown</span>')) +
+        '</td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b;font-weight:700;">' + (STATE142.tab === 'UNMATCHED' ? '🎉 Badhai ho! Is brand ke sabhi Sell Out units matched hain!' : 'Is filter mein koi Sell Out record nahi mila.') + '</td></tr>';
+
+    var brandPillsHtml = brands.map(function(b) {
+      return '<button type="button" class="k142-b-pill' + (b === STATE142.brand ? ' is-on' : '') + '" data-k142-brand="' + esc142(b) + '">' + esc142(b) + '</button>';
+    }).join('');
+
+    var sugAvailCnt = unmList.filter(function(x) { return !!(x.suggestion && x.suggestion.target); }).length;
+    var activeId = document.activeElement ? document.activeElement.id : '';
+    var caret = (activeId === 'k142SearchInp') ? (document.activeElement.selectionStart || 0) : -1;
+
+    modalRoot142.innerHTML =
+      '<div class="k142-card">' +
+        '<div class="k142-head">' +
+          '<div>' +
+            '<div style="font-size:16.5px;font-weight:900;">🔗 Sell Out ➔ Party &amp; Unit/Location Permanent Matcher (Admin Only)</div>' +
+            '<div style="font-size:11.5px;color:#bae6fd;margin-top:2px;">Sell Out party/unit names ko Tertiary Party + Unit/Location ke saath permanent match karein (Pure page + Category Analytics + Sell Thru par apply hoga)</div>' +
+          '</div>' +
+          '<button type="button" class="k142-btn" data-k142-close="1" style="background:#ef4444;color:#fff;padding:7px 14px;">✖ Close</button>' +
+        '</div>' +
+        '<div class="k142-kpis">' +
+          '<div class="k142-kpi is-blu"><div class="k142-kpi-l">Total Sell Out Units</div><div class="k142-kpi-v">' + items.length + '</div></div>' +
+          '<div class="k142-kpi is-grn"><div class="k142-kpi-l">Matched (Auto + Manual)</div><div class="k142-kpi-v">' + matList.length + ' <span style="font-size:11px;font-weight:700;color:#475569;">(' + autoCnt + ' Auto, ' + manCnt + ' Manual)</span></div></div>' +
+          '<div class="k142-kpi ' + (unmList.length > 0 ? 'is-red' : 'is-grn') + '"><div class="k142-kpi-l">Unmatched Sell Out</div><div class="k142-kpi-v">' + unmList.length + '</div></div>' +
+          '<div class="k142-kpi"><div class="k142-kpi-l">Tertiary Units Available</div><div class="k142-kpi-v">' + catalog.units.length + '</div></div>' +
+        '</div>' +
+        '<div class="k142-subbar">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<div style="display:inline-flex;gap:4px;">' + brandPillsHtml + '</div>' +
+            '<div class="k142-tabs">' +
+              '<button type="button" class="k142-tab is-warn' + (STATE142.tab === 'UNMATCHED' ? ' is-on' : '') + '" data-k142-tab="UNMATCHED">⚠️ Unmatched (' + unmList.length + ')</button>' +
+              '<button type="button" class="k142-tab is-ok' + (STATE142.tab === 'MATCHED' ? ' is-on' : '') + '" data-k142-tab="MATCHED">✅ Matched (' + matList.length + ')</button>' +
+              '<button type="button" class="k142-tab' + (STATE142.tab === 'ALL' ? ' is-on' : '') + '" data-k142-tab="ALL">📋 All (' + items.length + ')</button>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
+            (sugAvailCnt > 0 ? '<button type="button" class="k142-btn k142-btn-warn" data-k142-apply-all-sug="1">💡 Auto-Match ' + sugAvailCnt + ' Suggested</button>' : '') +
+            '<input type="text" id="k142SearchInp" value="' + esc142(STATE142.searchQ) + '" placeholder="🔍 Search Sell Out / Party / Unit..." style="padding:5px 10px;border:1.5px solid #cbd5e1;border-radius:7px;font-size:12px;width:230px;font-weight:600;">' +
+          '</div>' +
+        '</div>' +
+        '<div class="k142-body">' +
+          '<table class="k142-tbl">' +
+            '<thead><tr>' +
+              '<th style="width:36px;">#</th>' +
+              '<th>Sell Out Party / Unit Name</th>' +
+              '<th style="text-align:right;">Sell Out Total</th>' +
+              '<th>Status</th>' +
+              '<th>Map To Tertiary Party ➔ Unit / Location</th>' +
+              '<th>Action</th>' +
+            '</tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+        '<div class="k142-foot">' +
+          '<span id="k142FootStatus">' + esc142(STATE142.statusMsg || '💡 Dropdown se Party ➔ Unit select karte hi permanent Cloud save ho jata hai.') + '</span>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" class="k142-btn k142-btn-soft" data-k142-close="1">Done</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    if (caret >= 0) {
+      var sEl = document.getElementById('k142SearchInp');
+      if (sEl) { sEl.focus(); try { sEl.setSelectionRange(caret, caret); } catch (e) {} }
+    }
+  }
+
+  modalRoot142.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[data-k142-close]')) { closeMatcherModal142(); return; }
+
+    var bBtn = t.closest('[data-k142-brand]');
+    if (bBtn) {
+      STATE142.brand = bBtn.getAttribute('data-k142-brand') || STATE142.brand;
+      STATE142.searchQ = '';
+      renderMatcherModal142();
+      return;
+    }
+
+    var tabBtn = t.closest('[data-k142-tab]');
+    if (tabBtn) {
+      STATE142.tab = tabBtn.getAttribute('data-k142-tab') || 'ALL';
+      renderMatcherModal142();
+      return;
+    }
+
+    var sugBtn = t.closest('[data-k142-apply-sug]');
+    if (sugBtn) {
+      var key = sugBtn.getAttribute('data-k142-apply-sug');
+      var val = sugBtn.getAttribute('data-k142-sug-val') || '';
+      var lbl = sugBtn.getAttribute('data-k142-src-label') || key;
+      var pts = val.split('|||');
+      if (key && pts.length === 2) {
+        if (!STATE142.manualMap[STATE142.brand]) STATE142.manualMap[STATE142.brand] = {};
+        STATE142.manualMap[STATE142.brand][key] = { party: pts[0], unit: pts[1], srcLabel: lbl };
+        persistMappingChange142('✅ Matched: ' + lbl + ' ➔ ' + pts[1]);
+      }
+      return;
+    }
+
+    if (t.closest('[data-k142-apply-all-sug]')) {
+      var an = analyzeSellOutSourcesForBrand142(STATE142.brand);
+      if (!STATE142.manualMap[STATE142.brand]) STATE142.manualMap[STATE142.brand] = {};
+      var cnt = 0;
+      an.items.forEach(function(it) {
+        if (!it.matched && it.suggestion && it.suggestion.target) {
+          STATE142.manualMap[STATE142.brand][it.key] = {
+            party: it.suggestion.target.party,
+            unit: it.suggestion.target.unit,
+            srcLabel: it.srcUnit
+          };
+          cnt++;
+        }
+      });
+      if (cnt > 0) persistMappingChange142('💡 Auto-Matched ' + cnt + ' suggested Sell Out units!');
+      return;
+    }
+
+    var unmBtn = t.closest('[data-k142-unmap]');
+    if (unmBtn) {
+      var uk = unmBtn.getAttribute('data-k142-unmap');
+      if (uk) {
+        if (!STATE142.manualMap[STATE142.brand]) STATE142.manualMap[STATE142.brand] = {};
+        STATE142.manualMap[STATE142.brand][uk] = { unmapped: true };
+        persistMappingChange142('✖ Unmapped Sell Out entry');
+      }
+      return;
+    }
+  });
+
+  modalRoot142.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el || !el.getAttribute) return;
+    var sk = el.getAttribute('data-k142-sel-key');
+    if (!sk) return;
+    var val = String(el.value || '');
+    var lbl = el.getAttribute('data-k142-src-label') || sk;
+    if (!STATE142.manualMap[STATE142.brand]) STATE142.manualMap[STATE142.brand] = {};
+    if (!val) {
+      STATE142.manualMap[STATE142.brand][sk] = { unmapped: true };
+      persistMappingChange142('✖ Unmapped: ' + lbl);
+    } else {
+      var pts = val.split('|||');
+      if (pts.length === 2) {
+        STATE142.manualMap[STATE142.brand][sk] = { party: pts[0], unit: pts[1], srcLabel: lbl };
+        persistMappingChange142('✅ Permanently Matched: ' + lbl + ' ➔ ' + stripBrand142(pts[0]) + ' / ' + pts[1]);
+      }
+    }
+  });
+
+  modalRoot142.addEventListener('input', function(ev) {
+    if (ev.target && ev.target.id === 'k142SearchInp') {
+      STATE142.searchQ = ev.target.value || '';
+      renderMatcherModal142();
+    }
+  });
+
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape') {
+      if (pwdModal.classList.contains('is-open')) { ev.stopPropagation(); closePwdModal142(); }
+      else if (STATE142.modalOpen) { ev.stopPropagation(); closeMatcherModal142(); }
+    }
+  }, true);
+
+  // =========================================================================
+  // 7. MOUNT BUTTON IN OPTIONS MENU (#kritoMoreOptsMenuV16109) + LOCK BADGE
+  // =========================================================================
+  function injectSellOutMatcherOption142() {
+    var menu = document.getElementById('kritoMoreOptsMenuV16109');
+    if (!menu) return;
+
+    // Add visible 🔒 icon on Hide/Restore button so everyone knows it is password protected
+    var exclBtn = menu.querySelector('#k140OptExclBtn');
+    if (exclBtn) {
+      var sp = exclBtn.querySelector('span');
+      if (sp && sp.textContent.indexOf('🔒') === -1) {
+        sp.textContent = '🔒 ' + sp.textContent;
+      }
+    }
+
+    var old = menu.querySelector('#k142OptSoMatchBtn');
+    if (old) old.remove();
+
+    var unmCnt = getUnmatchedCountForActiveBrand142();
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'k142OptSoMatchBtn';
+    btn.className = 'k109-opt-item';
+    btn.style.cssText = 'background:#f0f9ff;border-color:#7dd3fc;color:#075985;';
+    btn.innerHTML =
+      '<span>🔒 🔗 Sell Out Unit Matcher</span>' +
+      '<span class="k109-opt-badge" style="background:' + (unmCnt > 0 ? '#dc2626' : '#059669') + ';">' + (unmCnt > 0 ? (unmCnt + ' Unm') : '✓ OK') + '</span>';
+
+    btn.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var oBtn = document.getElementById('kritoMoreOptsBtnV16109');
+      if (oBtn && oBtn.classList.contains('is-open')) oBtn.click();
+      else menu.classList.remove('is-open');
+
+      promptAdminPassword142('🔗 Sell Out Unit / Party Matcher', openMatcherModal142);
+    });
+    menu.appendChild(btn);
+  }
+
+  document.addEventListener('click', function(ev) {
+    if (ev.target && ev.target.closest && (ev.target.closest('#kritoMoreOptsBtnV16109') || ev.target.closest('#kritoMoreOptsMenuV16109'))) {
+      setTimeout(injectSellOutMatcherOption142, 22);
+    }
+  }, true);
+
+  // =========================================================================
+  // 8. HOOK LIVE DATA FETCH & RENDER SO SELL OUT MATCHES PERMANENTLY ON EVERY LOAD
+  // =========================================================================
+  if (typeof window.fetchLiveReportData === 'function' && !window.fetchLiveReportData._v16142) {
+    var origFetch142 = window.fetchLiveReportData;
+    window.fetchLiveReportData = async function() {
+      if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD._k142RealIso) {
+        LIVE_PAYLOAD.generatedAtIso = LIVE_PAYLOAD._k142RealIso;
+      }
+      var res = await origFetch142.apply(this, arguments);
+      try { applySellOutMatchingToPayload142(false); } catch (e) {}
+      return res;
+    };
+    window.fetchLiveReportData._v16142 = true;
+  }
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16142) {
+    var origRender142 = window.renderApp;
+    window.renderApp = renderApp = function() {
+      try { applySellOutMatchingToPayload142(false); } catch (e) {}
+      return origRender142.apply(this, arguments);
+    };
+    window.renderApp._v16142 = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    var chNow = applySellOutMatchingToPayload142(false);
+    if (chNow && !document.getElementById('viewerPinInp') && typeof window.renderApp === 'function') {
+      window.renderApp();
+    }
+  }
+
+  fetchCloud142().then(function(cloudChanged) {
+    if (cloudChanged && typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+      clearCachesAndRerenderAll142();
+    }
+  });
+})();
+</script>
 </body>
 </html>
