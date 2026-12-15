@@ -55935,7 +55935,7 @@ start30SecCountdownLoop();
   }
 
   // =========================================================================
-  // PART 2: CATEGORY SALE ANALYTICS POPUP UPGRADE
+  // PART 2: CATEGORY SALE ANALYTICS POPUP UPGRADE (WITH TILL DATE + PARTY SWITCHER + GROWTH/DE-GROWTH)
   // =========================================================================
   var TYPE_LABELS_129 = {
     TERTIARY:     '🔥 Tertiary',
@@ -55968,6 +55968,7 @@ start30SecCountdownLoop();
     { id: 'Q3', label: 'Q3 (Aug – Oct)', months: ['AUG','SEP','OCT'] },
     { id: 'Q4', label: 'Q4 (Nov – Jan)', months: ['NOV','DEC','JAN'] }
   ];
+  var SHORT_MON_129 = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   if (!document.getElementById('kritoV16129CatCss')) {
     var st = document.createElement('style');
@@ -55998,16 +55999,38 @@ start30SecCountdownLoop();
       '.k129-dd-btn.is-active{border-color:#059669;background:#ecfdf5;color:#065f46;}',
       '.k129-dd-btn.is-item-on{border-color:#7c3aed;background:#f5f3ff;color:#5b21b6;}',
       '.k129-dd-btn.is-unit-on{border-color:#0284c7;background:#e0f2fe;color:#0369a1;}',
-      '.k129-dd-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:100085;min-width:245px;max-width:330px;background:#ffffff;border:1.5px solid #94a3b8;border-radius:10px;box-shadow:0 14px 36px rgba(15,23,42,0.22);padding:8px;display:flex;flex-direction:column;gap:6px;}',
+      '.k129-dd-btn.is-party-btn{border-color:#4f46e5;background:#eef2ff;color:#312e81;}',
+      '.k129-dd-btn.is-party-grow{border-color:#16a34a !important;background:#dcfce7 !important;color:#14532d !important;}',
+      '.k129-dd-btn.is-party-down{border-color:#dc2626 !important;background:#fee2e2 !important;color:#991b1b !important;}',
+      '.k129-dd-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:100085;min-width:260px;max-width:380px;background:#ffffff;border:1.5px solid #94a3b8;border-radius:10px;box-shadow:0 14px 36px rgba(15,23,42,0.22);padding:8px;display:flex;flex-direction:column;gap:6px;}',
+      '.k129-dd-menu.is-wide{min-width:340px;max-width:440px;}',
       '.k129-dd-top{display:flex;align-items:center;justify-content:space-between;gap:5px;padding-bottom:5px;border-bottom:1px solid #e2e8f0;}',
       '.k129-dd-act{padding:3px 8px;border-radius:5px;border:none;font-size:10.5px;font-weight:800;cursor:pointer;}',
       '.k129-dd-search{width:100%;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;font-weight:600;box-sizing:border-box;}',
-      '.k129-dd-list{max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px;}',
-      '.k129-dd-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;border-radius:6px;font-size:11.5px;font-weight:700;color:#1e293b;cursor:pointer;user-select:none;}',
+      '.k129-dd-list{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px;}',
+      '.k129-dd-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:6px;font-size:11.5px;font-weight:700;color:#1e293b;cursor:pointer;user-select:none;}',
       '.k129-dd-item:hover{background:#f1f5f9;}',
       '.k129-dd-item.is-chk{background:#eef2ff;color:#312e81;}',
       '.k129-dd-item input{margin:0;width:14px;height:14px;accent-color:#4f46e5;cursor:pointer;flex-shrink:0;}',
       '.k129-dd-qty{font-size:10px;font-weight:800;color:#64748b;background:#f1f5f9;padding:1px 6px;border-radius:99px;flex-shrink:0;}',
+
+      '.k129-till-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:8px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:11.5px;font-weight:800;cursor:pointer;user-select:none;white-space:nowrap;transition:0.15s;}',
+      '.k129-till-btn:hover{border-color:#059669;background:#ecfdf5;}',
+      '.k129-till-btn.is-on{border-color:#059669;background:linear-gradient(135deg,#059669,#047857);color:#ffffff;box-shadow:0 2px 7px rgba(5,150,105,0.32);}',
+      '.k129-till-btn input{margin:0;width:14px;height:14px;accent-color:#ffffff;cursor:pointer;}',
+
+      '.k129-trend-grp{display:inline-flex;align-items:center;background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:8px;padding:2px;gap:2px;}',
+      '.k129-trend-btn{border:none;background:transparent;color:#475569;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}',
+      '.k129-trend-btn:hover{background:#e2e8f0;color:#0f172a;}',
+      '.k129-trend-btn.is-all-on{background:#1e293b;color:#ffffff;}',
+      '.k129-trend-btn.is-grow-on{background:#16a34a;color:#ffffff;box-shadow:0 2px 6px rgba(22,163,74,0.35);}',
+      '.k129-trend-btn.is-down-on{background:#dc2626;color:#ffffff;box-shadow:0 2px 6px rgba(220,38,38,0.35);}',
+
+      '.k129-trend-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:800;white-space:nowrap;}',
+      '.k129-tp-grow{background:#dcfce7;color:#15803d;border:1px solid #86efac;}',
+      '.k129-tp-down{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;}',
+      '.k129-tp-new{background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;}',
+      '.k129-tp-flat{background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;}',
 
       '.k129-reset-chip{padding:4px 9px;border-radius:7px;border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:800;cursor:pointer;}',
       '.k129-reset-chip:hover{background:#fee2e2;}',
@@ -56042,6 +56065,8 @@ start30SecCountdownLoop();
     selectedHalves: [],
     selectedQuarters: [],
     selectedMonths: [],
+    tillDate: true,       // Default SELECTED (Till Date ON)
+    trendFilter: 'ALL',   // 'ALL' | 'GROWTH' | 'DEGROWTH'
     openMenu: '',
     menuSearch: '',
     tableSearch: ''
@@ -56074,10 +56099,29 @@ start30SecCountdownLoop();
     var p = ((c - l) / Math.abs(l)) * 100;
     return '<span class="' + (p >= 0 ? 'gr-pos' : 'gr-neg') + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
   }
+  function classifyTrend129(cy, ly) {
+    var c = Number(cy) || 0, l = Number(ly) || 0;
+    if (l > 0) {
+      var pct = ((c - l) / Math.abs(l)) * 100;
+      if (pct > 0.05) return { kind: 'GROWTH', pct: pct };
+      if (pct < -0.05) return { kind: 'DEGROWTH', pct: pct };
+      return { kind: 'FLAT', pct: 0 };
+    }
+    if (c > 0) return { kind: 'GROWTH', pct: 100, isNew: true };
+    return { kind: 'FLAT', pct: 0 };
+  }
+  function trendPillHtml129(cy, ly) {
+    var tr = classifyTrend129(cy, ly);
+    if (tr.isNew) return '<span class="k129-trend-pill k129-tp-new">★ New / Growth</span>';
+    if (tr.kind === 'GROWTH') return '<span class="k129-trend-pill k129-tp-grow">📈 Growth</span>';
+    if (tr.kind === 'DEGROWTH') return '<span class="k129-trend-pill k129-tp-down">📉 De-Growth</span>';
+    return '<span class="k129-trend-pill k129-tp-flat">➖ Flat</span>';
+  }
   function parseMon(pk) {
     var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
     return (m && MON_NUM[m[1]]) ? { mon3: m[1], monNum: MON_NUM[m[1]], year: parseInt(m[2], 10) } : null;
   }
+  function daysInMon129(y, m1) { return new Date(y, m1, 0).getDate(); }
   function monToFy(pk) {
     var p = parseMon(pk); if (!p) return '';
     var sy = p.monNum <= 3 ? (p.year - 1) : p.year;
@@ -56086,6 +56130,22 @@ start30SecCountdownLoop();
   function shiftMon(pk, dy) { var p = parseMon(pk); return p ? (p.mon3 + '-' + (p.year + dy)) : ''; }
   function fyStart(fy) { var m = String(fy || '').match(/^(\d{4})-(\d{2})$/); return m ? parseInt(m[1], 10) : 0; }
   function shiftFy(fy, dy) { var s = fyStart(fy); return s ? ((s + dy) + '-' + pad2((s + dy + 1) % 100)) : ''; }
+
+  // Till Date Cutoff Spec (Yesterday = Current Date - 1 Day, matching KRITO Live standard)
+  function getTillDateSpec129() {
+    var now = new Date();
+    var ny = now.getFullYear(), nm = now.getMonth() + 1, nd = now.getDate();
+    var totalD = daysInMon129(ny, nm);
+    var cutDay = Math.max(1, Math.min(nd - 1, totalD));
+    var monUp = ['','JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][nm] || 'DEC';
+    return {
+      year: ny,
+      monNum: nm,
+      cutDay: cutDay,
+      curMonKey: monUp + '-' + ny,
+      shortTag: cutDay + ' ' + (SHORT_MON_129[nm] || monUp)
+    };
+  }
 
   function getPeriodMonthsForFyAndMode129(fy, reportMode, selHalves, selQuarters) {
     var sy = fyStart(fy);
@@ -56221,26 +56281,252 @@ start30SecCountdownLoop();
     };
   }
 
-  function collectPartyUnits129(ds, periodKeys, partyName) {
-    var pCp = comp(partyName), unitMap = {};
-    for (var i = 0; i < periodKeys.length; i++) {
-      var pObj = ds[periodKeys[i]];
-      if (!pObj || !Array.isArray(pObj.stores)) continue;
-      for (var s = 0; s < pObj.stores.length; s++) {
-        var st = pObj.stores[s]; if (!st || !st.party || comp(st.party) !== pCp) continue;
-        var subs = (Array.isArray(st.subStores) && st.subStores.length > 0)
-          ? st.subStores
-          : [{ store: st.party, qty: st.qty || 0, net: st.net || 0 }];
+  // Exact actuals for a period (Full Month)
+  function getExactActualsForPeriod129(pObj, partyName, unitSet, brandWideFallback) {
+    var o = { qty: 0, net: 0, mrp: 0, disc: 0 };
+    if (!pObj) return o;
+    if (brandWideFallback) {
+      var gt = pObj.grandTotal || pObj.summary;
+      if (gt) return { qty: Number(gt.qty) || 0, net: Number(gt.net) || 0, mrp: Number(gt.mrp) || 0, disc: Number(gt.disc) || 0 };
+    }
+    if (!Array.isArray(pObj.stores)) return o;
+    var pUp = normUp(partyName), pCp = comp(partyName);
+    var hasUnits = !!(unitSet && unitSet.size > 0);
+    for (var s = 0; s < pObj.stores.length; s++) {
+      var st = pObj.stores[s]; if (!st || !st.party) continue;
+      if (!brandWideFallback && normUp(st.party) !== pUp && comp(st.party) !== pCp) continue;
+      if (hasUnits) {
+        var subs = (Array.isArray(st.subStores) && st.subStores.length > 0) ? st.subStores : [{ store: st.party, qty: st.qty, net: st.net, mrp: st.mrp, disc: st.disc }];
         for (var j = 0; j < subs.length; j++) {
-          var su = subs[j]; if (!su || !su.store) continue;
-          var uUp = normUp(su.store);
-          if (!unitMap[uUp]) unitMap[uUp] = { name: su.store, qty: 0, net: 0 };
-          unitMap[uUp].qty += Number(su.qty) || 0;
-          unitMap[uUp].net += Number(su.net) || 0;
+          var su = subs[j];
+          if (su && (unitSet.has(normUp(su.store)) || unitSet.has(comp(su.store)))) {
+            o.qty += Number(su.qty) || 0; o.net += Number(su.net) || 0; o.mrp += Number(su.mrp) || 0; o.disc += Number(su.disc) || 0;
+          }
+        }
+      } else {
+        o.qty += Number(st.qty) || 0; o.net += Number(st.net) || 0; o.mrp += Number(st.mrp) || 0; o.disc += Number(st.disc) || 0;
+      }
+    }
+    return o;
+  }
+
+  // Exact Till-Date actuals for a month pk up to maxDay (using unitDaily / daily)
+  function getExactTillDateActualsForPeriod129(pk, pObj, maxDay, partyName, unitSet, brandWideFallback) {
+    if (!pObj) return { qty: 0, net: 0, mrp: 0, disc: 0, usedDaily: false };
+    var p = parseMon(pk);
+    if (!p || !maxDay || maxDay >= 31 || M129.dataType === 'STOCK') {
+      var full0 = getExactActualsForPeriod129(pObj, partyName, unitSet, brandWideFallback);
+      return { qty: full0.qty, net: full0.net, mrp: full0.mrp, disc: full0.disc, usedDaily: false };
+    }
+
+    var ym = p.year + '-' + pad2(p.monNum) + '-';
+    var pUp = normUp(partyName), pCp = comp(partyName);
+    var hasUnits = !!(unitSet && unitSet.size > 0 && !brandWideFallback);
+    var o = { qty: 0, net: 0, mrp: 0, disc: 0, usedDaily: false };
+
+    // 1. Unit-level daily breakdown when specific unit(s) selected
+    if (hasUnits && pObj.unitDaily && Array.isArray(pObj.unitDaily.u) && Array.isArray(pObj.unitDaily.r)) {
+      var uList = pObj.unitDaily.u, uRows = pObj.unitDaily.r;
+      var matchedUIdx = new Set();
+      for (var ui = 0; ui < uList.length; ui++) {
+        var pts = String(uList[ui] || '').split('||');
+        var uP = pts[0] || '', uN = pts[1] || pts[0] || '';
+        if (normUp(uP) !== pUp && comp(uP) !== pCp) continue;
+        if (unitSet.has(normUp(uN)) || unitSet.has(comp(uN))) matchedUIdx.add(ui);
+      }
+      var foundYmU = false;
+      for (var ri = 0; ri < uRows.length; ri++) {
+        var dr = uRows[ri], iso = String(dr[0] || '');
+        if (iso.indexOf(ym) !== 0 || iso.length < 10) continue;
+        foundYmU = true;
+        var dd = parseInt(iso.slice(8, 10), 10);
+        if (dd < 1 || dd > maxDay) continue;
+        var ents = Array.isArray(dr[2]) ? dr[2] : [];
+        for (var j = 0; j < ents.length; j++) {
+          var t = ents[j];
+          if (!matchedUIdx.has(t[0])) continue;
+          o.qty  += Number(t[1]) || 0;
+          o.net  += Number(t[2]) || 0;
+          o.mrp  += Number(t[3]) || 0;
+          o.disc += Number(t[4]) || 0;
+        }
+      }
+      if (foundYmU) { o.usedDaily = true; return o; }
+    }
+
+    // 2. Party-level (or Brand-wide) daily breakdown
+    if (!hasUnits && pObj.daily && Array.isArray(pObj.daily.r)) {
+      var pDict = pObj.daily.p || [], dRows = pObj.daily.r;
+      var matchedPIdx = new Set();
+      if (!brandWideFallback) {
+        for (var pi = 0; pi < pDict.length; pi++) {
+          if (normUp(pDict[pi]) === pUp || comp(pDict[pi]) === pCp) matchedPIdx.add(pi);
+        }
+      }
+      var foundYmD = false;
+      for (var di = 0; di < dRows.length; di++) {
+        var r = dRows[di], dIso = String(r[0] || '');
+        if (dIso.indexOf(ym) !== 0 || dIso.length < 10) continue;
+        foundYmD = true;
+        var dayN = parseInt(dIso.slice(8, 10), 10);
+        if (dayN < 1 || dayN > maxDay) continue;
+        if (brandWideFallback) {
+          o.qty  += Number(r[2]) || 0;
+          o.net  += Number(r[3]) || 0;
+          o.mrp  += Number(r[4]) || 0;
+          o.disc += Number(r[5]) || 0;
+        } else {
+          var pEnts = Array.isArray(r[6]) ? r[6] : [];
+          for (var e = 0; e < pEnts.length; e++) {
+            var pe = pEnts[e];
+            if (!matchedPIdx.has(pe[0])) continue;
+            o.qty  += Number(pe[2]) || 0;
+            o.net  += Number(pe[3]) || 0;
+            o.mrp  += Number(pe[4]) || 0;
+            o.disc += Number(pe[5]) || 0;
+          }
+        }
+      }
+      if (foundYmD) { o.usedDaily = true; return o; }
+    }
+
+    var fallback = getExactActualsForPeriod129(pObj, partyName, unitSet, brandWideFallback);
+    return { qty: fallback.qty, net: fallback.net, mrp: fallback.mrp, disc: fallback.disc, usedDaily: false };
+  }
+
+  // Collect ALL Parties across selected CY & LY periods with exact CY vs LY & Growth / De-Growth!
+  function collectAllPartiesWithGrowth129(ds, cyKeys, lyKeys, cutDayByKey) {
+    var pMap = {};
+    function addSide(keys, side) {
+      for (var i = 0; i < keys.length; i++) {
+        var pk = keys[i], pObj = ds[pk];
+        if (!pObj) continue;
+        var maxDay = (cutDayByKey && cutDayByKey[pk]) ? cutDayByKey[pk] : 0;
+        var pMeta = parseMon(pk);
+        var useDaily = !!(pMeta && maxDay > 0 && maxDay < 31 && M129.dataType !== 'STOCK' && pObj.daily && Array.isArray(pObj.daily.r) && Array.isArray(pObj.daily.p));
+
+        if (useDaily) {
+          var ym = pMeta.year + '-' + pad2(pMeta.monNum) + '-';
+          var pDict = pObj.daily.p, dRows = pObj.daily.r;
+          var foundYm = false;
+          for (var ri = 0; ri < dRows.length; ri++) {
+            var dr = dRows[ri], iso = String(dr[0] || '');
+            if (iso.indexOf(ym) !== 0 || iso.length < 10) continue;
+            foundYm = true;
+            var dd = parseInt(iso.slice(8, 10), 10);
+            if (dd < 1 || dd > maxDay) continue;
+            var ents = Array.isArray(dr[6]) ? dr[6] : [];
+            for (var e = 0; e < ents.length; e++) {
+              var pe = ents[e], rawP = pDict[pe[0]] || '';
+              if (!rawP) continue;
+              var cp = comp(rawP); if (!cp) continue;
+              if (!pMap[cp]) pMap[cp] = { name: rawP, cyQty: 0, cyNet: 0, lyQty: 0, lyNet: 0 };
+              if (side === 'CY') { pMap[cp].cyQty += Number(pe[2]) || 0; pMap[cp].cyNet += Number(pe[3]) || 0; }
+              else { pMap[cp].lyQty += Number(pe[2]) || 0; pMap[cp].lyNet += Number(pe[3]) || 0; }
+            }
+          }
+          if (foundYm) continue;
+        }
+
+        if (Array.isArray(pObj.stores)) {
+          for (var s = 0; s < pObj.stores.length; s++) {
+            var st = pObj.stores[s]; if (!st || !st.party) continue;
+            var cp2 = comp(st.party); if (!cp2) continue;
+            if (!pMap[cp2]) pMap[cp2] = { name: st.party, cyQty: 0, cyNet: 0, lyQty: 0, lyNet: 0 };
+            if (side === 'CY') { pMap[cp2].cyQty += Number(st.qty) || 0; pMap[cp2].cyNet += Number(st.net) || 0; }
+            else { pMap[cp2].lyQty += Number(st.qty) || 0; pMap[cp2].lyNet += Number(st.net) || 0; }
+          }
         }
       }
     }
-    return Object.values(unitMap).sort(function(a, b) { return (b.net - a.net) || (b.qty - a.qty) || a.name.localeCompare(b.name); });
+    addSide(cyKeys, 'CY');
+    addSide(lyKeys, 'LY');
+
+    return Object.values(pMap).map(function(p) {
+      var useNet = (p.cyNet > 0 || p.lyNet > 0);
+      var tr = classifyTrend129(useNet ? p.cyNet : p.cyQty, useNet ? p.lyNet : p.lyQty);
+      p.trend = tr.kind;
+      p.pct = tr.pct;
+      p.isNew = !!tr.isNew;
+      p.diffVal = Math.round(p.cyNet - p.lyNet);
+      return p;
+    }).filter(function(p) {
+      return p.cyQty !== 0 || p.lyQty !== 0 || p.cyNet !== 0 || p.lyNet !== 0;
+    });
+  }
+
+  // Collect ALL Units of a Party with exact CY vs LY & Growth / De-Growth (Till Date aware!)
+  function collectPartyUnitsWithGrowth129(ds, cyKeys, lyKeys, cutDayByKey, partyName) {
+    var pUp = normUp(partyName), pCp = comp(partyName), unitMap = {};
+
+    function addSide(keys, side) {
+      for (var i = 0; i < keys.length; i++) {
+        var pk = keys[i], pObj = ds[pk];
+        if (!pObj) continue;
+        var maxDay = (cutDayByKey && cutDayByKey[pk]) ? cutDayByKey[pk] : 0;
+        var pMeta = parseMon(pk);
+        var useUnitDaily = !!(pMeta && maxDay > 0 && maxDay < 31 && M129.dataType !== 'STOCK' && pObj.unitDaily && Array.isArray(pObj.unitDaily.u) && Array.isArray(pObj.unitDaily.r));
+
+        if (useUnitDaily) {
+          var ym = pMeta.year + '-' + pad2(pMeta.monNum) + '-';
+          var uList = pObj.unitDaily.u, uRows = pObj.unitDaily.r;
+          var idxToName = {};
+          for (var ui = 0; ui < uList.length; ui++) {
+            var pts = String(uList[ui] || '').split('||');
+            var uP = pts[0] || '', uN = pts[1] || pts[0] || '';
+            if (normUp(uP) === pUp || comp(uP) === pCp) idxToName[ui] = uN;
+          }
+          var foundYm = false;
+          for (var ri = 0; ri < uRows.length; ri++) {
+            var dr = uRows[ri], iso = String(dr[0] || '');
+            if (iso.indexOf(ym) !== 0 || iso.length < 10) continue;
+            foundYm = true;
+            var dd = parseInt(iso.slice(8, 10), 10);
+            if (dd < 1 || dd > maxDay) continue;
+            var ents = Array.isArray(dr[2]) ? dr[2] : [];
+            for (var j = 0; j < ents.length; j++) {
+              var t = ents[j], uName = idxToName[t[0]];
+              if (!uName) continue;
+              var uKey = normUp(uName);
+              if (!unitMap[uKey]) unitMap[uKey] = { name: uName, cyQty: 0, cyNet: 0, lyQty: 0, lyNet: 0 };
+              if (side === 'CY') { unitMap[uKey].cyQty += Number(t[1]) || 0; unitMap[uKey].cyNet += Number(t[2]) || 0; }
+              else { unitMap[uKey].lyQty += Number(t[1]) || 0; unitMap[uKey].lyNet += Number(t[2]) || 0; }
+            }
+          }
+          if (foundYm) continue;
+        }
+
+        if (Array.isArray(pObj.stores)) {
+          for (var s = 0; s < pObj.stores.length; s++) {
+            var st = pObj.stores[s]; if (!st || !st.party || comp(st.party) !== pCp) continue;
+            var subs = (Array.isArray(st.subStores) && st.subStores.length > 0)
+              ? st.subStores
+              : [{ store: st.party, qty: st.qty || 0, net: st.net || 0 }];
+            for (var k = 0; k < subs.length; k++) {
+              var su = subs[k]; if (!su || !su.store) continue;
+              var uUp = normUp(su.store);
+              if (!unitMap[uUp]) unitMap[uUp] = { name: su.store, cyQty: 0, cyNet: 0, lyQty: 0, lyNet: 0 };
+              if (side === 'CY') { unitMap[uUp].cyQty += Number(su.qty) || 0; unitMap[uUp].cyNet += Number(su.net) || 0; }
+              else { unitMap[uUp].lyQty += Number(su.qty) || 0; unitMap[uUp].lyNet += Number(su.net) || 0; }
+            }
+          }
+        }
+      }
+    }
+    addSide(cyKeys, 'CY');
+    addSide(lyKeys, 'LY');
+
+    return Object.values(unitMap).map(function(u) {
+      var useNet = (u.cyNet > 0 || u.lyNet > 0);
+      var tr = classifyTrend129(useNet ? u.cyNet : u.cyQty, useNet ? u.lyNet : u.lyQty);
+      u.qty = u.cyQty;
+      u.net = u.cyNet;
+      u.trend = tr.kind;
+      u.pct = tr.pct;
+      u.isNew = !!tr.isNew;
+      u.diffVal = Math.round(u.cyNet - u.lyNet);
+      return u;
+    }).sort(function(a, b) { return (b.cyNet - a.cyNet) || (b.cyQty - a.cyQty) || a.name.localeCompare(b.name); });
   }
 
   function isExcludedSeasonSizeFit129(hName) {
@@ -56277,34 +56563,6 @@ start30SecCountdownLoop();
     var g5 = arr.find(function(h) { var u = normUp(h); return u === 'MASTER_GROUP NAME5' || u.indexOf('GROUP NAME5') !== -1 || u === 'GROUP5'; });
     if (g5) arr = [g5].concat(arr.filter(function(x) { return x !== g5; }));
     return arr;
-  }
-
-  function getExactActualsForPeriod129(pObj, partyName, unitSet, brandWideFallback) {
-    var o = { qty: 0, net: 0, mrp: 0, disc: 0 };
-    if (!pObj) return o;
-    if (brandWideFallback) {
-      var gt = pObj.grandTotal || pObj.summary;
-      if (gt) return { qty: Number(gt.qty) || 0, net: Number(gt.net) || 0, mrp: Number(gt.mrp) || 0, disc: Number(gt.disc) || 0 };
-    }
-    if (!Array.isArray(pObj.stores)) return o;
-    var pUp = normUp(partyName), pCp = comp(partyName);
-    var hasUnits = !!(unitSet && unitSet.size > 0);
-    for (var s = 0; s < pObj.stores.length; s++) {
-      var st = pObj.stores[s]; if (!st || !st.party) continue;
-      if (!brandWideFallback && normUp(st.party) !== pUp && comp(st.party) !== pCp) continue;
-      if (hasUnits) {
-        var subs = (Array.isArray(st.subStores) && st.subStores.length > 0) ? st.subStores : [{ store: st.party, qty: st.qty, net: st.net, mrp: st.mrp, disc: st.disc }];
-        for (var j = 0; j < subs.length; j++) {
-          var su = subs[j];
-          if (su && (unitSet.has(normUp(su.store)) || unitSet.has(comp(su.store)))) {
-            o.qty += Number(su.qty) || 0; o.net += Number(su.net) || 0; o.mrp += Number(su.mrp) || 0; o.disc += Number(su.disc) || 0;
-          }
-        }
-      } else {
-        o.qty += Number(st.qty) || 0; o.net += Number(st.net) || 0; o.mrp += Number(st.mrp) || 0; o.disc += Number(st.disc) || 0;
-      }
-    }
-    return o;
   }
 
   function extractEntityBreakdownForPeriod129(pObj, primaryHdr, filterItemsSet, splitHdr, partyName, unitSet, brandWideFallback) {
@@ -56482,18 +56740,33 @@ start30SecCountdownLoop();
     return out;
   }
 
-  function mergePeriodList129(ds, periodKeys, primaryHdr, filterItemsSet, splitHdr, partyName, unitSet, brandWideFallback) {
+  function mergePeriodList129(ds, periodKeys, primaryHdr, filterItemsSet, splitHdr, partyName, unitSet, brandWideFallback, cutDayByKey) {
     var merged = {};
     for (var i = 0; i < periodKeys.length; i++) {
-      var pObj = ds[periodKeys[i]];
+      var pk = periodKeys[i];
+      var pObj = ds[pk];
       if (!pObj) continue;
       var part = extractEntityBreakdownForPeriod129(pObj, primaryHdr, filterItemsSet, splitHdr, partyName, unitSet, brandWideFallback);
+
+      var maxDay = (cutDayByKey && cutDayByKey[pk]) ? cutDayByKey[pk] : 0;
+      var scQ = 1, scN = 1, scM = 1, scD = 1;
+      if (maxDay > 0 && maxDay < 31 && M129.dataType !== 'STOCK') {
+        var fullAct = getExactActualsForPeriod129(pObj, partyName, unitSet, brandWideFallback);
+        var tillAct = getExactTillDateActualsForPeriod129(pk, pObj, maxDay, partyName, unitSet, brandWideFallback);
+        if (tillAct.usedDaily) {
+          scQ = (fullAct.qty > 0)  ? (tillAct.qty / fullAct.qty)   : 0;
+          scN = (fullAct.net > 0)  ? (tillAct.net / fullAct.net)   : 0;
+          scM = (fullAct.mrp > 0)  ? (tillAct.mrp / fullAct.mrp)   : 0;
+          scD = (fullAct.disc > 0) ? (tillAct.disc / fullAct.disc) : 0;
+        }
+      }
+
       Object.keys(part).forEach(function(vn) {
         if (!merged[vn]) merged[vn] = { qty: 0, net: 0, mrp: 0, disc: 0 };
-        merged[vn].qty  += Number(part[vn].qty) || 0;
-        merged[vn].net  += Number(part[vn].net) || 0;
-        merged[vn].mrp  += Number(part[vn].mrp) || 0;
-        merged[vn].disc += Number(part[vn].disc) || 0;
+        merged[vn].qty  += (Number(part[vn].qty) || 0) * scQ;
+        merged[vn].net  += (Number(part[vn].net) || 0) * scN;
+        merged[vn].mrp  += (Number(part[vn].mrp) || 0) * scM;
+        merged[vn].disc += (Number(part[vn].disc) || 0) * scD;
       });
     }
     return merged;
@@ -56517,6 +56790,34 @@ start30SecCountdownLoop();
       fys.forEach(function(fy) { if (ds['FULL_FY::' + fy]) activeCyKeys.push('FULL_FY::' + fy); });
     }
 
+    var tdSpec = getTillDateSpec129();
+    var cutDayByKey = {};
+    var tillDateApplied = false;
+
+    if (M129.tillDate && M129.dataType !== 'STOCK') {
+      // Exclude future months beyond current calendar month when Till Date is ON
+      var nonFuture = activeCyKeys.filter(function(k) {
+        var pm = parseMon(k);
+        if (!pm) return true;
+        return (pm.year < tdSpec.year) || (pm.year === tdSpec.year && pm.monNum <= tdSpec.monNum);
+      });
+      if (nonFuture.length > 0) {
+        if (nonFuture.length !== activeCyKeys.length) tillDateApplied = true;
+        activeCyKeys = nonFuture;
+      }
+
+      // Apply exact Till Date cutoff day on current running calendar month (both CY & LY!)
+      activeCyKeys.forEach(function(k) {
+        var pm = parseMon(k);
+        if (pm && pm.year === tdSpec.year && pm.monNum === tdSpec.monNum) {
+          cutDayByKey[k] = tdSpec.cutDay;
+          var lyK = shiftMon(k, -1);
+          if (lyK) cutDayByKey[lyK] = tdSpec.cutDay;
+          tillDateApplied = true;
+        }
+      });
+    }
+
     var lySet = new Set();
     activeCyKeys.forEach(function(k) {
       if (k.indexOf('FULL_FY::') === 0) {
@@ -56537,12 +56838,18 @@ start30SecCountdownLoop();
     if (M129.selectedMonths.length > 0) {
       parts.push(M129.selectedMonths.length === 1 ? M129.selectedMonths[0] : (M129.selectedMonths.length + ' Months'));
     }
-    var title = (parts.join(' · ') || 'Selected Period') + ' vs LY';
+    var tillTag = M129.tillDate
+      ? (tillDateApplied ? (' · Till ' + tdSpec.shortTag) : ' · Till Date')
+      : ' · Full Period';
+    var title = (parts.join(' · ') || 'Selected Period') + tillTag + ' vs LY';
 
     return {
       candidateMonths: candidateMonths,
       cyKeys: activeCyKeys,
       lyKeys: activeLyKeys,
+      cutDayByKey: cutDayByKey,
+      tillDateSpec: tdSpec,
+      tillDateApplied: tillDateApplied,
       title: title
     };
   }
@@ -56687,19 +56994,51 @@ start30SecCountdownLoop();
       M129.splitHeader = '';
     }
 
-    var partyUnits = collectPartyUnits129(ds, per.cyKeys.concat(per.lyKeys), M129.party);
+    // 1. Collect ALL Parties with Till-Date-aware CY vs LY & Growth / De-Growth classification
+    var allParties = collectAllPartiesWithGrowth129(ds, per.cyKeys, per.lyKeys, per.cutDayByKey);
+    var growParties = allParties.filter(function(p) { return p.trend === 'GROWTH'; })
+      .sort(function(a, b) { return (b.diffVal - a.diffVal) || (b.pct - a.pct); });
+    var downParties = allParties.filter(function(p) { return p.trend === 'DEGROWTH'; })
+      .sort(function(a, b) { return (a.diffVal - b.diffVal) || (a.pct - b.pct); });
+    var allPartiesSorted = allParties.slice().sort(function(a, b) { return (b.cyNet - a.cyNet) || (b.cyQty - a.cyQty) || a.name.localeCompare(b.name); });
+
+    var visibleParties = (M129.trendFilter === 'GROWTH') ? growParties
+      : (M129.trendFilter === 'DEGROWTH' ? downParties : allPartiesSorted);
+
+    // If user clicked Growth or De-Growth and current party isn't in that filtered list, auto-jump to top matching party
+    if (M129.trendFilter !== 'ALL' && visibleParties.length > 0) {
+      var curCp = comp(M129.party);
+      var inVisible = visibleParties.some(function(p) { return comp(p.name) === curCp; });
+      if (!inVisible) {
+        M129.party = visibleParties[0].name;
+        M129.selectedUnits = [];
+      }
+    } else if (!M129.party && allPartiesSorted.length > 0) {
+      M129.party = allPartiesSorted[0].name;
+    }
+
+    // 2. Collect ALL Units of the active party with Till-Date-aware CY vs LY & Growth / De-Growth
+    var allPartyUnits = collectPartyUnitsWithGrowth129(ds, per.cyKeys, per.lyKeys, per.cutDayByKey, M129.party);
+    var growUnits = allPartyUnits.filter(function(u) { return u.trend === 'GROWTH'; })
+      .sort(function(a, b) { return (b.diffVal - a.diffVal) || (b.pct - a.pct); });
+    var downUnits = allPartyUnits.filter(function(u) { return u.trend === 'DEGROWTH'; })
+      .sort(function(a, b) { return (a.diffVal - b.diffVal) || (a.pct - b.pct); });
+
+    var partyUnits = (M129.trendFilter === 'GROWTH') ? growUnits
+      : (M129.trendFilter === 'DEGROWTH' ? downUnits : allPartyUnits);
+
     var validUnitUps = new Set(partyUnits.map(function(u) { return normUp(u.name); }));
     M129.selectedUnits = M129.selectedUnits.filter(function(u) { return validUnitUps.has(normUp(u)); });
     var unitSet = M129.selectedUnits.length > 0 ? new Set(M129.selectedUnits.map(normUp)) : null;
 
     var isBrandWideSellIn = false;
-    var baseCyItemsMap = M129.groupHeader ? mergePeriodList129(ds, per.cyKeys, M129.groupHeader, null, '', M129.party, unitSet, false) : {};
-    var baseLyItemsMap = M129.groupHeader ? mergePeriodList129(ds, per.lyKeys, M129.groupHeader, null, '', M129.party, unitSet, false) : {};
+    var baseCyItemsMap = M129.groupHeader ? mergePeriodList129(ds, per.cyKeys, M129.groupHeader, null, '', M129.party, unitSet, false, per.cutDayByKey) : {};
+    var baseLyItemsMap = M129.groupHeader ? mergePeriodList129(ds, per.lyKeys, M129.groupHeader, null, '', M129.party, unitSet, false, per.cutDayByKey) : {};
 
     if (M129.dataType === 'SELL_IN' && Object.keys(baseCyItemsMap).length === 0 && Object.keys(baseLyItemsMap).length === 0 && M129.groupHeader) {
       isBrandWideSellIn = true;
-      baseCyItemsMap = mergePeriodList129(ds, per.cyKeys, M129.groupHeader, null, '', M129.party, null, true);
-      baseLyItemsMap = mergePeriodList129(ds, per.lyKeys, M129.groupHeader, null, '', M129.party, null, true);
+      baseCyItemsMap = mergePeriodList129(ds, per.cyKeys, M129.groupHeader, null, '', M129.party, null, true, per.cutDayByKey);
+      baseLyItemsMap = mergePeriodList129(ds, per.lyKeys, M129.groupHeader, null, '', M129.party, null, true, per.cutDayByKey);
     }
 
     var allPrimaryItems = Array.from(new Set(Object.keys(baseCyItemsMap).concat(Object.keys(baseLyItemsMap)))).map(function(vn) {
@@ -56714,18 +57053,22 @@ start30SecCountdownLoop();
     M129.selectedItems = M129.selectedItems.filter(function(v) { return validItemUpSet.has(normUp(v)); });
     var filterSet = M129.selectedItems.length > 0 ? new Set(M129.selectedItems.map(normUp)) : null;
 
-    var cyMap = M129.groupHeader ? mergePeriodList129(ds, per.cyKeys, M129.groupHeader, filterSet, M129.splitHeader, M129.party, unitSet, isBrandWideSellIn) : {};
-    var lyMap = M129.groupHeader ? mergePeriodList129(ds, per.lyKeys, M129.groupHeader, filterSet, M129.splitHeader, M129.party, unitSet, isBrandWideSellIn) : {};
+    var cyMap = M129.groupHeader ? mergePeriodList129(ds, per.cyKeys, M129.groupHeader, filterSet, M129.splitHeader, M129.party, unitSet, isBrandWideSellIn, per.cutDayByKey) : {};
+    var lyMap = M129.groupHeader ? mergePeriodList129(ds, per.lyKeys, M129.groupHeader, filterSet, M129.splitHeader, M129.party, unitSet, isBrandWideSellIn, per.cutDayByKey) : {};
 
     var rows = Array.from(new Set(Object.keys(cyMap).concat(Object.keys(lyMap)))).map(function(vn) {
       var c = cyMap[vn] || { qty: 0, net: 0, mrp: 0, disc: 0 };
       var l = lyMap[vn] || { qty: 0, net: 0, mrp: 0, disc: 0 };
+      var cyNetR = Math.round(c.net), lyNetR = Math.round(l.net);
+      var cyQtyR = Math.round(c.qty), lyQtyR = Math.round(l.qty);
+      var tr = classifyTrend129((cyNetR > 0 || lyNetR > 0) ? cyNetR : cyQtyR, (cyNetR > 0 || lyNetR > 0) ? lyNetR : lyQtyR);
       return {
         name: vn,
-        cyQty: Math.round(c.qty), lyQty: Math.round(l.qty),
-        cyNet: Math.round(c.net), lyNet: Math.round(l.net),
+        cyQty: cyQtyR, lyQty: lyQtyR,
+        cyNet: cyNetR, lyNet: lyNetR,
         cyMrp: Math.round(c.mrp), lyMrp: Math.round(l.mrp),
-        cyDisc: Math.round(c.disc)
+        cyDisc: Math.round(c.disc),
+        trend: tr.kind
       };
     }).filter(function(r) {
       return r.cyQty !== 0 || r.lyQty !== 0 || r.cyNet !== 0 || r.lyNet !== 0;
@@ -56805,21 +57148,70 @@ start30SecCountdownLoop();
         '<div class="k129-dd-list">' + iList + '</div></div>';
     }
 
+    // PARTY NAME DROPDOWN (Right alongside Unit / Location — filtered by Growth / De-Growth!)
+    var shortPartyLbl = stripBrandSuffix(M129.party) || 'Select Party';
+    if (shortPartyLbl.length > 20) shortPartyLbl = shortPartyLbl.slice(0, 20) + '…';
+    var partyCountSuffix = M129.trendFilter === 'GROWTH'
+      ? (' · ' + visibleParties.length + ' Growth')
+      : (M129.trendFilter === 'DEGROWTH' ? (' · ' + visibleParties.length + ' Down') : (' (' + visibleParties.length + ')'));
+    var partyBtnCls = 'k129-dd-btn is-party-btn' + (M129.trendFilter === 'GROWTH' ? ' is-party-grow' : (M129.trendFilter === 'DEGROWTH' ? ' is-party-down' : ''));
+    var partyBtnTxt = '🏢 ' + shortPartyLbl + partyCountSuffix + ' ▾';
+
+    var partyMenuHtml = '';
+    if (M129.openMenu === 'PARTY') {
+      var qP = String(M129.menuSearch || '').trim().toLowerCase();
+      var pHdrTitle = M129.trendFilter === 'GROWTH'
+        ? ('📈 Growth Parties (' + visibleParties.length + ')')
+        : (M129.trendFilter === 'DEGROWTH' ? ('📉 De-Growth Parties (' + visibleParties.length + ')') : ('🏢 All Parties (' + visibleParties.length + ')'));
+      var pList = visibleParties.filter(function(p) { return !qP || p.name.toLowerCase().indexOf(qP) !== -1; }).map(function(p) {
+        var isCur = comp(p.name) === comp(M129.party);
+        var useV = (p.cyNet > 0 || p.lyNet > 0);
+        return '<div class="k129-dd-item' + (isCur ? ' is-chk' : '') + '" data-k129-pick-party="' + esc(p.name) + '">' +
+          '<span style="display:flex;flex-direction:column;min-width:0;overflow:hidden;flex:1;">' +
+            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;" title="' + esc(p.name) + '">' + (isCur ? '✓ ' : '') + esc(stripBrandSuffix(p.name)) + '</span>' +
+            '<span style="font-size:10px;color:#64748b;font-weight:600;">CY: ' + (useV ? fmtShortI(p.cyNet) : fmtQ(p.cyQty)) + ' | LY: ' + (useV ? fmtShortI(p.lyNet) : fmtQ(p.lyQty)) + '</span>' +
+          '</span>' +
+          '<span style="flex-shrink:0;">' + growthBadge(useV ? p.cyNet : p.cyQty, useV ? p.lyNet : p.lyQty) + '</span>' +
+        '</div>';
+      }).join('') || '<div style="padding:12px;font-size:11.5px;color:#64748b;text-align:center;font-weight:700;">Is filter mein koi party nahi mili.</div>';
+      partyMenuHtml = '<div class="k129-dd-menu is-wide" data-k129-menu-box="1">' +
+        '<div class="k129-dd-top"><span style="font-size:11px;font-weight:900;color:#312e81;">' + pHdrTitle + '</span>' +
+        (M129.trendFilter !== 'ALL' ? '<button type="button" class="k129-dd-act" data-k129-trend="ALL" style="background:#e2e8f0;color:#334155;">Show All (' + allPartiesSorted.length + ')</button>' : '') + '</div>' +
+        '<input type="text" id="k129MenuSearchInp" class="k129-dd-search" value="' + esc(M129.menuSearch) + '" placeholder="🔍 Search Party Name...">' +
+        '<div class="k129-dd-list">' + pList + '</div></div>';
+    }
+
+    // UNIT / LOCATION DROPDOWN (Filtered by Growth / De-Growth + shows exact % badge!)
+    var unitTrendLbl = M129.trendFilter === 'GROWTH'
+      ? ('📍 Growth Units (' + partyUnits.length + '/' + allPartyUnits.length + ') ▾')
+      : (M129.trendFilter === 'DEGROWTH' ? ('📍 Down Units (' + partyUnits.length + '/' + allPartyUnits.length + ') ▾') : ('📍 All Units (' + partyUnits.length + ') ▾'));
     var unitBtnTxt = (M129.selectedUnits.length === 0)
-      ? ('📍 All Units (' + partyUnits.length + ') ▾')
+      ? unitTrendLbl
       : ('📍 ' + (M129.selectedUnits.length === 1 ? (M129.selectedUnits[0].length > 22 ? M129.selectedUnits[0].slice(0, 22) + '…' : M129.selectedUnits[0]) : (M129.selectedUnits.length + ' Units Ticked')) + ' ▾');
+    var unitBtnCls = 'k129-dd-btn' + (M129.selectedUnits.length > 0 ? ' is-unit-on' : (M129.trendFilter === 'GROWTH' ? ' is-party-grow' : (M129.trendFilter === 'DEGROWTH' ? ' is-party-down' : '')));
 
     var unitMenuHtml = '';
     if (M129.openMenu === 'UNIT') {
       var qU = String(M129.menuSearch || '').trim().toLowerCase();
+      var uHdrTitle = M129.trendFilter === 'GROWTH'
+        ? ('📈 Growth Units (' + partyUnits.length + '/' + allPartyUnits.length + ')')
+        : (M129.trendFilter === 'DEGROWTH' ? ('📉 De-Growth Units (' + partyUnits.length + '/' + allPartyUnits.length + ')') : ('Unit / Location (' + M129.selectedUnits.length + '/' + partyUnits.length + ')'));
       var uList = partyUnits.filter(function(u) { return !qU || u.name.toLowerCase().indexOf(qU) !== -1; }).map(function(u) {
         var chk = M129.selectedUnits.some(function(v) { return normUp(v) === normUp(u.name); });
+        var useV = (u.cyNet > 0 || u.lyNet > 0);
         return '<label class="k129-dd-item' + (chk ? ' is-chk' : '') + '">' +
-          '<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;"><input type="checkbox" data-k129-unitchk="' + esc(u.name) + '"' + (chk ? ' checked' : '') + '><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(u.name) + '">' + esc(u.name) + '</span></span>' +
-          '<span class="k129-dd-qty">' + fmtQ(u.qty) + '</span></label>';
-      }).join('') || '<div style="padding:10px;font-size:11px;color:#64748b;text-align:center;">No units found</div>';
-      unitMenuHtml = '<div class="k129-dd-menu" data-k129-menu-box="1">' +
-        '<div class="k129-dd-top"><span style="font-size:11px;font-weight:900;color:#0369a1;">Unit / Location (' + M129.selectedUnits.length + '/' + partyUnits.length + ')</span>' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;flex:1;">' +
+            '<input type="checkbox" data-k129-unitchk="' + esc(u.name) + '"' + (chk ? ' checked' : '') + '>' +
+            '<span style="display:flex;flex-direction:column;min-width:0;overflow:hidden;">' +
+              '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(u.name) + '">' + esc(u.name) + '</span>' +
+              '<span style="font-size:9.5px;color:#64748b;font-weight:600;">CY: ' + (useV ? fmtShortI(u.cyNet) : fmtQ(u.cyQty)) + ' | LY: ' + (useV ? fmtShortI(u.lyNet) : fmtQ(u.lyQty)) + '</span>' +
+            '</span>' +
+          '</span>' +
+          '<span style="flex-shrink:0;">' + growthBadge(useV ? u.cyNet : u.cyQty, useV ? u.lyNet : u.lyQty) + '</span>' +
+        '</label>';
+      }).join('') || '<div style="padding:10px;font-size:11px;color:#64748b;text-align:center;">Is filter mein koi unit nahi mili.</div>';
+      unitMenuHtml = '<div class="k129-dd-menu is-wide" data-k129-menu-box="1">' +
+        '<div class="k129-dd-top"><span style="font-size:11px;font-weight:900;color:#0369a1;">' + uHdrTitle + '</span>' +
         '<button type="button" class="k129-dd-act" data-k129-unit-clr="1" style="background:#e2e8f0;color:#334155;">All Units</button></div>' +
         '<input type="text" id="k129MenuSearchInp" class="k129-dd-search" value="' + esc(M129.menuSearch) + '" placeholder="🔍 Search Unit / Location...">' +
         '<div class="k129-dd-list">' + uList + '</div></div>';
@@ -56914,11 +57306,13 @@ start30SecCountdownLoop();
         var qSh = tot.cyQty > 0 ? ((r.cyQty / tot.cyQty) * 100) : 0;
         var vSh = tot.cyNet > 0 ? ((r.cyNet / tot.cyNet) * 100) : 0;
         var dp = r.cyMrp > 0 ? ((r.cyDisc / r.cyMrp) * 100).toFixed(2) : '0.00';
+        var useV = (r.cyNet > 0 || r.lyNet > 0);
         return '<tr>' +
           '<td>' + (idx + 1) + '</td><td><b>' + esc(r.name) + '</b></td>' +
           '<td class="num" style="color:#0284c7;font-weight:800;">' + fmtI(r.cyNet) + '</td>' +
           '<td class="ly-td">' + fmtI(r.lyNet) + '</td>' +
           '<td class="num">' + growthBadge(r.cyNet, r.lyNet) + '</td>' +
+          '<td style="text-align:center;">' + trendPillHtml129(useV ? r.cyNet : r.cyQty, useV ? r.lyNet : r.lyQty) + '</td>' +
           '<td class="num" style="font-weight:700;color:#4f46e5;">' + vSh.toFixed(1) + '%<span class="k97-share-bar"><span class="k97-share-fill" style="width:' + Math.min(100, vSh).toFixed(1) + '%;"></span></span></td>' +
           '<td class="num"><b>' + fmtQ(r.cyQty) + '</b></td>' +
           '<td class="ly-td">' + fmtQ(r.lyQty) + '</td>' +
@@ -56929,12 +57323,14 @@ start30SecCountdownLoop();
         '</tr>';
       }).join('');
 
+      var totUseV = (tot.cyNet > 0 || tot.lyNet > 0);
       var totRowHtml =
         '<tr class="total-row">' +
           '<td>Σ</td><td>TOTAL (' + visRows.length + ' Items)</td>' +
           '<td class="num" style="color:#0369a1;">' + fmtI(tot.cyNet) + '</td>' +
           '<td class="num">' + fmtI(tot.lyNet) + '</td>' +
           '<td class="num">' + growthBadge(tot.cyNet, tot.lyNet) + '</td>' +
+          '<td style="text-align:center;">' + trendPillHtml129(totUseV ? tot.cyNet : tot.cyQty, totUseV ? tot.lyNet : tot.lyQty) + '</td>' +
           '<td class="num">100.0%</td>' +
           '<td class="num">' + fmtQ(tot.cyQty) + '</td>' +
           '<td class="num">' + fmtQ(tot.lyQty) + '</td>' +
@@ -56976,7 +57372,7 @@ start30SecCountdownLoop();
           '<div class="table-scroll" style="max-height:420px;">' +
             '<table><thead><tr>' +
               '<th>#</th><th>' + esc(tblColHdr) + '</th>' +
-              '<th class="num">CY Value (₹)</th><th class="ly-th">LY Value (₹)</th><th class="ly-th">Val Gr %</th><th class="num">Val Share %</th>' +
+              '<th class="num">CY Value (₹)</th><th class="ly-th">LY Value (₹)</th><th class="ly-th">Val Gr %</th><th style="text-align:center;">Growth / De-Growth</th><th class="num">Val Share %</th>' +
               '<th class="num">CY Qty</th><th class="ly-th">LY Qty</th><th class="ly-th">Qty Gr %</th><th class="num">Qty Share %</th>' +
               '<th class="num">CY MRP</th><th class="ly-th">LY MRP</th><th class="num">CY Dis %</th>' +
             '</tr></thead><tbody>' + totRowHtml + tblRowsHtml + '</tbody></table>' +
@@ -56986,7 +57382,11 @@ start30SecCountdownLoop();
 
     var activeId = document.activeElement ? document.activeElement.id : '';
     var caret = (activeId === 'k129CatSearchInp' || activeId === 'k129MenuSearchInp') ? (document.activeElement.selectionStart || 0) : -1;
-    var hasDrill = (M129.selectedItems.length > 0 || !!M129.splitHeader || M129.selectedUnits.length > 0);
+    var hasDrill = (M129.selectedItems.length > 0 || !!M129.splitHeader || M129.selectedUnits.length > 0 || M129.trendFilter !== 'ALL');
+
+    var tillBtnLabel = M129.tillDate
+      ? ('Till Date (' + per.tillDateSpec.shortTag + ')')
+      : 'Till Date (Full Data)';
 
     modalRoot.innerHTML =
       '<div class="fs-modal-backdrop" data-k129-backdrop="1">' +
@@ -57013,8 +57413,18 @@ start30SecCountdownLoop();
               '</div>' +
               '<span class="k129-ctrl-lbl">🔀 Detail / Split By:</span>' +
               '<select id="k129SplitSel" class="k129-sel is-split">' + splitOptsHtml + '</select>' +
-              (partyUnits.length > 0 && !isBrandWideSellIn
-                ? '<div class="k129-dd-wrap"><button type="button" class="k129-dd-btn' + (M129.selectedUnits.length > 0 ? ' is-unit-on' : '') + '" data-k129-toggle-menu="UNIT">' + esc(unitBtnTxt) + '</button>' + unitMenuHtml + '</div>'
+              (!isBrandWideSellIn && allPartiesSorted.length > 0
+                ? '<div class="k129-dd-wrap"><button type="button" class="' + partyBtnCls + '" data-k129-toggle-menu="PARTY" title="Switch Party directly from here">' + esc(partyBtnTxt) + '</button>' + partyMenuHtml + '</div>'
+                : '') +
+              (allPartyUnits.length > 0 && !isBrandWideSellIn
+                ? '<div class="k129-dd-wrap"><button type="button" class="' + unitBtnCls + '" data-k129-toggle-menu="UNIT">' + esc(unitBtnTxt) + '</button>' + unitMenuHtml + '</div>'
+                : '') +
+              (!isBrandWideSellIn
+                ? '<div class="k129-trend-grp" title="Filter Party Name & Unit/Location by Growth or De-Growth">' +
+                    '<button type="button" class="k129-trend-btn' + (M129.trendFilter === 'ALL' ? ' is-all-on' : '') + '" data-k129-trend="ALL">All (' + allPartiesSorted.length + ')</button>' +
+                    '<button type="button" class="k129-trend-btn' + (M129.trendFilter === 'GROWTH' ? ' is-grow-on' : '') + '" data-k129-trend="GROWTH">📈 Growth (' + growParties.length + ')</button>' +
+                    '<button type="button" class="k129-trend-btn' + (M129.trendFilter === 'DEGROWTH' ? ' is-down-on' : '') + '" data-k129-trend="DEGROWTH">📉 De-Growth (' + downParties.length + ')</button>' +
+                  '</div>'
                 : '') +
               (hasDrill ? '<button type="button" class="k129-reset-chip" data-k129-reset-drill="1">✖ Reset Filter</button>' : '') +
             '</div>' +
@@ -57040,6 +57450,10 @@ start30SecCountdownLoop();
                 '<button type="button" class="k129-dd-btn' + (M129.selectedMonths.length > 0 ? ' is-active' : '') + '" data-k129-toggle-menu="MONTH">' + esc(monBtnTxt) + '</button>' +
                 monMenuHtml +
               '</div>' +
+              '<label class="k129-till-btn' + (M129.tillDate ? ' is-on' : '') + '" title="Ticked = Till Date calculation (CY vs LY same days). Untick = Full Period Data">' +
+                '<input type="checkbox" id="k129TillDateChk"' + (M129.tillDate ? ' checked' : '') + '>' +
+                '<span>' + esc(tillBtnLabel) + '</span>' +
+              '</label>' +
               '<span class="k129-period-tag">Active: ' + esc(per.title) + '</span>' +
             '</div>' +
           '</div>' +
@@ -57087,6 +57501,8 @@ start30SecCountdownLoop();
       M129.reportMode = 'FINANCIAL';
       M129.selectedHalves = [];
       M129.selectedQuarters = [];
+      M129.tillDate = true;     // Always default SELECTED (Ticked) on open
+      M129.trendFilter = 'ALL';
       M129.openMenu = '';
       M129.menuSearch = '';
       M129.tableSearch = '';
@@ -57134,6 +57550,33 @@ start30SecCountdownLoop();
       return;
     }
 
+    var trendBtn = t.closest('[data-k129-trend]');
+    if (trendBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      var nextTr = trendBtn.getAttribute('data-k129-trend') || 'ALL';
+      M129.trendFilter = (M129.trendFilter === nextTr && nextTr !== 'ALL') ? 'ALL' : nextTr;
+      M129.selectedUnits = [];
+      M129.openMenu = '';
+      renderCatSaleModal129();
+      return;
+    }
+
+    var pickPartyEl = t.closest('[data-k129-pick-party]');
+    if (pickPartyEl) {
+      ev.preventDefault(); ev.stopPropagation();
+      var nextParty = pickPartyEl.getAttribute('data-k129-pick-party') || '';
+      if (nextParty) {
+        M129.party = nextParty;
+        M129.scope = 'PARTY';
+        M129.unit = '';
+        M129.selectedUnits = [];
+      }
+      M129.openMenu = '';
+      M129.menuSearch = '';
+      renderCatSaleModal129();
+      return;
+    }
+
     var menuTog = t.closest('[data-k129-toggle-menu]');
     if (menuTog) {
       ev.preventDefault(); ev.stopPropagation();
@@ -57149,6 +57592,7 @@ start30SecCountdownLoop();
       M129.selectedItems = [];
       M129.splitHeader = '';
       M129.selectedUnits = [];
+      M129.trendFilter = 'ALL';
       M129.openMenu = '';
       renderCatSaleModal129();
       return;
@@ -57181,6 +57625,14 @@ start30SecCountdownLoop();
     if (!M129.open) return;
     var el = ev.target;
     if (!el) return;
+
+    if (el.id === 'k129TillDateChk') {
+      ev.stopPropagation();
+      M129.tillDate = !!el.checked;
+      M129.openMenu = '';
+      renderCatSaleModal129();
+      return;
+    }
 
     if (el.id === 'k129GroupSel') {
       ev.stopPropagation();
@@ -57301,7 +57753,6 @@ start30SecCountdownLoop();
       }
     }
   });
-
 })();
 </script>
 <!-- ============================================================================
