@@ -62389,7 +62389,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         cpRow[0] = npi;
         newCR.push(cpRow);
       }
-      pObj.cube = { h: snap.cube.h, p: newCubeP, v: snap.cube.v, r: newCR };
+      pObj.cube = (newCR.length < snap.cube.r.length || newCR.length === 0) ? null : { h: snap.cube.h, p: newCubeP, v: snap.cube.v, r: newCR };
     }
 
     // 5. Rebuild pObj.sellOutSplit (for Sell Thru Report!)
