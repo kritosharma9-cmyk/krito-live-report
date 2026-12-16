@@ -62933,5 +62933,452 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   });
 })();
 </script>
+<!-- ============================================================================
+     🔧 SURGICAL LIVE LINK FIX ONLY (v16.143 — live.html ONLY)
+     - Paste right at the VERY END of live.html, directly BEFORE </body>
+     - STRICTLY fixes ONLY the 2 video-reported issues; 0% change to anything else:
+       1. Mix Manager (MUNIT / Pankaj): Prevents duplicate [LY ONLY] row, fixes
+          halved numbers (449/449) & restores exact Master_GROUP NAME5 Qty
+       2. Category Sale Analytics -> Sell Out: Immediately loads matching/valid
+          party data on clicking Sell Out (no need to click Growth) + hides
+          CY ₹0 | LY ₹0 ghost entries in party dropdown
+     ============================================================================ -->
+<script>
+(function installMixManagerAndSellOutAnalyticsFixV16143() {
+  if (window._kritoV16143MixAndSellOutFixInstalled) return;
+  window._kritoV16143MixAndSellOutFixInstalled = true;
+
+  function normUp143(s) {
+    return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+  function comp143(s) {
+    return String(s == null ? '' : s)
+      .replace(/\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)/gi, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+  }
+
+  // =========================================================================
+  // FIX 1: MIX MANAGER — KEEP CY + LY + byManager 100% SYNCED (ZERO DUPLICATES)
+  // =========================================================================
+  function parseActiveMergeRules143() {
+    var sig = (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD._v1663MergeAppliedSig)
+      ? String(LIVE_PAYLOAD._v1663MergeAppliedSig) : '';
+    var rules = [];
+
+    if (sig.indexOf('ON|') === 0) {
+      var parts = sig.slice(3).split(';');
+      for (var i = 0; i < parts.length; i++) {
+        var seg = parts[i];
+        var eq = seg.indexOf('=');
+        if (eq === -1) continue;
+        var left = seg.slice(0, eq);
+        var disp = seg.slice(eq + 1).trim();
+        var plus = left.indexOf('+');
+        if (plus === -1) continue;
+        var tUp = normUp143(left.slice(0, plus));
+        var sUp = normUp143(left.slice(plus + 1));
+        if (tUp && sUp && tUp !== sUp) {
+          rules.push({ tUp: tUp, sUp: sUp, display: disp || (tUp + ' / ' + sUp) });
+        }
+      }
+      if (rules.length > 0) return { active: true, rules: rules };
+    }
+
+    var mixBtn = document.querySelector('.kmg63-btn');
+    var btnIsOn = !!(mixBtn && mixBtn.classList.contains('is-on'));
+    if (!btnIsOn && sig === 'OFF') return { active: false, rules: [] };
+
+    try {
+      var raw = JSON.parse(localStorage.getItem('krito_mgr_merge_v1663') || 'null');
+      if (raw && Array.isArray(raw.rules) && (btnIsOn || raw.isDefaultOn)) {
+        for (var j = 0; j < raw.rules.length; j++) {
+          var r = raw.rules[j];
+          if (!r || !r.target || !r.source) continue;
+          var tu = normUp143(r.target), su = normUp143(r.source);
+          if (tu && su && tu !== su) {
+            rules.push({ tUp: tu, sUp: su, display: String(r.display || (r.target + ' / ' + r.source)).trim() });
+          }
+        }
+        if (rules.length > 0) return { active: true, rules: rules };
+      }
+    } catch (e) {}
+
+    return { active: false, rules: [] };
+  }
+
+  function collectAllPeriods143(payload) {
+    var list = [];
+    var seen = (typeof WeakSet === 'function') ? new WeakSet() : null;
+    function visit(bMap) {
+      if (!bMap || typeof bMap !== 'object') return;
+      Object.keys(bMap).forEach(function(br) {
+        var ps = bMap[br];
+        if (!ps || typeof ps !== 'object') return;
+        Object.keys(ps).forEach(function(pk) {
+          var po = ps[pk];
+          if (!po || typeof po !== 'object') return;
+          if (seen) {
+            if (seen.has(po)) return;
+            seen.add(po);
+          }
+          list.push(po);
+        });
+      });
+    }
+    if (payload && payload.datasets) {
+      Object.keys(payload.datasets).forEach(function(tk) { visit(payload.datasets[tk]); });
+    }
+    if (payload && payload.brands) visit(payload.brands);
+    return list;
+  }
+
+  // Ensures v16.63B NEVER skips re-projecting periods whose managers were reset by v16.140 / v16.142
+  function syncPeriodSnapshotsBeforeRender143() {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return;
+    var state = parseActiveMergeRules143();
+    var periods = collectAllPeriods143(LIVE_PAYLOAD);
+
+    // Build rename map for checking consistency
+    var renameMap = {};
+    if (state.active) {
+      state.rules.forEach(function(r) {
+        renameMap[r.tUp] = r.display;
+        renameMap[r.sUp] = r.display;
+      });
+    }
+
+    var needsReapply = false;
+    for (var i = 0; i < periods.length; i++) {
+      var po = periods[i];
+      if (!po || !Array.isArray(po.managers)) continue;
+
+      // If v16.140 excluded parties, refresh v16.63B's original manager snapshot from clean unmerged stores
+      if (po._k140WasFiltered && po._k140AppliedSig && po._v16143SnapExSig !== po._k140AppliedSig) {
+        var hasUnmerged = po.managers.some(function(m) {
+          return m && m.manager && String(m.manager).indexOf('/') === -1 && renameMap[normUp143(m.manager)];
+        });
+        if (hasUnmerged || !state.active) {
+          delete po._kritoOrigMgrSnapV1663;
+          po._v16143SnapExSig = po._k140AppliedSig;
+          needsReapply = true;
+        }
+      }
+
+      if (state.active) {
+        for (var j = 0; j < po.managers.length; j++) {
+          var m = po.managers[j];
+          if (m && m.manager && renameMap[normUp143(m.manager)] && normUp143(m.manager) !== normUp143(renameMap[normUp143(m.manager)])) {
+            needsReapply = true;
+            break;
+          }
+        }
+      }
+    }
+
+    if (needsReapply) {
+      LIVE_PAYLOAD._v1663MergeAppliedSig = '';
+    }
+  }
+
+  function findManagerTable143() {
+    var tables = document.querySelectorAll('table');
+    for (var i = 0; i < tables.length; i++) {
+      var tbl = tables[i];
+      if (tbl.id === 'kritoDateReportTableV1626' || tbl.querySelector('#liveStoreTbody')) continue;
+      if (tbl.closest('.fs-modal-backdrop, #kritoCatSaleModalRootV1697')) continue;
+      var th0 = tbl.querySelector('thead tr th');
+      if (th0 && normUp143(th0.textContent).indexOf('MANAGER') === 0) {
+        return tbl;
+      }
+    }
+    return null;
+  }
+
+  // Post-render guard: removes any duplicate MUNIT / Pankaj [LY ONLY] row & stops v16.137 halving!
+  function cleanDuplicateMergedManagerRows143() {
+    var state = parseActiveMergeRules143();
+    if (!state.active || state.rules.length === 0) return;
+
+    var tbl = findManagerTable143();
+    if (!tbl) return;
+    var tbody = tbl.querySelector('tbody');
+    if (!tbody) return;
+
+    var renameMap = {};
+    var displayByUp = {};
+    state.rules.forEach(function(r) {
+      renameMap[r.tUp] = r.display;
+      renameMap[r.sUp] = r.display;
+      displayByUp[normUp143(r.display)] = r.display;
+    });
+
+    function canonicalMgrUp(rawTxt) {
+      var clean = normUp143(String(rawTxt || '').replace(/LY ONLY/gi, ''));
+      if (!clean) return '';
+      if (displayByUp[clean]) return clean;
+      if (renameMap[clean]) return normUp143(renameMap[clean]);
+      if (clean.indexOf('/') !== -1) {
+        var toks = clean.split('/').map(normUp143).filter(Boolean);
+        for (var t = 0; t < toks.length; t++) {
+          if (renameMap[toks[t]]) return normUp143(renameMap[toks[t]]);
+        }
+      }
+      return clean;
+    }
+
+    var allTrs = Array.from(tbody.children);
+    var groupsByCanon = {};
+    var removedAny = false;
+
+    for (var i = 0; i < allTrs.length; i++) {
+      var tr = allTrs[i];
+      if (!tr || tr.tagName !== 'TR') continue;
+      if (tr.classList.contains('total-row') || tr.classList.contains('is-total-sub') ||
+          tr.classList.contains('krito-type-subrow-v1631') || tr.classList.contains('expand-drawer-row') ||
+          tr.classList.contains('krito-inline-attr-drawer-v1634')) continue;
+
+      var rawLbl = tr.children[0] ? String(tr.children[0].textContent || '') : '';
+      var cUp = canonicalMgrUp(rawLbl);
+      if (!cUp || !displayByUp[cUp]) continue;
+
+      if (!groupsByCanon[cUp]) groupsByCanon[cUp] = [];
+      groupsByCanon[cUp].push(tr);
+    }
+
+    Object.keys(groupsByCanon).forEach(function(cUp) {
+      var arr = groupsByCanon[cUp];
+      var targetDisplay = displayByUp[cUp];
+      // Prefer primary (non-LY-ONLY) row; drop duplicate LY-ONLY or unmerged twin rows
+      var keeper = arr.find(function(r) { return !r.classList.contains('krito-lymgr-row-v1650'); }) || arr[0];
+
+      // Ensure keeper's first cell shows clean merged display name (without stale LY ONLY badge if active)
+      if (keeper && keeper.children[0]) {
+        var curClean = normUp143(String(keeper.children[0].textContent || '').replace(/LY ONLY/gi, ''));
+        if (curClean !== cUp || (!keeper.classList.contains('krito-lymgr-row-v1650') && keeper.children[0].querySelector('.krito-lymgr-badge-v1650'))) {
+          keeper.children[0].innerHTML = '<b>' + targetDisplay.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</b>';
+        }
+      }
+
+      for (var k = 0; k < arr.length; k++) {
+        if (arr[k] !== keeper) {
+          // Also remove any attached sub-rows directly after the duplicate row
+          var nxt = arr[k].nextElementSibling;
+          while (nxt && nxt.classList.contains('krito-type-subrow-v1631')) {
+            var toDel = nxt;
+            nxt = nxt.nextElementSibling;
+            toDel.remove();
+          }
+          arr[k].remove();
+          removedAny = true;
+        }
+      }
+    });
+
+    // If duplicates were removed or payload needed re-projection, trigger clean single re-sync
+    if (removedAny) {
+      var lockCells = tbl.querySelectorAll('[data-k137-lock]');
+      for (var li = 0; li < lockCells.length; li++) lockCells[li].removeAttribute('data-k137-lock');
+
+      if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+        LIVE_PAYLOAD._v1663MergeAppliedSig = '';
+      }
+      if (!window._k143RerenderingNow && typeof window.renderApp === 'function') {
+        window._k143RerenderingNow = true;
+        setTimeout(function() {
+          try { window.renderApp(); } finally {
+            setTimeout(function() { window._k143RerenderingNow = false; }, 120);
+          }
+        }, 0);
+      }
+    }
+  }
+
+  // Wrap window.renderApp cleanly (sits ON TOP of v16.142 & v16.140)
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16143Fix) {
+    var origRender143 = window.renderApp;
+    window.renderApp = renderApp = function() {
+      syncPeriodSnapshotsBeforeRender143();
+      var res = origRender143.apply(this, arguments);
+      cleanDuplicateMergedManagerRows143();
+      setTimeout(cleanDuplicateMergedManagerRows143, 90);
+      setTimeout(cleanDuplicateMergedManagerRows143, 280);
+      return res;
+    };
+    window.renderApp._v16143Fix = true;
+  }
+
+  // Also ensure clicking Mix Manager / Save & Set by Default refreshes cleanly
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.kmg63-btn, .kmg63-def-btn, #kritoMgrMergeModalRootV1663 button')) {
+      if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+        LIVE_PAYLOAD._v1663MergeAppliedSig = '';
+      }
+      setTimeout(cleanDuplicateMergedManagerRows143, 120);
+      setTimeout(cleanDuplicateMergedManagerRows143, 320);
+    }
+  }, true);
+
+  // =========================================================================
+  // FIX 2: CATEGORY SALE ANALYTICS -> SELL OUT AUTO-LOAD + HIDE ZERO GHOSTS
+  // =========================================================================
+  var lastAutoSwitchSig143 = '';
+  var autoSwitchingNow143 = false;
+
+  function isZeroGhostPartyItem143(el) {
+    var txt = String(el ? el.textContent : '');
+    return /CY:\s*₹?0\s*\|\s*LY:\s*₹?0\b/i.test(txt);
+  }
+
+  function hasCyDataPartyItem143(el) {
+    var txt = String(el ? el.textContent : '');
+    return !/CY:\s*₹?0\s*\|/i.test(txt);
+  }
+
+  function getModalContextSig143(root) {
+    var bEl = root.querySelector('[data-k129-brand].is-on, [data-k129-brand].active');
+    var tEl = root.querySelector('[data-k129-dtype].is-on, [data-k129-dtype].active');
+    var pEl = root.querySelector('.k129-period-tag');
+    var trEl = root.querySelector('[data-k129-trend].is-all-on, [data-k129-trend].is-grow-on, [data-k129-trend].is-down-on');
+    return [
+      bEl ? bEl.getAttribute('data-k129-brand') : '',
+      tEl ? tEl.getAttribute('data-k129-dtype') : '',
+      pEl ? pEl.textContent.trim() : '',
+      trEl ? trEl.getAttribute('data-k129-trend') : ''
+    ].join('|');
+  }
+
+  function pruneZeroGhostPartiesInOpenMenu143(root) {
+    var menu = root.querySelector('.k129-dd-menu');
+    if (!menu) return;
+    var items = menu.querySelectorAll('[data-k129-pick-party]');
+    if (!items || items.length === 0) return;
+
+    var realVisible = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (isZeroGhostPartyItem143(items[i])) {
+        items[i].style.display = 'none';
+      } else {
+        realVisible++;
+      }
+    }
+    var hdrSpan = menu.querySelector('.k129-dd-top span');
+    if (hdrSpan && realVisible < items.length) {
+      hdrSpan.textContent = hdrSpan.textContent.replace(/\(\d+\)/, '(' + realVisible + ')');
+    }
+  }
+
+  function fixSellOutEmptyStateInCatModal143() {
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    if (!root || !root.innerHTML) return;
+
+    pruneZeroGhostPartiesInOpenMenu143(root);
+
+    if (autoSwitchingNow143) return;
+    var body = root.querySelector('.fs-modal-body');
+    if (!body) return;
+
+    var bodyTxt = String(body.textContent || '');
+    if (bodyTxt.indexOf('koi record nahi mila') === -1) return;
+
+    var partyBtn = root.querySelector('[data-k129-toggle-menu="PARTY"]');
+    if (!partyBtn) return;
+
+    // Extract count from button e.g. "🏢 MONALISA (64) ▾"
+    var cntM = String(partyBtn.textContent || '').match(/\((\d+)\)|·\s*(\d+)/);
+    var availCnt = cntM ? parseInt(cntM[1] || cntM[2] || '0', 10) : 0;
+    if (availCnt <= 0) return;
+
+    var ctxSig = getModalContextSig143(root);
+    if (!ctxSig || ctxSig === lastAutoSwitchSig143) return;
+    lastAutoSwitchSig143 = ctxSig;
+    autoSwitchingNow143 = true;
+
+    // Read current party core name so we prefer matching party (e.g. MONALISA -> MONALISA STORES)
+    var curPartyRaw = String(partyBtn.textContent || '').replace(/🏢|\(\d+\)|·.*|▾/g, '').trim();
+    var curComp = comp143(curPartyRaw);
+
+    // Temporarily hide dropdown menu during instant pick (0 flicker)
+    var hideStyle = document.getElementById('k143HideMenuTmp');
+    if (!hideStyle) {
+      hideStyle = document.createElement('style');
+      hideStyle.id = 'k143HideMenuTmp';
+      hideStyle.textContent = '#kritoCatSaleModalRootV1697 .k129-dd-menu{visibility:hidden !important;pointer-events:none !important;}';
+      document.head.appendChild(hideStyle);
+    }
+
+    try {
+      partyBtn.click();
+
+      setTimeout(function() {
+        try {
+          var freshRoot = document.getElementById('kritoCatSaleModalRootV1697');
+          var items = freshRoot ? Array.from(freshRoot.querySelectorAll('[data-k129-pick-party]')) : [];
+          var nonZero = items.filter(function(el) { return !isZeroGhostPartyItem143(el); });
+
+          var bestEl = null;
+          if (curComp && curComp.length >= 4 && nonZero.length > 0) {
+            bestEl = nonZero.find(function(el) {
+              var pc = comp143(el.getAttribute('data-k129-pick-party') || '');
+              return pc && (pc.indexOf(curComp) !== -1 || curComp.indexOf(pc) !== -1) && hasCyDataPartyItem143(el);
+            }) || nonZero.find(function(el) {
+              var pc = comp143(el.getAttribute('data-k129-pick-party') || '');
+              return pc && (pc.indexOf(curComp) !== -1 || curComp.indexOf(pc) !== -1);
+            });
+          }
+          if (!bestEl && nonZero.length > 0) {
+            bestEl = nonZero.find(hasCyDataPartyItem143) || nonZero[0];
+          }
+
+          if (bestEl) {
+            bestEl.click();
+          } else {
+            // Close menu if genuinely all parties are 0
+            var closePBtn = freshRoot ? freshRoot.querySelector('[data-k129-toggle-menu="PARTY"]') : null;
+            if (closePBtn) closePBtn.click();
+          }
+        } finally {
+          var hs = document.getElementById('k143HideMenuTmp');
+          if (hs) hs.remove();
+          setTimeout(function() { autoSwitchingNow143 = false; }, 120);
+        }
+      }, 0);
+    } catch (e) {
+      var hs2 = document.getElementById('k143HideMenuTmp');
+      if (hs2) hs2.remove();
+      autoSwitchingNow143 = false;
+    }
+  }
+
+  // Watch ONLY #kritoCatSaleModalRootV1697 for Sell Out / Type / Period changes
+  function attachCatModalObserver143() {
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    if (!root || root._v16143CatObs) return;
+    root._v16143CatObs = true;
+    var obs = new MutationObserver(function() {
+      fixSellOutEmptyStateInCatModal143();
+    });
+    obs.observe(root, { childList: true, subtree: true });
+  }
+
+  // Reset auto-pick signature whenever user switches Data Type, Brand, or opens Modal
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[data-k129-dtype], [data-k129-brand], [data-k129-fy-act], [data-k129-mon-clr], [data-k129-close], .krito-catsale-btn-v1697')) {
+      lastAutoSwitchSig143 = '';
+    }
+    setTimeout(attachCatModalObserver143, 50);
+  }, true);
+
+  attachCatModalObserver143();
+  setTimeout(attachCatModalObserver143, 1200);
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    setTimeout(cleanDuplicateMergedManagerRows143, 300);
+  }
+})();
+</script>
 </body>
 </html>
