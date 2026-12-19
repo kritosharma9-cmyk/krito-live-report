@@ -65673,5 +65673,124 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   }
 })();
 </script>
+<!-- ============================================================================
+     ✨ SURGICAL LIVE LINK ADDON ONLY (v16.150)
+     - Paste right AFTER v16.149B & directly BEFORE </body> in live.html
+     - 1. Side slide-in animation strictly on Brand tabs, FY/Month picker & Data Type tabs
+     - 2. Payment Collection Command Center: crisp tint-free KPI cards + all 6 boxes in 1 single row
+     - Touches NOTHING else (0% change on other tabs, tables, or graphs)
+     ============================================================================ -->
+<script>
+(function installTopRedBoxSlideAnimAndPaySingleRowCleanV16150() {
+  if (window._kritoV16150TopAnimPayRowInstalled) return;
+  window._kritoV16150TopAnimPayRowInstalled = true;
+
+  var css = [
+    /* 1. RED BOX BUTTONS ONLY: SMOOTH SIDE SLIDE-IN ANIMATION */
+    '@keyframes kritoSlideInLeft150{0%{opacity:0;transform:translateX(-36px);}70%{opacity:1;transform:translateX(3px);}100%{opacity:1;transform:translateX(0);}}',
+    '@keyframes kritoSlideInRight150{0%{opacity:0;transform:translateX(32px);}70%{opacity:1;transform:translateX(-2px);}100%{opacity:1;transform:translateX(0);}}',
+
+    '.top-card .k120-top-brands-row, .top-card .k120-top-dtypes-row{overflow:visible;}',
+
+    '.top-card .brand-btn.k150-anim-l{opacity:0;animation:kritoSlideInLeft150 0.48s cubic-bezier(0.22,1,0.36,1) both;animation-delay:var(--k150-d,0ms);will-change:transform,opacity;}',
+    '.top-card .dtype-btn.k150-anim-l{opacity:0;animation:kritoSlideInLeft150 0.48s cubic-bezier(0.22,1,0.36,1) both;animation-delay:var(--k150-d,0ms);will-change:transform,opacity;}',
+    '.top-card #kritoTopCalWrapV1648.k150-anim-r{opacity:0;animation:kritoSlideInRight150 0.50s cubic-bezier(0.22,1,0.36,1) both;animation-delay:var(--k150-d,120ms);will-change:transform,opacity;}',
+
+    '.top-card .brand-btn:hover, .top-card .dtype-btn:hover{transform:translateX(2px) translateY(-1px);}',
+
+    /* 2. PAYMENT COLLECTION COMMAND CENTER: CRISP TINT-FREE CARDS + ALL 6 BOXES IN 1 LINE */
+    '#kritoPayCollDashRootV16149 .kpay149-hero{background:linear-gradient(135deg,#0b1120 0%,#111827 100%) !important;border:1.5px solid #334155 !important;box-shadow:0 12px 28px rgba(2,6,23,0.32) !important;}',
+
+    '#kritoPayCollDashRootV16149 .kpay149-kpi-grid{display:grid !important;grid-template-columns:repeat(6,minmax(0,1fr)) !important;gap:9px !important;align-items:stretch !important;}',
+
+    '#kritoPayCollDashRootV16149 .kpay149-kpi{background:#162033 !important;border:1px solid #2b3a55 !important;border-top-width:3px !important;border-radius:11px !important;padding:10px 11px !important;gap:5px !important;min-width:0 !important;box-shadow:0 4px 12px rgba(0,0,0,0.22) !important;}',
+    '#kritoPayCollDashRootV16149 .kpay149-kpi:hover{background:#1c2942 !important;border-color:#475569 !important;}',
+
+    '#kritoPayCollDashRootV16149 .kpay149-kpi:nth-child(1){border-top-color:#60a5fa !important;}',
+    '#kritoPayCollDashRootV16149 .kpay149-kpi:nth-child(2){border-top-color:#10b981 !important;}',
+    '#kritoPayCollDashRootV16149 .kpay149-kpi:nth-child(3){border-top-color:#f59e0b !important;}',
+    '#kritoPayCollDashRootV16149 .kpay149-kpi:nth-child(4){border-top-color:#38bdf8 !important;}',
+    '#kritoPayCollDashRootV16149 .kpay149-kpi:nth-child(5){border-top-color:#f43f5e !important;}',
+    '#kritoPayCollDashRootV16149 .kpay149-kpi:nth-child(6){border-top-color:#a78bfa !important;}',
+
+    '#kritoPayCollDashRootV16149 .kpay149-kpi-lbl{font-size:9.5px !important;color:#e2e8f0 !important;letter-spacing:0.03em !important;gap:4px !important;flex-wrap:nowrap !important;}',
+    '#kritoPayCollDashRootV16149 .kpay149-kpi-lbl > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+    '#kritoPayCollDashRootV16149 .kpay149-kpi-lbl > span:last-child{flex-shrink:0;white-space:nowrap;}',
+    '#kritoPayCollDashRootV16149 .kpay149-kpi-val{font-size:clamp(14px,1.32vw,18.5px) !important;font-weight:900 !important;white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;letter-spacing:-0.02em !important;}',
+    '#kritoPayCollDashRootV16149 .kpay149-kpi-sub{font-size:10px !important;color:#cbd5e1 !important;gap:4px !important;}',
+    '#kritoPayCollDashRootV16149 .kpay149-pbar{background:#25334d !important;height:6px !important;}',
+
+    '@media (max-width:1120px){#kritoPayCollDashRootV16149 .kpay149-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;}}',
+    '@media (max-width:640px){#kritoPayCollDashRootV16149 .kpay149-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV16150TopAnimPayRowCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  function triggerRedBoxSlideAnimation150() {
+    var topCard = document.querySelector('.top-card');
+    if (!topCard) return;
+
+    var brandBtns = topCard.querySelectorAll('.brand-btn');
+    for (var i = 0; i < brandBtns.length; i++) {
+      brandBtns[i].style.setProperty('--k150-d', (i * 55) + 'ms');
+      brandBtns[i].classList.remove('k150-anim-l');
+      void brandBtns[i].offsetWidth;
+      brandBtns[i].classList.add('k150-anim-l');
+    }
+
+    var calWrap = topCard.querySelector('#kritoTopCalWrapV1648');
+    if (calWrap) {
+      calWrap.style.setProperty('--k150-d', '140ms');
+      calWrap.classList.remove('k150-anim-r');
+      void calWrap.offsetWidth;
+      calWrap.classList.add('k150-anim-r');
+    }
+
+    var dtypeBtns = topCard.querySelectorAll('.dtype-btn');
+    for (var j = 0; j < dtypeBtns.length; j++) {
+      dtypeBtns[j].style.setProperty('--k150-d', (70 + j * 45) + 'ms');
+      dtypeBtns[j].classList.remove('k150-anim-l');
+      void dtypeBtns[j].offsetWidth;
+      dtypeBtns[j].classList.add('k150-anim-l');
+    }
+  }
+
+  var lastTopAnimKey = '';
+  function syncTopAnimOnNavChange150() {
+    var dt = (typeof ACTIVE_DATA_TYPE !== 'undefined') ? ACTIVE_DATA_TYPE : '';
+    var br = (typeof ACTIVE_BRAND !== 'undefined') ? ACTIVE_BRAND : '';
+    var mo = (typeof ACTIVE_MONTH !== 'undefined') ? ACTIVE_MONTH : '';
+    var key = dt + '|' + br + '|' + mo;
+    if (key !== lastTopAnimKey) {
+      lastTopAnimKey = key;
+      requestAnimationFrame(triggerRedBoxSlideAnimation150);
+      setTimeout(function() {
+        var calWrap = document.querySelector('.top-card #kritoTopCalWrapV1648');
+        if (calWrap && !calWrap.classList.contains('k150-anim-r')) {
+          calWrap.style.setProperty('--k150-d', '140ms');
+          calWrap.classList.add('k150-anim-r');
+        }
+      }, 60);
+    }
+  }
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16150) {
+    var origRender150 = window.renderApp;
+    window.renderApp = renderApp = function() {
+      var res = origRender150.apply(this, arguments);
+      syncTopAnimOnNavChange150();
+      return res;
+    };
+    window.renderApp._v16150 = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    syncTopAnimOnNavChange150();
+  }
+})();
+</script>
 </body>
 </html>
