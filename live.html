@@ -64024,5 +64024,1654 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   }
 })();
 </script>
+<!-- ============================================================================
+     💳 SURGICAL SOFTWARE ADDON ONLY: PAYMENT COLL TOTAL OS + OR/SOR + DAY 1-31 + MGR MAP (v16.149-IDX)
+     - Paste right AFTER v16.148 & BEFORE </body> in index.html
+     - 0% change to Tertiary, Stock, Sell In, Sell Out, Target, CN/DN, or Auto-Mail
+     ============================================================================ -->
+<script>
+(function installPaymentCollRichParserAndPushV16149Idx() {
+    if (window._kritoV16149IdxPayRichInstalled) return;
+    window._kritoV16149IdxPayRichInstalled = true;
+
+    function normUp(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+    function stripBrand(s) {
+        return normUp(s)
+            .replace(/[-–—]?\s*\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)\s*$/g, '')
+            .replace(/\s+/g, ' ').trim();
+    }
+    function comp(s) { return stripBrand(s).replace(/[^A-Z0-9]/g, ''); }
+    function coreName(s) {
+        return stripBrand(s)
+            .replace(/\s+-\s*[A-Z]{2,15}\s*$/, '')
+            .replace(/\s+(PVT|PRIVATE|LTD|LIMITED|RETAIL|STORES?|ENTERPRISES|APPARELS|GARMENTS|FASHION|FASHIONS|COLLECTION|TRADERS)\b/g, '')
+            .replace(/[^A-Z0-9]/g, '');
+    }
+    function toNum(v) {
+        if (typeof v === 'number') return isNaN(v) ? 0 : v;
+        var n = parseFloat(String(v || '0').replace(/[₹,%\s]/g, ''));
+        return isNaN(n) ? 0 : n;
+    }
+    function canonBrand(b) {
+        var u = normUp(b);
+        if (!u) return 'ARROW';
+        if (u === 'FM' || u.indexOf('FLYING') !== -1) return 'FLYING MACHINE';
+        if (u === 'ARW' || u === 'ARROW') return 'ARROW';
+        if (u === 'BS' || u.indexOf('BEN') !== -1) return 'BENSHERMAN';
+        return u;
+    }
+
+    if (typeof window.readAndMapKritoSelectedSheet === 'function' && !window.readAndMapKritoSelectedSheet._v16149Idx) {
+        var origReadPT = window.readAndMapKritoSelectedSheet;
+        window.readAndMapKritoSelectedSheet = function() {
+            var res = origReadPT.apply(this, arguments);
+            try {
+                var st = window._kritoPTState;
+                if (!st || st.activeTab !== 'PAYMENT COLL' || !st.workbook || !st.selectedSheet) return res;
+                var ws = st.workbook.Sheets[st.selectedSheet];
+                if (!ws) return res;
+                var matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                if (!matrix || matrix.length < 2) return res;
+
+                var hdrIdx = 0;
+                for (var r = 0; r < Math.min(12, matrix.length); r++) {
+                    var line = (matrix[r] || []).map(function(c) { return String(c || '').toUpperCase().trim(); }).join('|');
+                    if (line.indexOf('TARGET') !== -1 || line.indexOf('COLLECTION') !== -1 || line.indexOf('O/S') !== -1 || line.indexOf('TOTAL OS') !== -1 || line.indexOf('DOOR') !== -1) {
+                        hdrIdx = r;
+                        break;
+                    }
+                }
+
+                var headers = matrix[hdrIdx] || [];
+                var colParty = 0, colDoorType = -1, colMgr = -1, colOS = -1, col60 = -1, colTarget = -1, colColl = -1;
+                var dateCols = [];
+
+                headers.forEach(function(h, cIdx) {
+                    if (h instanceof Date && !isNaN(h)) {
+                        dateCols.push({ idx: cIdx, day: h.getDate() });
+                        return;
+                    }
+                    var hs = normUp(h).replace(/[`'"]/g, '').trim();
+                    var hsCompact = hs.replace(/[^A-Z0-9+]/g, '');
+                    if (!hs) return;
+                    if (hs === 'ROW LABELS' || hs === 'DOOR' || hs === 'DOOR NAME' || hs === 'PARTY NAME' || hs === 'PARTY' || hs === 'COMPANY NAME' || hs === 'CUSTOMER NAME') {
+                        colParty = cIdx;
+                    } else if (hs.indexOf('DOOR TYPE') !== -1 || hs === 'TYPE' || hs === 'CHANNEL') {
+                        colDoorType = cIdx;
+                    } else if (hs.indexOf('MANAGED BY') !== -1 || hs === 'MANAGER' || hs === 'CLUSTER') {
+                        colMgr = cIdx;
+                    } else if (hs === 'O/S' || hs === 'OS' || hs === 'TOTAL O/S' || hs === 'TOTAL OS' || hsCompact === 'TOTALOS' || hs.indexOf('OUTSTANDING') !== -1 || hs === 'TOTAL') {
+                        if (colOS === -1) colOS = cIdx;
+                    } else if (hs.indexOf('60+') !== -1) {
+                        col60 = cIdx;
+                    } else if (hs.indexOf('TARGET') !== -1) {
+                        colTarget = cIdx;
+                    } else if (hs.indexOf('COLLECTION') !== -1 || hs === 'COLL' || hs === 'TOTAL COLLECTION') {
+                        colColl = cIdx;
+                    } else if (/^\d{4}-\d{2}-\d{2}/.test(hs)) {
+                        var dObj = new Date(hs);
+                        if (!isNaN(dObj)) dateCols.push({ idx: cIdx, day: dObj.getDate() });
+                    }
+                });
+
+                var brand = (typeof window.getKritoSafeBrand === 'function') ? window.getKritoSafeBrand() : 'ARROW';
+                var extraByParty = {};
+
+                for (var ri = hdrIdx + 1; ri < matrix.length; ri++) {
+                    var row = matrix[ri];
+                    if (!row) continue;
+                    var rawParty = normUp(row[colParty]);
+                    if (!rawParty || rawParty === 'NAN' || rawParty.indexOf('TOTAL') !== -1 || rawParty.indexOf('ROW LABELS') !== -1) continue;
+
+                    var mappedName = rawParty;
+                    if (typeof window.mapKritoPartyName === 'function') {
+                        var mr = window.mapKritoPartyName(rawParty, brand);
+                        if (mr && mr.name) mappedName = mr.name;
+                    }
+                    var pk = normUp(mappedName);
+                    var osVal = colOS >= 0 ? toNum(row[colOS]) : 0;
+                    var p60Val = col60 >= 0 ? toNum(row[col60]) : 0;
+                    var tgtVal = colTarget >= 0 ? toNum(row[colTarget]) : 0;
+                    var colVal = colColl >= 0 ? toNum(row[colColl]) : 0;
+                    var dType = colDoorType >= 0 ? (normUp(row[colDoorType]) || 'OR') : 'OR';
+                    var mgrTxt = colMgr >= 0 ? String(row[colMgr] || '').trim() : '';
+
+                    if (!extraByParty[pk]) {
+                        extraByParty[pk] = { os: 0, plus60: 0, target: 0, coll: 0, doorType: dType, manager: mgrTxt, dayMap: {} };
+                    }
+                    extraByParty[pk].os += osVal;
+                    extraByParty[pk].plus60 += p60Val;
+                    extraByParty[pk].target += tgtVal;
+                    extraByParty[pk].coll += colVal;
+                    if (dType && dType !== 'OR') extraByParty[pk].doorType = dType;
+                    if (mgrTxt && !extraByParty[pk].manager) extraByParty[pk].manager = mgrTxt;
+
+                    for (var di = 0; di < dateCols.length; di++) {
+                        var dc = dateCols[di];
+                        var dv = toNum(row[dc.idx]);
+                        if (dv !== 0) {
+                            var dk = String(dc.day);
+                            extraByParty[pk].dayMap[dk] = Math.round((extraByParty[pk].dayMap[dk] || 0) + dv);
+                        }
+                    }
+                }
+
+                if (Array.isArray(st.mappedRows)) {
+                    for (var mi = 0; mi < st.mappedRows.length; mi++) {
+                        var item = st.mappedRows[mi];
+                        var ex = extraByParty[normUp(item.party)];
+                        if (!ex) continue;
+                        if ((!item.os || item.os === 0) && ex.os !== 0) item.os = ex.os;
+                        if (ex.doorType) item.doorType = ex.doorType;
+                        if (ex.manager && !item.manager) item.manager = ex.manager;
+                        item.dayMap = ex.dayMap;
+                    }
+                }
+            } catch (e) {
+                console.warn('[v16.149-IDX] Payment extra parse note:', e);
+            }
+            return res;
+        };
+        window.readAndMapKritoSelectedSheet._v16149Idx = true;
+    }
+
+    if (typeof window.buildLiveTertiarySnapshotJsonV160 === 'function' && !window.buildLiveTertiarySnapshotJsonV160._v16149Idx) {
+        var origBuild149 = window.buildLiveTertiarySnapshotJsonV160;
+        window.buildLiveTertiarySnapshotJsonV160 = function() {
+            var snap = origBuild149.apply(this, arguments);
+            try {
+                if (!snap || !snap.datasets || !snap.datasets.PAYMENT_COLL) return snap;
+
+                var payDB = {};
+                try { payDB = Object.assign({}, JSON.parse(localStorage.getItem('krito_payment_db_v1') || '{}')); } catch (e) {}
+                if (window.kritoPaymentDB && typeof window.kritoPaymentDB === 'object') {
+                    Object.keys(window.kritoPaymentDB).forEach(function(b) {
+                        if (Array.isArray(window.kritoPaymentDB[b]) && window.kritoPaymentDB[b].length > 0) payDB[b] = window.kritoPaymentDB[b];
+                    });
+                }
+
+                Object.keys(payDB).forEach(function(rawB) {
+                    var rows = payDB[rawB];
+                    if (!Array.isArray(rows) || rows.length === 0) return;
+                    var br = canonBrand(rawB);
+                    var bMap = snap.datasets.PAYMENT_COLL[br];
+                    if (!bMap || typeof bMap !== 'object') return;
+
+                    var coreMgrMap = {};
+                    function ingestMgrFromDs(dsType) {
+                        var bDs = snap.datasets[dsType] && snap.datasets[dsType][br];
+                        if (!bDs) return;
+                        Object.keys(bDs).forEach(function(pk) {
+                            var po = bDs[pk];
+                            if (!po || !Array.isArray(po.stores)) return;
+                            po.stores.forEach(function(s) {
+                                if (!s || !s.party || !s.manager || s.manager === 'Unassigned') return;
+                                var c1 = comp(s.party), c2 = coreName(s.party);
+                                if (c1 && !coreMgrMap[c1]) coreMgrMap[c1] = s.manager;
+                                if (c2 && c2.length >= 4 && !coreMgrMap[c2]) coreMgrMap[c2] = s.manager;
+                                if (Array.isArray(s.subStores)) {
+                                    s.subStores.forEach(function(su) {
+                                        if (!su || !su.store) return;
+                                        var uc = coreName(su.store);
+                                        if (uc && uc.length >= 4 && !coreMgrMap[uc]) coreMgrMap[uc] = su.manager || s.manager;
+                                    });
+                                }
+                            });
+                        });
+                    }
+                    ingestMgrFromDs('TERTIARY');
+                    ingestMgrFromDs('STOCK');
+
+                    var metaByPeriod = {};
+                    rows.forEach(function(r) {
+                        if (!r || typeof r !== 'object') return;
+                        var mk = String(r.monthKey || r.Month || r.MONTH || '').trim().toUpperCase();
+                        var pCp = comp(r.party || r.rawParty || '');
+                        if (!pCp) return;
+                        var keys = mk ? [mk] : Object.keys(bMap);
+                        var fyK = String(r.fyKey || r['Year 2'] || '').trim();
+                        if (fyK) keys.push('FULL_FY::' + fyK);
+
+                        keys.forEach(function(pk) {
+                            if (!metaByPeriod[pk]) metaByPeriod[pk] = { byParty: {}, dayTot: {} };
+                            var mp = metaByPeriod[pk].byParty;
+                            if (!mp[pCp]) mp[pCp] = { doorType: normUp(r.doorType || 'OR') || 'OR', manager: String(r.manager || '').trim(), dayMap: {} };
+                            if (r.doorType && normUp(r.doorType) !== 'OR') mp[pCp].doorType = normUp(r.doorType);
+                            if (r.manager && !mp[pCp].manager) mp[pCp].manager = String(r.manager).trim();
+                            if (r.dayMap && typeof r.dayMap === 'object') {
+                                Object.keys(r.dayMap).forEach(function(dk) {
+                                    var v = Math.round(toNum(r.dayMap[dk]));
+                                    if (v !== 0) {
+                                        mp[pCp].dayMap[dk] = (mp[pCp].dayMap[dk] || 0) + v;
+                                        metaByPeriod[pk].dayTot[dk] = (metaByPeriod[pk].dayTot[dk] || 0) + v;
+                                    }
+                                });
+                            }
+                        });
+                    });
+
+                    Object.keys(bMap).forEach(function(pk) {
+                        var po = bMap[pk];
+                        var pm = metaByPeriod[pk];
+                        if (!po || !Array.isArray(po.stores)) return;
+                        if (pm) po.payDaily = pm.dayTot;
+                        var mgrChanged = false;
+                        po.stores.forEach(function(st) {
+                            if (!st) return;
+                            var stCp = comp(st.party);
+                            var hit = pm ? pm.byParty[stCp] : null;
+                            if (hit) {
+                                if (!st.ptMeta) st.ptMeta = {};
+                                st.ptMeta.doorType = hit.doorType;
+                                if (Object.keys(hit.dayMap).length > 0) st.ptMeta.dayMap = hit.dayMap;
+                                if ((!st.manager || st.manager === 'Unassigned') && hit.manager) {
+                                    st.manager = hit.manager;
+                                    mgrChanged = true;
+                                }
+                            }
+                            if (!st.manager || st.manager === 'Unassigned') {
+                                var fm = coreMgrMap[stCp] || coreMgrMap[coreName(st.party)];
+                                if (fm) { st.manager = fm; mgrChanged = true; }
+                            }
+                        });
+                        if (mgrChanged) {
+                            var mAgg = {};
+                            po.stores.forEach(function(s) {
+                                var mk = s.manager || 'Unassigned';
+                                if (!mAgg[mk]) mAgg[mk] = { manager: mk, stores: 0, qty: 0, mrp: 0, net: 0, disc: 0, discPct: 0 };
+                                mAgg[mk].stores++; mAgg[mk].qty += s.qty || 0; mAgg[mk].mrp += s.mrp || 0; mAgg[mk].net += s.net || 0;
+                            });
+                            po.managers = Object.values(mAgg).sort(function(a, b) { return (b.net || b.mrp) - (a.net || a.mrp); });
+                        }
+                    });
+                });
+            } catch (e) {
+                console.warn('[v16.149-IDX] Snapshot payment meta enrich note:', e);
+            }
+            return snap;
+        };
+        window.buildLiveTertiarySnapshotJsonV160._v16149Idx = true;
+    }
+})();
+</script>
+<!-- ============================================================================
+     💳 SURGICAL LIVE LINK ADDON — PART 1 OF 2: PAYMENT COLLECTION COMMAND CENTER (v16.149A)
+     - Paste right AFTER v16.147 & BEFORE </body> in live.html
+     - STRICTLY active ONLY on PAYMENT_COLL tab (0% change on any other tab!)
+     ============================================================================ -->
+<script>
+(function installPaymentCollectionDashboardPartAV16149() {
+  if (window._kritoV16149PayDashPartAInstalled) return;
+  window._kritoV16149PayDashPartAInstalled = true;
+
+  var sp149 = new URLSearchParams(window.location.search || '');
+  if (sp149.get('ba') === '1' || sp149.has('ba_unit') || sp149.has('unit_name')) return;
+
+  var css = [
+    'body.krito-pay-mode-v16149 #app > :not(.top-card):not(#kritoPayCollDashRootV16149){display:none !important;}',
+    '#kritoPayCollDashRootV16149{display:flex;flex-direction:column;gap:14px;width:100%;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}',
+
+    '.kpay149-hero{background:linear-gradient(135deg,#0f172a 0%,#064e3b 55%,#1e1b4b 100%);color:#fff;border-radius:16px;padding:16px 18px;border:1.5px solid #10b981;box-shadow:0 12px 30px rgba(15,23,42,0.18);display:flex;flex-direction:column;gap:12px;}',
+    '.kpay149-hero-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}',
+    '.kpay149-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:800;}',
+    '.kpay149-scope-bar{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);border-radius:10px;padding:3px;flex-wrap:wrap;}',
+    '.kpay149-scope-btn{border:none;background:transparent;color:#e2e8f0;padding:5px 11px;border-radius:7px;font-size:11.5px;font-weight:800;cursor:pointer;transition:0.15s;}',
+    '.kpay149-scope-btn:hover{background:rgba(255,255,255,0.14);color:#fff;}',
+    '.kpay149-scope-btn.is-on{background:#10b981;color:#fff;box-shadow:0 2px 8px rgba(16,185,129,0.45);}',
+
+    '.kpay149-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;}',
+    '.kpay149-kpi{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;justify-content:space-between;gap:5px;transition:0.15s;}',
+    '.kpay149-kpi.is-click{cursor:pointer;}',
+    '.kpay149-kpi.is-click:hover{background:rgba(255,255,255,0.14);transform:translateY(-1px);}',
+    '.kpay149-kpi-lbl{font-size:10px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:4px;}',
+    '.kpay149-kpi-val{font-size:20px;font-weight:900;letter-spacing:-0.02em;line-height:1.15;}',
+    '.kpay149-kpi-sub{font-size:10.5px;font-weight:600;color:#cbd5e1;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}',
+    '.kpay149-pbar{width:100%;height:7px;background:rgba(255,255,255,0.16);border-radius:99px;overflow:hidden;margin-top:2px;}',
+    '.kpay149-pfill{height:100%;border-radius:99px;transition:width 0.35s ease;}',
+
+    '.kpay149-strip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;}',
+    '.kpay149-card{background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:14px 16px;box-shadow:0 4px 14px rgba(15,23,42,0.05);display:flex;flex-direction:column;gap:10px;}',
+    '.kpay149-card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}',
+    '.kpay149-card-title{font-size:14px;font-weight:900;color:#0f172a;display:flex;align-items:center;gap:6px;}',
+    '.kpay149-brand-mini{background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;cursor:pointer;transition:0.15s;display:flex;flex-direction:column;gap:6px;}',
+    '.kpay149-brand-mini:hover{border-color:#4f46e5;background:#eef2ff;}',
+    '.kpay149-brand-mini.is-active{border-color:#10b981;background:#ecfdf5;box-shadow:0 3px 10px rgba(16,185,129,0.16);}',
+
+    '.kpay149-slab-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}',
+    '.kpay149-slab-box{border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:3px;border:1px solid #e2e8f0;}',
+    '.kpay149-or-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;}',
+
+    '.kpay149-charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(450px,1fr));gap:14px;}',
+    '.kpay149-chart-card{background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:14px 16px;box-shadow:0 5px 16px rgba(15,23,42,0.05);display:flex;flex-direction:column;gap:8px;}',
+    '.kpay149-chart-wrap{position:relative;width:100%;height:285px;}',
+    '.kpay149-chart-wrap-lg{position:relative;width:100%;height:310px;}',
+    '.kpay149-exp-btn{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:800;cursor:pointer;}',
+    '.kpay149-exp-btn:hover{background:#4f46e5;color:#fff;border-color:#4f46e5;}',
+
+    '.kpay149-pill-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}',
+    '.kpay149-pill{padding:5px 10px;border-radius:99px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:11px;font-weight:800;cursor:pointer;transition:0.15s;}',
+    '.kpay149-pill:hover{border-color:#4f46e5;color:#312e81;}',
+    '.kpay149-pill.is-on{background:#0f172a;color:#fff;border-color:#0f172a;}',
+    '.kpay149-pill.is-red.is-on{background:#dc2626;border-color:#b91c1c;}',
+    '.kpay149-pill.is-amber.is-on{background:#d97706;border-color:#b45309;}',
+    '.kpay149-pill.is-green.is-on{background:#059669;border-color:#047857;}',
+
+    '.kpay149-risk{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:900;white-space:nowrap;}',
+    '.kpay149-r-crit{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;}',
+    '.kpay149-r-zero{background:#ffedd5;color:#c2410c;border:1px solid #fdba74;}',
+    '.kpay149-r-part{background:#fef3c7;color:#92400e;border:1px solid #fcd34d;}',
+    '.kpay149-r-done{background:#dcfce7;color:#15803d;border:1px solid #86efac;}',
+    '.kpay149-r-mon{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;}',
+
+    '.kpay149-dtype-tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:800;}',
+    '.kpay149-dt-sor{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;}',
+    '.kpay149-dt-or{background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;}',
+
+    '.kpay149-mini-bar{width:64px;height:6px;background:#e2e8f0;border-radius:99px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:5px;}',
+    '.kpay149-mini-fill{height:100%;border-radius:99px;}',
+
+    '.kpay149-wa-btn{display:inline-flex;align-items:center;gap:4px;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:800;cursor:pointer;text-decoration:none;white-space:nowrap;}',
+    '.kpay149-wa-btn:hover{background:#15803d;}',
+    '.kpay149-party-link{background:none;border:none;padding:0;color:#0f172a;font-weight:800;font-size:12px;cursor:pointer;text-align:left;}',
+    '.kpay149-party-link:hover{color:#4f46e5;text-decoration:underline;}',
+    '.kpay149-mgr-row{cursor:pointer;}',
+    '.kpay149-mgr-row:hover td{background:#eef2ff !important;}',
+    '.kpay149-mgr-row.is-sel td{background:#dbeafe !important;font-weight:700;}',
+
+    '.kpay149-fs-table{position:fixed !important;inset:0 !important;z-index:99992 !important;border-radius:0 !important;margin:0 !important;height:100vh !important;overflow:hidden !important;display:flex !important;flex-direction:column !important;}',
+    '.kpay149-fs-table .table-scroll{flex:1 !important;max-height:none !important;}',
+
+    '@media (max-width:768px){.kpay149-charts-grid{grid-template-columns:1fr !important;}.kpay149-slab-row{grid-template-columns:1fr !important;}}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoPayCollDashCssV16149';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var BRAND_COLORS = { 'ARROW': '#4f46e5', 'FLYING MACHINE': '#0ea5e9', 'BENSHERMAN': '#f59e0b' };
+
+  var STATE = {
+    brandScope: 'ACTIVE',
+    subView: 'FULL',
+    statusFilter: 'ALL',
+    managerFilter: 'ALL',
+    searchQ: '',
+    sortBy: 'BAL_DESC',
+    tableFullscreen: false,
+    modalParty: null,
+    expandChart: null
+  };
+
+  var CHARTS = [];
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function normUp(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function fmtI(n) { return '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN'); }
+  function fmtS(n) {
+    var v = Number(n) || 0, a = Math.abs(v), sg = v < 0 ? '-' : '';
+    if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(2) + ' Cr';
+    if (a >= 100000) return sg + '₹' + (a / 100000).toFixed(2) + ' L';
+    if (a >= 1000) return sg + '₹' + (a / 1000).toFixed(1) + ' K';
+    return sg + '₹' + Math.round(a);
+  }
+  function fmtPct(n) { return (isFinite(n) ? Number(n) : 0).toFixed(1) + '%'; }
+  function parseMon(pk) {
+    var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
+    return (m && MON_NUM[m[1]]) ? { mon3: m[1], monNum: MON_NUM[m[1]], year: parseInt(m[2], 10) } : null;
+  }
+  function daysInMon(y, m1) { return new Date(y, m1, 0).getDate(); }
+  function achColor(pct) { return pct >= 80 ? '#10b981' : (pct >= 45 ? '#f59e0b' : '#ef4444'); }
+
+  function destroyCharts() {
+    for (var i = 0; i < CHARTS.length; i++) {
+      try { CHARTS[i].destroy(); } catch (e) {}
+    }
+    CHARTS = [];
+  }
+
+  function isPaymentModeActive() {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD || typeof ACTIVE_LINK === 'undefined' || !ACTIVE_LINK) return false;
+    if (document.getElementById('viewerPinInp')) return false;
+    if (typeof ACTIVE_DATA_TYPE === 'undefined' || String(ACTIVE_DATA_TYPE).toUpperCase() !== 'PAYMENT_COLL') return false;
+    return true;
+  }
+
+  function getPayBrandsList() {
+    var set = new Set();
+    if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && Array.isArray(ACTIVE_LINK.brands)) {
+      ACTIVE_LINK.brands.forEach(function(b) { if (b) set.add(normUp(b)); });
+    }
+    if (LIVE_PAYLOAD && LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets.PAYMENT_COLL) {
+      Object.keys(LIVE_PAYLOAD.datasets.PAYMENT_COLL).forEach(function(b) { if (b) set.add(normUp(b)); });
+    }
+    var arr = Array.from(set);
+    return arr.length ? arr : ['ARROW', 'FLYING MACHINE', 'BENSHERMAN'];
+  }
+
+  function getPayBucketForBrand(brand) {
+    if (!LIVE_PAYLOAD || !LIVE_PAYLOAD.datasets || !LIVE_PAYLOAD.datasets.PAYMENT_COLL) return {};
+    var ds = LIVE_PAYLOAD.datasets.PAYMENT_COLL;
+    if (ds[brand]) return ds[brand];
+    var bUp = normUp(brand);
+    var ks = Object.keys(ds);
+    for (var i = 0; i < ks.length; i++) {
+      if (normUp(ks[i]) === bUp) return ds[ks[i]] || {};
+    }
+    return {};
+  }
+
+  function extractStorePayRow(st, brand) {
+    var pm = (st && st.ptMeta && typeof st.ptMeta === 'object') ? st.ptMeta : {};
+    var coll = Math.round(Number(pm.collection !== undefined ? pm.collection : (st.net || 0)) || 0);
+    var target = Math.round(Number(pm.target !== undefined ? pm.target : (st.mrp || 0)) || 0);
+    var os = Math.round(Number(pm.os || 0) || 0);
+    var plus60 = Math.round(Number(pm.plus60 || 0) || 0);
+    var s1 = Math.round(Number(pm.slab1_10 || 0) || 0);
+    var s2 = Math.round(Number(pm.slab11_20 || 0) || 0);
+    var s3 = Math.round(Number(pm.slab21_31 || 0) || 0);
+    var doorType = normUp(pm.doorType || 'OR') || 'OR';
+    var dayMap = (pm.dayMap && typeof pm.dayMap === 'object') ? pm.dayMap : {};
+    var bal = Math.max(0, target - coll);
+    var ach = target > 0 ? ((coll / target) * 100) : (coll > 0 ? 100 : 0);
+    var p60Pct = os > 0 ? ((plus60 / os) * 100) : 0;
+
+    var lastPayDay = 0;
+    Object.keys(dayMap).forEach(function(dk) {
+      var d = parseInt(dk, 10);
+      if (d > lastPayDay && (Number(dayMap[dk]) || 0) > 0) lastPayDay = d;
+    });
+    if (!lastPayDay) {
+      if (s3 > 0) lastPayDay = 25;
+      else if (s2 > 0) lastPayDay = 15;
+      else if (s1 > 0) lastPayDay = 5;
+    }
+
+    var status = 'NO_TARGET';
+    if (target > 0) {
+      if (coll >= target * 0.995) status = 'ACHIEVED';
+      else if (coll > 0) status = 'PARTIAL';
+      else status = 'ZERO';
+    } else if (coll > 0) {
+      status = 'ACHIEVED';
+    }
+
+    var risk = 'MONITOR';
+    if ((target > 0 && coll <= 0 && plus60 > 0) || (plus60 >= 500000 && ach < 50)) risk = 'CRITICAL';
+    else if (target > 0 && coll <= 0) risk = 'ZERO';
+    else if (target > 0 && ach < 99.5) risk = 'PARTIAL';
+    else if (target > 0 && ach >= 99.5) risk = 'DONE';
+
+    return {
+      party: String(st.party || 'UNKNOWN').trim(),
+      brand: brand,
+      manager: String(st.manager || 'Unassigned').trim() || 'Unassigned',
+      doorType: doorType,
+      os: os, plus60: plus60, p60Pct: p60Pct,
+      target: target, collection: coll, balance: bal, ach: ach,
+      s1: s1, s2: s2, s3: s3, dayMap: dayMap, lastPayDay: lastPayDay,
+      status: status, risk: risk
+    };
+  }
+
+  function collectPaymentDashboardData() {
+    var allBrands = getPayBrandsList();
+    var activeBrand = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? normUp(ACTIVE_BRAND) : allBrands[0];
+    var activeMonth = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
+    var targetBrands = (STATE.brandScope === 'ALL') ? allBrands : [activeBrand];
+
+    var brandCards = allBrands.map(function(br) {
+      var bPeriods = getPayBucketForBrand(br);
+      var po = activeMonth ? bPeriods[activeMonth] : null;
+      if (!po && activeMonth === '') {
+        var availK = Object.keys(bPeriods).filter(function(k) { return k.indexOf('FULL_FY::') !== 0; });
+        if (availK.length > 0) po = bPeriods[availK[0]];
+      }
+      var bRow = { brand: br, doors: 0, paidDoors: 0, target: 0, coll: 0, bal: 0, os: 0, plus60: 0, ach: 0, hasPeriod: !!po };
+      if (po && Array.isArray(po.stores)) {
+        po.stores.forEach(function(st) {
+          var r = extractStorePayRow(st, br);
+          bRow.doors++;
+          if (r.collection > 0) bRow.paidDoors++;
+          bRow.target += r.target; bRow.coll += r.collection; bRow.bal += r.balance;
+          bRow.os += r.os; bRow.plus60 += r.plus60;
+        });
+        bRow.ach = bRow.target > 0 ? ((bRow.coll / bRow.target) * 100) : 0;
+      }
+      return bRow;
+    });
+
+    var rows = [];
+    var dayTotals = {};
+    var hasExactDays = false;
+
+    targetBrands.forEach(function(br) {
+      var bPeriods = getPayBucketForBrand(br);
+      var po = activeMonth ? bPeriods[activeMonth] : null;
+      if (!po || !Array.isArray(po.stores)) return;
+      po.stores.forEach(function(st) {
+        var r = extractStorePayRow(st, br);
+        rows.push(r);
+        Object.keys(r.dayMap).forEach(function(dk) {
+          var v = Number(r.dayMap[dk]) || 0;
+          if (v !== 0) {
+            hasExactDays = true;
+            dayTotals[dk] = (dayTotals[dk] || 0) + v;
+          }
+        });
+      });
+    });
+
+    var tot = {
+      doors: rows.length, targetDoors: 0, paidDoors: 0, zeroDoors: 0, achDoors: 0, partialDoors: 0, risk60Doors: 0,
+      target: 0, coll: 0, bal: 0, os: 0, plus60: 0, s1: 0, s2: 0, s3: 0
+    };
+    var mgrMap = {};
+    var dtMap = {};
+    var statusMix = {
+      ACHIEVED: { cnt: 0, val: 0 },
+      PARTIAL:  { cnt: 0, val: 0 },
+      ZERO:     { cnt: 0, val: 0 },
+      NO_TARGET:{ cnt: 0, val: 0 }
+    };
+
+    rows.forEach(function(r) {
+      tot.target += r.target; tot.coll += r.collection; tot.bal += r.balance;
+      tot.os += r.os; tot.plus60 += r.plus60;
+      tot.s1 += r.s1; tot.s2 += r.s2; tot.s3 += r.s3;
+      if (r.target > 0) tot.targetDoors++;
+      if (r.collection > 0) tot.paidDoors++;
+      if (r.status === 'ZERO') tot.zeroDoors++;
+      if (r.status === 'ACHIEVED') tot.achDoors++;
+      if (r.status === 'PARTIAL') tot.partialDoors++;
+      if (r.plus60 > 0) tot.risk60Doors++;
+
+      statusMix[r.status].cnt++;
+      statusMix[r.status].val += (r.status === 'ZERO' ? r.target : (r.collection || r.os));
+
+      var mk = normUp(r.manager);
+      if (!mgrMap[mk]) {
+        mgrMap[mk] = { manager: r.manager, doors: 0, paidDoors: 0, zeroDoors: 0, target: 0, coll: 0, bal: 0, os: 0, plus60: 0, s1: 0, s2: 0, s3: 0 };
+      }
+      var mg = mgrMap[mk];
+      mg.doors++;
+      if (r.collection > 0) mg.paidDoors++;
+      if (r.status === 'ZERO') mg.zeroDoors++;
+      mg.target += r.target; mg.coll += r.collection; mg.bal += r.balance;
+      mg.os += r.os; mg.plus60 += r.plus60;
+      mg.s1 += r.s1; mg.s2 += r.s2; mg.s3 += r.s3;
+
+      var dk = r.doorType || 'OR';
+      if (!dtMap[dk]) dtMap[dk] = { type: dk, doors: 0, target: 0, coll: 0, bal: 0, os: 0, plus60: 0 };
+      dtMap[dk].doors++; dtMap[dk].target += r.target; dtMap[dk].coll += r.collection;
+      dtMap[dk].bal += r.balance; dtMap[dk].os += r.os; dtMap[dk].plus60 += r.plus60;
+    });
+
+    tot.ach = tot.target > 0 ? ((tot.coll / tot.target) * 100) : 0;
+    tot.pct60ofOS = tot.os > 0 ? ((tot.plus60 / tot.os) * 100) : 0;
+    tot.osRecPct = tot.os > 0 ? ((tot.coll / tot.os) * 100) : 0;
+
+    var now = new Date();
+    var pMeta = parseMon(activeMonth);
+    var totalDays = pMeta ? daysInMon(pMeta.year, pMeta.monNum) : 30;
+    var isPastMon = !!(pMeta && ((pMeta.year < now.getFullYear()) || (pMeta.year === now.getFullYear() && pMeta.monNum < (now.getMonth() + 1))));
+    var maxDayPaid = 0;
+    Object.keys(dayTotals).forEach(function(dk) {
+      var d = parseInt(dk, 10);
+      if (d > maxDayPaid && dayTotals[dk] > 0) maxDayPaid = d;
+    });
+    var elapsedDays = isPastMon ? totalDays : (maxDayPaid > 0 ? maxDayPaid : Math.max(1, Math.min(now.getDate(), totalDays)));
+    var remDays = Math.max(0, totalDays - elapsedDays);
+    var dailyAvg = tot.coll / Math.max(1, elapsedDays);
+    var projectedClosing = isPastMon ? tot.coll : (dailyAvg * totalDays);
+    var projectedAch = tot.target > 0 ? ((projectedClosing / tot.target) * 100) : 0;
+    var reqDailyRate = remDays > 0 ? (tot.bal / remDays) : tot.bal;
+
+    var monthTrendMap = {};
+    targetBrands.forEach(function(br) {
+      var bPeriods = getPayBucketForBrand(br);
+      Object.keys(bPeriods).forEach(function(pk) {
+        if (pk.indexOf('FULL_FY::') === 0 || !parseMon(pk)) return;
+        var po = bPeriods[pk];
+        if (!po || !Array.isArray(po.stores)) return;
+        if (!monthTrendMap[pk]) monthTrendMap[pk] = { month: pk, target: 0, coll: 0, os: 0, plus60: 0 };
+        po.stores.forEach(function(st) {
+          var r = extractStorePayRow(st, br);
+          monthTrendMap[pk].target += r.target;
+          monthTrendMap[pk].coll += r.collection;
+          monthTrendMap[pk].os += r.os;
+          monthTrendMap[pk].plus60 += r.plus60;
+        });
+      });
+    });
+    var monthTrend = Object.values(monthTrendMap).sort(function(a, b) {
+      var pa = parseMon(a.month), pb = parseMon(b.month);
+      return (pa.year * 100 + pa.monNum) - (pb.year * 100 + pb.monNum);
+    }).map(function(x) {
+      x.ach = x.target > 0 ? Number(((x.coll / x.target) * 100).toFixed(1)) : 0;
+      return x;
+    });
+
+    var managers = Object.values(mgrMap).map(function(m) {
+      m.ach = m.target > 0 ? ((m.coll / m.target) * 100) : 0;
+      m.p60Pct = m.os > 0 ? ((m.plus60 / m.os) * 100) : 0;
+      return m;
+    }).sort(function(a, b) { return (b.bal - a.bal) || (b.target - a.target); });
+
+    var doorTypes = Object.values(dtMap).map(function(d) {
+      d.ach = d.target > 0 ? ((d.coll / d.target) * 100) : 0;
+      return d;
+    }).sort(function(a, b) { return b.target - a.target; });
+
+    return {
+      allBrands: allBrands, activeBrand: activeBrand, activeMonth: activeMonth,
+      brandCards: brandCards, rows: rows, tot: tot, managers: managers,
+      doorTypes: doorTypes, statusMix: statusMix, dayTotals: dayTotals,
+      hasExactDays: hasExactDays,
+      pace: { totalDays: totalDays, elapsedDays: elapsedDays, remDays: remDays, dailyAvg: dailyAvg, projectedClosing: projectedClosing, projectedAch: projectedAch, reqDailyRate: reqDailyRate, isPastMon: isPastMon },
+      monthTrend: monthTrend
+    };
+  }
+
+  function buildHeroAndSummaryHtml(D) {
+    var t = D.tot, pc = D.pace;
+    var scopeTitle = (STATE.brandScope === 'ALL') ? ('ALL BRANDS (' + D.allBrands.join(' + ') + ')') : D.activeBrand;
+    var periodNice = (typeof getPeriodDisplayLabel === 'function') ? getPeriodDisplayLabel(D.activeMonth) : D.activeMonth;
+    var achCol = achColor(t.ach);
+    var effSub = (typeof VIEW_MODE !== 'undefined' && VIEW_MODE === 'GRAPHS') ? 'GRAPHS' : STATE.subView;
+
+    var brandCardsHtml = D.brandCards.map(function(bc) {
+      var isAct = (STATE.brandScope === 'ACTIVE' && bc.brand === D.activeBrand);
+      var col = achColor(bc.ach);
+      return '<div class="kpay149-brand-mini' + (isAct ? ' is-active' : '') + '" data-kpay149-pick-brand="' + esc(bc.brand) + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<b style="font-size:12.5px;color:#0f172a;">🏷️ ' + esc(bc.brand) + '</b>' +
+          '<span style="background:' + col + ';color:#fff;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:900;">' + fmtPct(bc.ach) + '</span>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:11px;">' +
+          '<div><span style="color:#64748b;font-size:9.5px;display:block;font-weight:700;">TARGET</span><b>' + fmtS(bc.target) + '</b></div>' +
+          '<div><span style="color:#64748b;font-size:9.5px;display:block;font-weight:700;">COLLECTED</span><b style="color:#059669;">' + fmtS(bc.coll) + '</b></div>' +
+          '<div><span style="color:#64748b;font-size:9.5px;display:block;font-weight:700;">BALANCE</span><b style="color:#dc2626;">' + fmtS(bc.bal) + '</b></div>' +
+        '</div>' +
+        '<div style="font-size:10px;color:#475569;display:flex;justify-content:space-between;border-top:1px dashed #cbd5e1;padding-top:4px;">' +
+          '<span>O/S: <b>' + fmtS(bc.os) + '</b></span>' +
+          '<span style="color:#b91c1c;">60+: <b>' + fmtS(bc.plus60) + '</b></span>' +
+          '<span>Paid: <b>' + bc.paidDoors + '/' + bc.doors + '</b></span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    var totSlab = (t.s1 + t.s2 + t.s3) || 1;
+    var p1 = ((t.s1 / totSlab) * 100).toFixed(1), p2 = ((t.s2 / totSlab) * 100).toFixed(1), p3 = ((t.s3 / totSlab) * 100).toFixed(1);
+
+    var orHtml = D.doorTypes.map(function(d) {
+      var c = achColor(d.ach);
+      return '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<span class="kpay149-dtype-tag ' + (d.type === 'SOR' ? 'kpay149-dt-sor' : 'kpay149-dt-or') + '">' + esc(d.type) + ' DOORS (' + d.doors + ')</span>' +
+          '<b style="font-size:11.5px;color:' + c + ';">' + fmtPct(d.ach) + '</b>' +
+        '</div>' +
+        '<div style="font-size:11px;display:flex;justify-content:space-between;"><span>Tgt: <b>' + fmtS(d.target) + '</b></span><span style="color:#059669;">Coll: <b>' + fmtS(d.coll) + '</b></span></div>' +
+        '<div style="font-size:10.5px;color:#64748b;display:flex;justify-content:space-between;"><span>O/S: <b>' + fmtS(d.os) + '</b></span><span style="color:#dc2626;">60+: <b>' + fmtS(d.plus60) + '</b></span></div>' +
+      '</div>';
+    }).join('');
+
+    return '' +
+      '<div class="kpay149-hero">' +
+        '<div class="kpay149-hero-top">' +
+          '<div>' +
+            '<div style="font-size:17px;font-weight:900;letter-spacing:-0.01em;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span>💳 PAYMENT COLLECTION COMMAND CENTER — ' + esc(scopeTitle) + '</span>' +
+              '<span class="kpay149-badge" style="background:#10b981;color:#fff;">' + esc(periodNice) + '</span>' +
+              '<span class="kpay149-badge" style="background:rgba(255,255,255,0.16);color:#fde68a;">' + t.paidDoors + ' / ' + t.doors + ' Doors Paid</span>' +
+            '</div>' +
+            '<div style="font-size:11.5px;color:#cbd5e1;margin-top:3px;">Recovery Focus: Target vs Collection, 60+ Critical Overdue, Slab Rhythm &amp; Daily Follow-Up Sheet</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+            '<div class="kpay149-scope-bar">' +
+              '<button type="button" class="kpay149-scope-btn' + (STATE.brandScope === 'ACTIVE' ? ' is-on' : '') + '" data-kpay149-bscope="ACTIVE">🏷️ ' + esc(D.activeBrand) + '</button>' +
+              '<button type="button" class="kpay149-scope-btn' + (STATE.brandScope === 'ALL' ? ' is-on' : '') + '" data-kpay149-bscope="ALL">🌐 All Brands Combined</button>' +
+            '</div>' +
+            '<div class="kpay149-scope-bar">' +
+              '<button type="button" class="kpay149-scope-btn' + (effSub === 'FULL' ? ' is-on' : '') + '" data-kpay149-subview="FULL">📊 Full</button>' +
+              '<button type="button" class="kpay149-scope-btn' + (effSub === 'GRAPHS' ? ' is-on' : '') + '" data-kpay149-subview="GRAPHS">📈 Graphs</button>' +
+              '<button type="button" class="kpay149-scope-btn' + (effSub === 'TABLE' ? ' is-on' : '') + '" data-kpay149-subview="TABLE">📋 Calling Sheet</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="kpay149-kpi-grid">' +
+          '<div class="kpay149-kpi">' +
+            '<div class="kpay149-kpi-lbl"><span>🎯 PAYMENT TARGET</span><span>' + t.targetDoors + ' Doors</span></div>' +
+            '<div class="kpay149-kpi-val" style="color:#ffffff;">' + fmtI(t.target) + '</div>' +
+            '<div class="kpay149-kpi-sub"><span>' + fmtS(t.target) + '</span><span>100%+ Done: <b style="color:#6ee7b7;">' + t.achDoors + '</b></span></div>' +
+          '</div>' +
+
+          '<div class="kpay149-kpi" style="border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.12);">' +
+            '<div class="kpay149-kpi-lbl"><span>💰 TOTAL COLLECTED</span><span style="color:' + achCol + ';font-size:12px;">' + fmtPct(t.ach) + '</span></div>' +
+            '<div class="kpay149-kpi-val" style="color:#34d399;">' + fmtI(t.coll) + '</div>' +
+            '<div class="kpay149-pbar"><div class="kpay149-pfill" style="width:' + Math.min(100, t.ach).toFixed(1) + '%;background:' + achCol + ';"></div></div>' +
+            '<div class="kpay149-kpi-sub"><span>' + fmtS(t.coll) + '</span><span>Paid Doors: <b>' + t.paidDoors + '</b></span></div>' +
+          '</div>' +
+
+          '<div class="kpay149-kpi is-click" data-kpay149-qfilter="ZERO" title="Click to filter Zero-Collection pending doors" style="border-color:rgba(251,146,60,0.55);background:rgba(249,115,22,0.12);">' +
+            '<div class="kpay149-kpi-lbl"><span>⏳ BALANCE TO COLLECT</span><span style="color:#fdba74;">' + t.zeroDoors + ' Zero Paid</span></div>' +
+            '<div class="kpay149-kpi-val" style="color:#fb923c;">' + fmtI(t.bal) + '</div>' +
+            '<div class="kpay149-kpi-sub"><span>Need/Day: <b style="color:#fde68a;">' + fmtS(pc.reqDailyRate) + '</b></span><span>' + pc.remDays + 'd left</span></div>' +
+          '</div>' +
+
+          '<div class="kpay149-kpi">' +
+            '<div class="kpay149-kpi-lbl"><span>🏦 TOTAL OUTSTANDING (O/S)</span><span>Rec: ' + fmtPct(t.osRecPct) + '</span></div>' +
+            '<div class="kpay149-kpi-val" style="color:#38bdf8;">' + fmtI(t.os) + '</div>' +
+            '<div class="kpay149-kpi-sub"><span>' + fmtS(t.os) + '</span><span>' + (t.os === 0 ? 'Re-push with v16.149-IDX' : 'Active Ledger O/S') + '</span></div>' +
+          '</div>' +
+
+          '<div class="kpay149-kpi is-click" data-kpay149-qfilter="OVERDUE60" title="Click to filter 60+ Days Critical Overdue parties" style="border-color:rgba(248,113,113,0.65);background:rgba(239,68,68,0.15);">' +
+            '<div class="kpay149-kpi-lbl"><span>🚨 60+ DAYS OVERDUE</span><span style="color:#fca5a5;">' + t.risk60Doors + ' Doors</span></div>' +
+            '<div class="kpay149-kpi-val" style="color:#fb7185;">' + fmtI(t.plus60) + '</div>' +
+            '<div class="kpay149-kpi-sub"><span>' + fmtS(t.plus60) + '</span><span>' + (t.os > 0 ? (fmtPct(t.pct60ofOS) + ' of O/S') : 'Critical Priority') + '</span></div>' +
+          '</div>' +
+
+          '<div class="kpay149-kpi" style="border-color:rgba(167,139,250,0.5);background:rgba(99,102,241,0.14);">' +
+            '<div class="kpay149-kpi-lbl"><span>⚡ PACE &amp; PROJECTION</span><span>Day ' + pc.elapsedDays + '/' + pc.totalDays + '</span></div>' +
+            '<div class="kpay149-kpi-val" style="color:#c4b5fd;">' + fmtS(pc.projectedClosing) + '</div>' +
+            '<div class="kpay149-kpi-sub"><span>Avg/Day: <b style="color:#fff;">' + fmtS(pc.dailyAvg) + '</b></span><span>Est Ach: <b style="color:' + achColor(pc.projectedAch) + ';">' + fmtPct(pc.projectedAch) + '</b></span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="kpay149-card">' +
+        '<div class="kpay149-card-head">' +
+          '<div class="kpay149-card-title">🏷️ Brand-Wise Payment Recovery Snapshot (' + esc(periodNice) + ')</div>' +
+          '<span style="font-size:11px;color:#64748b;font-weight:700;">Click any brand card to switch focus</span>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">' + brandCardsHtml + '</div>' +
+      '</div>' +
+
+      '<div class="kpay149-strip-grid">' +
+        '<div class="kpay149-card">' +
+          '<div class="kpay149-card-head">' +
+            '<div class="kpay149-card-title">📅 Collection Rhythm (Date Slabs)</div>' +
+            '<span style="font-size:11px;color:#475569;font-weight:700;">Total Slab Coll: <b>' + fmtI(t.s1 + t.s2 + t.s3) + '</b></span>' +
+          '</div>' +
+          '<div class="kpay149-slab-row">' +
+            '<div class="kpay149-slab-box" style="background:#eff6ff;border-color:#bfdbfe;"><span style="font-size:10px;font-weight:800;color:#1d4ed8;">1 – 10 DATE SLAB</span><b style="font-size:15px;color:#1e3a8a;">' + fmtI(t.s1) + '</b><span style="font-size:10.5px;color:#2563eb;font-weight:700;">' + p1 + '% share</span></div>' +
+            '<div class="kpay149-slab-box" style="background:#f5f3ff;border-color:#ddd6fe;"><span style="font-size:10px;font-weight:800;color:#6d28d9;">11 – 20 DATE SLAB</span><b style="font-size:15px;color:#4c1d95;">' + fmtI(t.s2) + '</b><span style="font-size:10.5px;color:#7c3aed;font-weight:700;">' + p2 + '% share</span></div>' +
+            '<div class="kpay149-slab-box" style="background:#ecfdf5;border-color:#a7f3d0;"><span style="font-size:10px;font-weight:800;color:#047857;">21 – END SLAB</span><b style="font-size:15px;color:#064e3b;">' + fmtI(t.s3) + '</b><span style="font-size:10.5px;color:#059669;font-weight:700;">' + p3 + '% share</span></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="kpay149-card">' +
+          '<div class="kpay149-card-head">' +
+            '<div class="kpay149-card-title">🏬 Channel / Door Type Breakdown (OR vs SOR)</div>' +
+            '<span style="font-size:11px;color:#475569;font-weight:700;">' + D.doorTypes.length + ' Type(s)</span>' +
+          '</div>' +
+          '<div class="kpay149-or-grid">' + (orHtml || '<span style="font-size:12px;color:#64748b;">No door type data.</span>') + '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function buildChartsSectionHtml(D) {
+    var dailyTitle = D.hasExactDays
+      ? '📈 1. Daily Collection Bars + Cumulative Trend Line vs Target Pace'
+      : '📈 1. Date-Slab Collection Bars + Cumulative Trend Line vs Target';
+    return '' +
+      '<div class="kpay149-charts-grid">' +
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">' + dailyTitle + '</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartDaily" data-title="' + esc(dailyTitle) + '">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap-lg"><canvas id="kpayChartDaily"></canvas></div>' +
+        '</div>' +
+
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">🗓️ 2. Month-Wise Target vs Collection &amp; Ach % Trend Line</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartMonthly" data-title="Month-Wise Target vs Collection & Ach % Trend">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap-lg"><canvas id="kpayChartMonthly"></canvas></div>' +
+        '</div>' +
+
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">👨‍💼 3. Cluster / Manager-Wise Target vs Collected &amp; Ach %</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartMgr" data-title="Manager-Wise Payment Performance">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap"><canvas id="kpayChartMgr"></canvas></div>' +
+        '</div>' +
+
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">🏷️ 4. Brand-Wise Recovery Comparison (ARROW • FM • BENSHERMAN)</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartBrand" data-title="Brand-Wise Payment Comparison">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap"><canvas id="kpayChartBrand"></canvas></div>' +
+        '</div>' +
+
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">🚨 5. Top 10 Highest Pending Balance / 60+ Overdue Parties</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartTopRisk" data-title="Top 10 Pending / 60+ Overdue Parties">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap"><canvas id="kpayChartTopRisk"></canvas></div>' +
+        '</div>' +
+
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">🍩 6. Recovery Health Mix (Door Status Breakdown)</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartMix" data-title="Recovery Health Mix">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap"><canvas id="kpayChartMix"></canvas></div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function mountAllSixCharts(D) {
+    destroyCharts();
+    if (typeof Chart === 'undefined') return;
+
+    var c1 = document.getElementById('kpayChartDaily');
+    if (c1) {
+      var labels1 = [], barData1 = [], cumData1 = [], paceLine1 = [];
+      if (D.hasExactDays) {
+        var maxD = Math.max(D.pace.elapsedDays, 18);
+        var runCum = 0;
+        for (var d = 1; d <= D.pace.totalDays; d++) {
+          labels1.push('D' + d);
+          var dv = Math.round(D.dayTotals[String(d)] || 0);
+          barData1.push(dv);
+          runCum += dv;
+          cumData1.push(d <= maxD ? runCum : null);
+          paceLine1.push(Math.round((D.tot.target / D.pace.totalDays) * d));
+        }
+      } else {
+        labels1 = ['1–10 Date Slab', '11–20 Date Slab', '21–End Date Slab'];
+        barData1 = [D.tot.s1, D.tot.s2, D.tot.s3];
+        cumData1 = [D.tot.s1, D.tot.s1 + D.tot.s2, D.tot.s1 + D.tot.s2 + D.tot.s3];
+        paceLine1 = [Math.round(D.tot.target * 0.33), Math.round(D.tot.target * 0.66), Math.round(D.tot.target)];
+      }
+      CHARTS.push(new Chart(c1.getContext('2d'), {
+        data: {
+          labels: labels1,
+          datasets: [
+            { type: 'bar', label: 'Daily / Slab Collected (₹)', data: barData1, backgroundColor: 'rgba(16,185,129,0.78)', borderRadius: 4, order: 3 },
+            { type: 'line', label: 'Cumulative Collected Trend (₹)', data: cumData1, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.1)', fill: true, tension: 0.3, borderWidth: 3, pointRadius: 3, order: 1 },
+            { type: 'line', label: 'Target Pace Trend (₹)', data: paceLine1, borderColor: '#f59e0b', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false, order: 2 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { font: { size: 11, weight: '700' } } }, tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.label + ': ' + fmtI(ctx.parsed.y); } } } },
+          scales: { y: { beginAtZero: true, ticks: { callback: function(v) { return fmtS(v); } } } }
+        }
+      }));
+    }
+
+    var c2 = document.getElementById('kpayChartMonthly');
+    if (c2) {
+      var mt = D.monthTrend || [];
+      CHARTS.push(new Chart(c2.getContext('2d'), {
+        data: {
+          labels: mt.map(function(x) { return x.month; }),
+          datasets: [
+            { type: 'bar', label: 'Payment Target (₹)', data: mt.map(function(x) { return x.target; }), backgroundColor: 'rgba(99,102,241,0.75)', borderRadius: 5, yAxisID: 'yVal', order: 3 },
+            { type: 'bar', label: 'Collected (₹)', data: mt.map(function(x) { return x.coll; }), backgroundColor: 'rgba(16,185,129,0.85)', borderRadius: 5, yAxisID: 'yVal', order: 2 },
+            { type: 'line', label: 'Achievement % Trend', data: mt.map(function(x) { return x.ach; }), borderColor: '#e11d48', backgroundColor: '#e11d48', borderWidth: 2.8, tension: 0.3, pointRadius: 4, yAxisID: 'yPct', order: 1 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { font: { size: 11, weight: '700' } } },
+            tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.yAxisID === 'yPct' ? (ctx.dataset.label + ': ' + ctx.parsed.y + '%') : (ctx.dataset.label + ': ' + fmtI(ctx.parsed.y)); } } }
+          },
+          scales: {
+            yVal: { type: 'linear', position: 'left', beginAtZero: true, ticks: { callback: function(v) { return fmtS(v); } } },
+            yPct: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { callback: function(v) { return v + '%'; } } }
+          }
+        }
+      }));
+    }
+
+    var c3 = document.getElementById('kpayChartMgr');
+    if (c3) {
+      var mgrs = D.managers || [];
+      CHARTS.push(new Chart(c3.getContext('2d'), {
+        data: {
+          labels: mgrs.map(function(m) { return m.manager; }),
+          datasets: [
+            { type: 'bar', label: 'Target (₹)', data: mgrs.map(function(m) { return m.target; }), backgroundColor: 'rgba(79,70,229,0.78)', borderRadius: 5, yAxisID: 'yV' },
+            { type: 'bar', label: 'Collected (₹)', data: mgrs.map(function(m) { return m.coll; }), backgroundColor: 'rgba(16,185,129,0.85)', borderRadius: 5, yAxisID: 'yV' },
+            { type: 'line', label: 'Ach %', data: mgrs.map(function(m) { return Number(m.ach.toFixed(1)); }), borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2.5, pointRadius: 4, yAxisID: 'yP' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.yAxisID === 'yP' ? ('Ach %: ' + ctx.parsed.y + '%') : (ctx.dataset.label + ': ' + fmtI(ctx.parsed.y)); } } } },
+          scales: {
+            yV: { type: 'linear', position: 'left', beginAtZero: true, ticks: { callback: function(v) { return fmtS(v); } } },
+            yP: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { callback: function(v) { return v + '%'; } } }
+          }
+        }
+      }));
+    }
+
+    var c4 = document.getElementById('kpayChartBrand');
+    if (c4) {
+      var bcs = D.brandCards || [];
+      CHARTS.push(new Chart(c4.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: bcs.map(function(b) { return b.brand; }),
+          datasets: [
+            { label: 'Target (₹)', data: bcs.map(function(b) { return b.target; }), backgroundColor: 'rgba(79,70,229,0.82)', borderRadius: 5 },
+            { label: 'Collected (₹)', data: bcs.map(function(b) { return b.coll; }), backgroundColor: 'rgba(16,185,129,0.88)', borderRadius: 5 },
+            { label: 'Balance Due (₹)', data: bcs.map(function(b) { return b.bal; }), backgroundColor: 'rgba(249,115,22,0.82)', borderRadius: 5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.label + ': ' + fmtI(ctx.parsed.y); } } } },
+          scales: { y: { beginAtZero: true, ticks: { callback: function(v) { return fmtS(v); } } } }
+        }
+      }));
+    }
+
+    var c5 = document.getElementById('kpayChartTopRisk');
+    if (c5) {
+      var top10 = D.rows.slice().sort(function(a, b) { return (b.balance - a.balance) || (b.plus60 - a.plus60); }).slice(0, 10);
+      CHARTS.push(new Chart(c5.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: top10.map(function(r) { return r.party.length > 24 ? (r.party.slice(0, 24) + '…') : r.party; }),
+          datasets: [
+            { label: 'Balance Target (₹)', data: top10.map(function(r) { return r.balance; }), backgroundColor: 'rgba(249,115,22,0.86)', borderRadius: 4 },
+            { label: '60+ Overdue (₹)', data: top10.map(function(r) { return r.plus60; }), backgroundColor: 'rgba(220,38,38,0.75)', borderRadius: 4 }
+          ]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: { callbacks: { title: function(its) { var idx = its[0].dataIndex; return top10[idx] ? top10[idx].party : ''; }, label: function(ctx) { return ctx.dataset.label + ': ' + fmtI(ctx.parsed.x); } } }
+          },
+          scales: { x: { beginAtZero: true, ticks: { callback: function(v) { return fmtS(v); } } } }
+        }
+      }));
+    }
+
+    var c6 = document.getElementById('kpayChartMix');
+    if (c6) {
+      var sm = D.statusMix;
+      CHARTS.push(new Chart(c6.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: [
+            '100%+ Achieved (' + sm.ACHIEVED.cnt + ')',
+            'Partial Paid (' + sm.PARTIAL.cnt + ')',
+            'Zero Collection (' + sm.ZERO.cnt + ')',
+            'No Target / O/S Only (' + sm.NO_TARGET.cnt + ')'
+          ],
+          datasets: [{
+            data: [sm.ACHIEVED.cnt, sm.PARTIAL.cnt, sm.ZERO.cnt, sm.NO_TARGET.cnt],
+            backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#94a3b8'],
+            borderWidth: 2, borderColor: '#fff'
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '55%',
+          plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11, weight: '700' } } } }
+        }
+      }));
+    }
+  }
+
+  window._kritoPayDashV16149 = {
+    STATE: STATE,
+    esc: esc, normUp: normUp, fmtI: fmtI, fmtS: fmtS, fmtPct: fmtPct, parseMon: parseMon, achColor: achColor,
+    isPaymentModeActive: isPaymentModeActive,
+    getPayBucketForBrand: getPayBucketForBrand,
+    extractStorePayRow: extractStorePayRow,
+    collectPaymentDashboardData: collectPaymentDashboardData,
+    buildHeroAndSummaryHtml: buildHeroAndSummaryHtml,
+    buildChartsSectionHtml: buildChartsSectionHtml,
+    mountAllSixCharts: mountAllSixCharts,
+    destroyCharts: destroyCharts,
+    BRAND_COLORS: BRAND_COLORS
+  };
+})();
+</script>
+<!-- ============================================================================
+     💳 SURGICAL LIVE LINK ADDON — PART 2 OF 2: TABLES, CALLING SHEET, WHATSAPP & DRILLDOWN (v16.149B)
+     - Paste right AFTER v16.149A & directly BEFORE </body> in live.html
+     - STRICTLY active ONLY on PAYMENT_COLL tab (0% change on any other tab!)
+     ============================================================================ -->
+<script>
+(function installPaymentCollectionDashboardPartBV16149() {
+  if (window._kritoV16149PayDashPartBInstalled) return;
+  window._kritoV16149PayDashPartBInstalled = true;
+
+  var P = window._kritoPayDashV16149;
+  if (!P) return;
+
+  var STATE = P.STATE;
+  var esc = P.esc, normUp = P.normUp, fmtI = P.fmtI, fmtS = P.fmtS, fmtPct = P.fmtPct, parseMon = P.parseMon, achColor = P.achColor;
+
+  var LAST_DATA_149 = null;
+  var MODAL_CHART_149 = null;
+
+  var modalRoot = document.getElementById('kritoPayModalRootV16149');
+  if (!modalRoot) {
+    modalRoot = document.createElement('div');
+    modalRoot.id = 'kritoPayModalRootV16149';
+    document.body.appendChild(modalRoot);
+  }
+
+  function destroyModalChart() {
+    if (MODAL_CHART_149) {
+      try { MODAL_CHART_149.destroy(); } catch (e) {}
+      MODAL_CHART_149 = null;
+    }
+  }
+
+  function riskBadgeHtml(risk) {
+    if (risk === 'CRITICAL') return '<span class="kpay149-risk kpay149-r-crit">🚨 CRITICAL</span>';
+    if (risk === 'ZERO') return '<span class="kpay149-risk kpay149-r-zero">🔴 ZERO PAID</span>';
+    if (risk === 'PARTIAL') return '<span class="kpay149-risk kpay149-r-part">🟡 PARTIAL</span>';
+    if (risk === 'DONE') return '<span class="kpay149-risk kpay149-r-done">🟢 ACHIEVED</span>';
+    return '<span class="kpay149-risk kpay149-r-mon">⚪ O/S ONLY</span>';
+  }
+
+  function buildWhatsAppUrl(r, activeMonth) {
+    var msg = 'Namaste ' + r.party + ' ji,\n\n' +
+      'Payment Follow-Up (' + r.brand + ' — ' + (activeMonth || 'Current Month') + '):\n' +
+      '• Payment Target: ' + fmtI(r.target) + '\n' +
+      '• Received Till Date: ' + fmtI(r.collection) + ' (' + fmtPct(r.ach) + ')\n' +
+      '• Balance Target Due: ' + fmtI(r.balance) + '\n' +
+      (r.os > 0 ? ('• Total O/S: ' + fmtI(r.os) + '\n') : '') +
+      (r.plus60 > 0 ? ('• 60+ Days Overdue: ' + fmtI(r.plus60) + '\n') : '') +
+      '\nPlease release the pending payment at the earliest and share UTR/details. Thank you!';
+    return 'https://wa.me/?text=' + encodeURIComponent(msg);
+  }
+
+  function buildManagerTableHtml(D) {
+    var mgrs = D.managers || [];
+    var t = D.tot;
+    var rowsHtml = mgrs.map(function(m) {
+      var isSel = (STATE.managerFilter !== 'ALL' && normUp(STATE.managerFilter) === normUp(m.manager));
+      var col = achColor(m.ach);
+      return '<tr class="kpay149-mgr-row' + (isSel ? ' is-sel' : '') + '" data-kpay149-mgr-pick="' + esc(m.manager) + '" title="Click to filter Party Calling Sheet by ' + esc(m.manager) + '">' +
+        '<td><b>' + esc(m.manager) + '</b>' + (isSel ? ' <span style="background:#2563eb;color:#fff;padding:1px 6px;border-radius:99px;font-size:9.5px;">FILTERED</span>' : '') + '</td>' +
+        '<td class="num"><b>' + m.paidDoors + '</b> / ' + m.doors + (m.zeroDoors > 0 ? ' <small style="color:#dc2626;font-weight:800;">(' + m.zeroDoors + ' zero)</small>' : '') + '</td>' +
+        '<td class="num" style="color:#0369a1;font-weight:700;">' + fmtI(m.os) + '</td>' +
+        '<td class="num" style="color:#dc2626;font-weight:800;">' + fmtI(m.plus60) + '</td>' +
+        '<td class="num" style="color:#b91c1c;font-weight:700;">' + (m.os > 0 ? fmtPct(m.p60Pct) : '-') + '</td>' +
+        '<td class="num"><b>' + fmtI(m.target) + '</b></td>' +
+        '<td class="num" style="color:#059669;font-weight:800;">' + fmtI(m.coll) + '</td>' +
+        '<td class="num" style="color:#ea580c;font-weight:800;">' + fmtI(m.bal) + '</td>' +
+        '<td class="num"><b style="color:' + col + ';">' + fmtPct(m.ach) + '</b><span class="kpay149-mini-bar"><span class="kpay149-mini-fill" style="width:' + Math.min(100, m.ach).toFixed(0) + '%;background:' + col + ';"></span></span></td>' +
+        '<td class="num">' + fmtI(m.s1) + '</td>' +
+        '<td class="num">' + fmtI(m.s2) + '</td>' +
+        '<td class="num">' + fmtI(m.s3) + '</td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="12" style="text-align:center;padding:20px;color:#64748b;font-weight:700;">No manager payment data for this period.</td></tr>';
+
+    var totCol = achColor(t.ach);
+    var totalRowHtml = mgrs.length > 0 ? (
+      '<tr class="total-row">' +
+        '<td>TOTAL (' + mgrs.length + ' Clusters)</td>' +
+        '<td class="num">' + t.paidDoors + ' / ' + t.doors + '</td>' +
+        '<td class="num" style="color:#0369a1;">' + fmtI(t.os) + '</td>' +
+        '<td class="num" style="color:#dc2626;">' + fmtI(t.plus60) + '</td>' +
+        '<td class="num" style="color:#b91c1c;">' + (t.os > 0 ? fmtPct(t.pct60ofOS) : '-') + '</td>' +
+        '<td class="num">' + fmtI(t.target) + '</td>' +
+        '<td class="num" style="color:#059669;">' + fmtI(t.coll) + '</td>' +
+        '<td class="num" style="color:#ea580c;">' + fmtI(t.bal) + '</td>' +
+        '<td class="num" style="color:' + totCol + ';">' + fmtPct(t.ach) + '</td>' +
+        '<td class="num">' + fmtI(t.s1) + '</td>' +
+        '<td class="num">' + fmtI(t.s2) + '</td>' +
+        '<td class="num">' + fmtI(t.s3) + '</td>' +
+      '</tr>'
+    ) : '';
+
+    return '' +
+      '<div class="kpay149-card">' +
+        '<div class="kpay149-card-head">' +
+          '<div class="kpay149-card-title">👨‍💼 Cluster / Manager-Wise Payment Recovery Summary (' + mgrs.length + ')</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            (STATE.managerFilter !== 'ALL' ? '<button type="button" class="kpay149-pill is-on" data-kpay149-mgr-pick="ALL">✖ Clear Cluster Filter (' + esc(STATE.managerFilter) + ')</button>' : '<span style="font-size:11px;color:#64748b;font-weight:700;">💡 Click any Manager row to filter Party Calling Sheet</span>') +
+          '</div>' +
+        '</div>' +
+        '<div class="table-scroll" style="max-height:340px;">' +
+          '<table><thead><tr>' +
+            '<th>Manager / Cluster</th>' +
+            '<th class="num">Paid / Doors</th>' +
+            '<th class="num">Total O/S</th>' +
+            '<th class="num" style="color:#b91c1c;">60+ Overdue</th>' +
+            '<th class="num">60+ % O/S</th>' +
+            '<th class="num">Target</th>' +
+            '<th class="num" style="color:#047857;">Collected</th>' +
+            '<th class="num" style="color:#c2410c;">Balance Due</th>' +
+            '<th class="num">Achievement %</th>' +
+            '<th class="num">1–10 Slab</th>' +
+            '<th class="num">11–20 Slab</th>' +
+            '<th class="num">21–End Slab</th>' +
+          '</tr></thead><tbody>' + totalRowHtml + rowsHtml + '</tbody></table>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function getFilteredSortedPartyRows(D) {
+    var q = String(STATE.searchQ || '').trim().toLowerCase();
+    var mFlt = normUp(STATE.managerFilter);
+    var sFlt = STATE.statusFilter;
+
+    var list = (D.rows || []).filter(function(r) {
+      if (mFlt && mFlt !== 'ALL' && normUp(r.manager) !== mFlt) return false;
+      if (sFlt === 'ZERO' && r.status !== 'ZERO') return false;
+      if (sFlt === 'OVERDUE60' && r.plus60 <= 0) return false;
+      if (sFlt === 'PARTIAL' && r.status !== 'PARTIAL') return false;
+      if (sFlt === 'ACHIEVED' && r.status !== 'ACHIEVED') return false;
+      if (sFlt === 'OR' && r.doorType !== 'OR') return false;
+      if (sFlt === 'SOR' && r.doorType !== 'SOR') return false;
+      if (q) {
+        var hay = (r.party + ' ' + r.manager + ' ' + r.brand + ' ' + r.doorType).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var sb = STATE.sortBy;
+    list.sort(function(a, b) {
+      if (sb === 'OVER60_DESC') return (b.plus60 - a.plus60) || (b.balance - a.balance);
+      if (sb === 'OS_DESC') return (b.os - a.os) || (b.plus60 - a.plus60);
+      if (sb === 'TGT_DESC') return (b.target - a.target) || (b.balance - a.balance);
+      if (sb === 'COL_DESC') return (b.collection - a.collection) || (b.ach - a.ach);
+      if (sb === 'ACH_ASC') return (a.ach - b.ach) || (b.balance - a.balance);
+      if (sb === 'NAME_ASC') return a.party.localeCompare(b.party);
+      return (b.balance - a.balance) || (b.plus60 - a.plus60) || (b.target - a.target);
+    });
+    return list;
+  }
+
+  function buildPartyCallingSheetHtml(D) {
+    var filtered = getFilteredSortedPartyRows(D);
+    var showBrandCol = (STATE.brandScope === 'ALL');
+
+    var sOS = 0, s60 = 0, sTgt = 0, sCol = 0, sBal = 0, s1 = 0, s2 = 0, s3 = 0;
+    filtered.forEach(function(r) {
+      sOS += r.os; s60 += r.plus60; sTgt += r.target; sCol += r.collection;
+      sBal += r.balance; s1 += r.s1; s2 += r.s2; s3 += r.s3;
+    });
+    var sAch = sTgt > 0 ? ((sCol / sTgt) * 100) : 0;
+    var s60Pct = sOS > 0 ? ((s60 / sOS) * 100) : 0;
+
+    var mgrOpts = '<option value="ALL">👨‍💼 All Clusters (' + D.managers.length + ')</option>' +
+      D.managers.map(function(m) {
+        return '<option value="' + esc(m.manager) + '"' + (normUp(STATE.managerFilter) === normUp(m.manager) ? ' selected' : '') + '>' + esc(m.manager) + ' (' + m.doors + ')</option>';
+      }).join('');
+
+    var rowsHtml = filtered.map(function(r, idx) {
+      var col = achColor(r.ach);
+      var waUrl = buildWhatsAppUrl(r, D.activeMonth);
+      return '<tr>' +
+        '<td>' + (idx + 1) + '</td>' +
+        '<td>' + riskBadgeHtml(r.risk) + '</td>' +
+        '<td><button type="button" class="kpay149-party-link" data-kpay149-open-party="' + esc(r.party) + '" data-brand="' + esc(r.brand) + '" title="Click for Party Payment History & Daily Trend">' + esc(r.party) + '</button></td>' +
+        (showBrandCol ? '<td><span style="background:#eef2ff;color:#3730a3;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800;">' + esc(r.brand) + '</span></td>' : '') +
+        '<td style="text-align:center;"><span class="kpay149-dtype-tag ' + (r.doorType === 'SOR' ? 'kpay149-dt-sor' : 'kpay149-dt-or') + '">' + esc(r.doorType) + '</span></td>' +
+        '<td>' + esc(r.manager) + '</td>' +
+        '<td class="num" style="color:#0369a1;font-weight:700;">' + fmtI(r.os) + '</td>' +
+        '<td class="num" style="color:' + (r.plus60 > 0 ? '#dc2626' : '#94a3b8') + ';font-weight:800;">' + fmtI(r.plus60) + '</td>' +
+        '<td class="num"><b>' + fmtI(r.target) + '</b></td>' +
+        '<td class="num" style="color:#059669;font-weight:800;">' + fmtI(r.collection) + '</td>' +
+        '<td class="num" style="color:' + (r.balance > 0 ? '#ea580c' : '#10b981') + ';font-weight:800;">' + fmtI(r.balance) + '</td>' +
+        '<td class="num"><b style="color:' + col + ';">' + fmtPct(r.ach) + '</b><span class="kpay149-mini-bar"><span class="kpay149-mini-fill" style="width:' + Math.min(100, r.ach).toFixed(0) + '%;background:' + col + ';"></span></span></td>' +
+        '<td class="num">' + fmtI(r.s1) + '</td>' +
+        '<td class="num">' + fmtI(r.s2) + '</td>' +
+        '<td class="num">' + fmtI(r.s3) + '</td>' +
+        '<td style="text-align:center;font-weight:700;color:#475569;">' + (r.lastPayDay > 0 ? ('Day ' + r.lastPayDay) : '-') + '</td>' +
+        '<td style="text-align:center;"><a class="kpay149-wa-btn" href="' + waUrl + '" target="_blank" rel="noopener noreferrer" title="Send WhatsApp Payment Reminder">📱 Remind</a></td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="18" style="text-align:center;padding:26px;color:#64748b;font-weight:700;">Is filter mein koi party nahi mili.</td></tr>';
+
+    var totalRowHtml = filtered.length > 0 ? (
+      '<tr class="total-row">' +
+        '<td>Σ</td>' +
+        '<td>TOTAL</td>' +
+        '<td>' + filtered.length + ' Doors (Filtered)</td>' +
+        (showBrandCol ? '<td>-</td>' : '') +
+        '<td style="text-align:center;">-</td>' +
+        '<td>-</td>' +
+        '<td class="num" style="color:#0369a1;">' + fmtI(sOS) + '</td>' +
+        '<td class="num" style="color:#dc2626;">' + fmtI(s60) + (sOS > 0 ? (' <small>(' + fmtPct(s60Pct) + ')</small>') : '') + '</td>' +
+        '<td class="num">' + fmtI(sTgt) + '</td>' +
+        '<td class="num" style="color:#059669;">' + fmtI(sCol) + '</td>' +
+        '<td class="num" style="color:#ea580c;">' + fmtI(sBal) + '</td>' +
+        '<td class="num" style="color:' + achColor(sAch) + ';">' + fmtPct(sAch) + '</td>' +
+        '<td class="num">' + fmtI(s1) + '</td>' +
+        '<td class="num">' + fmtI(s2) + '</td>' +
+        '<td class="num">' + fmtI(s3) + '</td>' +
+        '<td style="text-align:center;">-</td>' +
+        '<td style="text-align:center;">-</td>' +
+      '</tr>'
+    ) : '';
+
+    var t = D.tot;
+    return '' +
+      '<div id="kpay149CallingSheetCard" class="kpay149-card' + (STATE.tableFullscreen ? ' kpay149-fs-table' : '') + '">' +
+        '<div class="kpay149-card-head">' +
+          '<div class="kpay149-card-title">📞 Party-Wise Payment Recovery &amp; Follow-Up Calling Sheet (' + filtered.length + ' / ' + t.doors + ' Doors)</div>' +
+          '<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">' +
+            '<select id="kpay149MgrSel" class="ctrl-select" style="font-size:11.5px;padding:5px 9px;">' + mgrOpts + '</select>' +
+            '<select id="kpay149SortSel" class="ctrl-select" style="font-size:11.5px;padding:5px 9px;">' +
+              '<option value="BAL_DESC"' + (STATE.sortBy === 'BAL_DESC' ? ' selected' : '') + '>Sort: Highest Balance Due</option>' +
+              '<option value="OVER60_DESC"' + (STATE.sortBy === 'OVER60_DESC' ? ' selected' : '') + '>Sort: Highest 60+ Overdue</option>' +
+              '<option value="OS_DESC"' + (STATE.sortBy === 'OS_DESC' ? ' selected' : '') + '>Sort: Highest Total O/S</option>' +
+              '<option value="TGT_DESC"' + (STATE.sortBy === 'TGT_DESC' ? ' selected' : '') + '>Sort: Highest Target</option>' +
+              '<option value="COL_DESC"' + (STATE.sortBy === 'COL_DESC' ? ' selected' : '') + '>Sort: Highest Collected</option>' +
+              '<option value="ACH_ASC"' + (STATE.sortBy === 'ACH_ASC' ? ' selected' : '') + '>Sort: Lowest Ach % First</option>' +
+              '<option value="NAME_ASC"' + (STATE.sortBy === 'NAME_ASC' ? ' selected' : '') + '>Sort: Party Name A–Z</option>' +
+            '</select>' +
+            '<input type="text" id="kpay149SearchInp" value="' + esc(STATE.searchQ) + '" placeholder="🔍 Search Party / Manager..." style="padding:5px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;width:210px;">' +
+            '<button type="button" id="kpay149CsvBtn" style="background:#059669;color:#fff;border:none;padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;">📥 Payment CSV</button>' +
+            '<button type="button" id="kpay149FsBtn" style="background:' + (STATE.tableFullscreen ? '#dc2626' : '#0284c7') + ';color:#fff;border:none;padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;">' + (STATE.tableFullscreen ? '✖ Exit Full Screen' : '⛶ Full Screen') + '</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="kpay149-pill-bar">' +
+          '<button type="button" class="kpay149-pill' + (STATE.statusFilter === 'ALL' ? ' is-on' : '') + '" data-kpay149-sflt="ALL">All Doors (' + t.doors + ')</button>' +
+          '<button type="button" class="kpay149-pill is-red' + (STATE.statusFilter === 'ZERO' ? ' is-on' : '') + '" data-kpay149-sflt="ZERO">🔴 Zero Paid (' + t.zeroDoors + ')</button>' +
+          '<button type="button" class="kpay149-pill is-red' + (STATE.statusFilter === 'OVERDUE60' ? ' is-on' : '') + '" data-kpay149-sflt="OVERDUE60">🚨 60+ Overdue (' + t.risk60Doors + ')</button>' +
+          '<button type="button" class="kpay149-pill is-amber' + (STATE.statusFilter === 'PARTIAL' ? ' is-on' : '') + '" data-kpay149-sflt="PARTIAL">🟡 Partial Paid (' + t.partialDoors + ')</button>' +
+          '<button type="button" class="kpay149-pill is-green' + (STATE.statusFilter === 'ACHIEVED' ? ' is-on' : '') + '" data-kpay149-sflt="ACHIEVED">🟢 100%+ Achieved (' + t.achDoors + ')</button>' +
+          '<button type="button" class="kpay149-pill' + (STATE.statusFilter === 'OR' ? ' is-on' : '') + '" data-kpay149-sflt="OR">🏬 OR Only</button>' +
+          '<button type="button" class="kpay149-pill' + (STATE.statusFilter === 'SOR' ? ' is-on' : '') + '" data-kpay149-sflt="SOR">🏪 SOR Only</button>' +
+        '</div>' +
+
+        '<div class="table-scroll" style="max-height:540px;">' +
+          '<table><thead><tr>' +
+            '<th>#</th>' +
+            '<th>Priority</th>' +
+            '<th>Party / Door Name (Click for Trend)</th>' +
+            (showBrandCol ? '<th>Brand</th>' : '') +
+            '<th style="text-align:center;">Type</th>' +
+            '<th>Manager</th>' +
+            '<th class="num">Total O/S</th>' +
+            '<th class="num" style="color:#b91c1c;">60+ Overdue</th>' +
+            '<th class="num">Target</th>' +
+            '<th class="num" style="color:#047857;">Collected</th>' +
+            '<th class="num" style="color:#c2410c;">Balance Due</th>' +
+            '<th class="num">Ach %</th>' +
+            '<th class="num">1–10 Slab</th>' +
+            '<th class="num">11–20 Slab</th>' +
+            '<th class="num">21–End Slab</th>' +
+            '<th style="text-align:center;">Last Pay</th>' +
+            '<th style="text-align:center;">Follow-Up</th>' +
+          '</tr></thead><tbody>' + totalRowHtml + rowsHtml + '</tbody></table>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function downloadPaymentCsv() {
+    if (!LAST_DATA_149) return;
+    var rows = getFilteredSortedPartyRows(LAST_DATA_149);
+    if (rows.length === 0) return;
+
+    var hdr = ['S.No', 'Priority', 'Brand', 'Party / Door Name', 'Door Type', 'Manager', 'Total O/S', '60+ Overdue', '60+ % of O/S', 'Payment Target', 'Collected', 'Balance Due', 'Ach %', '1-10 Slab', '11-20 Slab', '21-End Slab', 'Last Pay Day'];
+    var lines = [hdr.map(function(h) { return '"' + h + '"'; }).join(',')];
+    rows.forEach(function(r, idx) {
+      lines.push([
+        idx + 1, '"' + r.risk + '"', '"' + r.brand + '"',
+        '"' + r.party.replace(/"/g, '""') + '"', '"' + r.doorType + '"',
+        '"' + r.manager.replace(/"/g, '""') + '"',
+        r.os, r.plus60, '"' + fmtPct(r.p60Pct) + '"',
+        r.target, r.collection, r.balance, '"' + fmtPct(r.ach) + '"',
+        r.s1, r.s2, r.s3,
+        r.lastPayDay > 0 ? ('"Day ' + r.lastPayDay + '"') : '"-"'
+      ].join(','));
+    });
+
+    var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    var bTag = STATE.brandScope === 'ALL' ? 'ALL_BRANDS' : LAST_DATA_149.activeBrand;
+    a.download = 'PAYMENT_COLL_' + bTag + '_' + String(LAST_DATA_149.activeMonth || 'LIVE').replace(/:/g, '_') + '.csv';
+    a.click();
+  }
+
+  function openPartyPaymentModal(partyName, brandName) {
+    STATE.modalParty = { party: partyName, brand: brandName };
+    renderPartyPaymentModal();
+  }
+
+  function closePartyPaymentModal() {
+    destroyModalChart();
+    STATE.modalParty = null;
+    STATE.expandChart = null;
+    modalRoot.innerHTML = '';
+  }
+
+  function renderPartyPaymentModal() {
+    destroyModalChart();
+    if (!STATE.modalParty) { modalRoot.innerHTML = ''; return; }
+    var mp = STATE.modalParty;
+    var bPeriods = P.getPayBucketForBrand(mp.brand);
+    var pUp = normUp(mp.party);
+    var hist = [];
+    var curRow = null;
+    var actMon = (typeof ACTIVE_MONTH !== 'undefined') ? String(ACTIVE_MONTH) : '';
+
+    Object.keys(bPeriods).forEach(function(pk) {
+      if (pk.indexOf('FULL_FY::') === 0 || !parseMon(pk)) return;
+      var po = bPeriods[pk];
+      if (!po || !Array.isArray(po.stores)) return;
+      var st = po.stores.find(function(s) { return s && normUp(s.party) === pUp; });
+      if (!st) return;
+      var r = P.extractStorePayRow(st, mp.brand);
+      hist.push({ month: pk, r: r });
+      if (pk === actMon) curRow = r;
+    });
+    hist.sort(function(a, b) {
+      var pa = parseMon(a.month), pb = parseMon(b.month);
+      return (pa.year * 100 + pa.monNum) - (pb.year * 100 + pb.monNum);
+    });
+    if (!curRow && hist.length > 0) curRow = hist[hist.length - 1].r;
+
+    var dayChips = '';
+    if (curRow && curRow.dayMap && Object.keys(curRow.dayMap).length > 0) {
+      dayChips = Object.keys(curRow.dayMap).map(Number).sort(function(a, b) { return a - b; }).map(function(d) {
+        return '<div style="background:#ecfdf5;border:1px solid #86efac;border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:800;color:#065f46;"><span>Day ' + d + '</span><span>' + fmtI(curRow.dayMap[String(d)]) + '</span></div>';
+      }).join('');
+    }
+
+    var tblRows = hist.slice().reverse().map(function(it) {
+      var r = it.r;
+      return '<tr><td><b>' + esc(it.month) + '</b></td><td class="num">' + fmtI(r.os) + '</td><td class="num" style="color:#dc2626;font-weight:700;">' + fmtI(r.plus60) + '</td><td class="num"><b>' + fmtI(r.target) + '</b></td><td class="num" style="color:#059669;font-weight:800;">' + fmtI(r.collection) + '</td><td class="num" style="color:#ea580c;font-weight:700;">' + fmtI(r.balance) + '</td><td class="num" style="color:' + achColor(r.ach) + ';font-weight:800;">' + fmtPct(r.ach) + '</td><td class="num">' + fmtI(r.s1) + '</td><td class="num">' + fmtI(r.s2) + '</td><td class="num">' + fmtI(r.s3) + '</td></tr>';
+    }).join('');
+
+    modalRoot.innerHTML =
+      '<div class="fs-modal-backdrop" data-kpay149-mclose="1">' +
+        '<div class="fs-modal-card">' +
+          '<div class="fs-modal-head">' +
+            '<div>' +
+              '<div style="font-size:17px;font-weight:900;">💳 Party Payment Ledger &amp; Trend — ' + esc(mp.party) + '</div>' +
+              '<div style="font-size:12px;color:#cbd5e1;margin-top:2px;">Brand: <b style="color:#fff;">' + esc(mp.brand) + '</b>' + (curRow ? (' | Manager: <b style="color:#fde68a;">' + esc(curRow.manager) + '</b> | Door Type: <b style="color:#6ee7b7;">' + esc(curRow.doorType) + '</b>') : '') + '</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;align-items:center;">' +
+              (curRow ? '<a class="kpay149-wa-btn" style="padding:8px 14px;font-size:12px;" href="' + buildWhatsAppUrl(curRow, actMon) + '" target="_blank" rel="noopener noreferrer">📱 Send WhatsApp Reminder</a>' : '') +
+              '<button type="button" data-kpay149-mclose-btn="1" style="background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:12.5px;font-weight:800;cursor:pointer;">✖ Close</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="fs-modal-body">' +
+            (curRow ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">' +
+              '<div style="background:#0f172a;color:#fff;padding:10px 12px;border-radius:10px;"><div style="font-size:10px;color:#94a3b8;font-weight:800;">TARGET</div><div style="font-size:18px;font-weight:900;">' + fmtI(curRow.target) + '</div></div>' +
+              '<div style="background:#064e3b;color:#fff;padding:10px 12px;border-radius:10px;"><div style="font-size:10px;color:#a7f3d0;font-weight:800;">COLLECTED (' + fmtPct(curRow.ach) + ')</div><div style="font-size:18px;font-weight:900;color:#34d399;">' + fmtI(curRow.collection) + '</div></div>' +
+              '<div style="background:#7c2d12;color:#fff;padding:10px 12px;border-radius:10px;"><div style="font-size:10px;color:#fed7aa;font-weight:800;">BALANCE DUE</div><div style="font-size:18px;font-weight:900;color:#fb923c;">' + fmtI(curRow.balance) + '</div></div>' +
+              '<div style="background:#1e3a8a;color:#fff;padding:10px 12px;border-radius:10px;"><div style="font-size:10px;color:#bfdbfe;font-weight:800;">TOTAL O/S</div><div style="font-size:18px;font-weight:900;color:#38bdf8;">' + fmtI(curRow.os) + '</div></div>' +
+              '<div style="background:#7f1d1d;color:#fff;padding:10px 12px;border-radius:10px;"><div style="font-size:10px;color:#fecaca;font-weight:800;">60+ OVERDUE</div><div style="font-size:18px;font-weight:900;color:#fb7185;">' + fmtI(curRow.plus60) + '</div></div>' +
+            '</div>' : '') +
+            '<div class="kpay149-chart-card"><div class="kpay149-card-title">📈 Month-Wise Target vs Collection &amp; Ach % Trend</div><div class="kpay149-chart-wrap"><canvas id="kpay149PartyModalChart"></canvas></div></div>' +
+            (dayChips ? '<div class="kpay149-card"><div class="kpay149-card-title">📅 Daily Payment Receipts (' + esc(actMon) + ')</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;">' + dayChips + '</div></div>' : '') +
+            '<div class="kpay149-card"><div class="kpay149-card-title">📋 Month-Wise Payment Ledger (' + hist.length + ' Month(s))</div><div class="table-scroll" style="max-height:280px;"><table><thead><tr><th>Month</th><th class="num">Total O/S</th><th class="num">60+ Due</th><th class="num">Target</th><th class="num">Collected</th><th class="num">Balance</th><th class="num">Ach %</th><th class="num">1–10</th><th class="num">11–20</th><th class="num">21–End</th></tr></thead><tbody>' + tblRows + '</tbody></table></div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    setTimeout(function() {
+      var cv = document.getElementById('kpay149PartyModalChart');
+      if (cv && typeof Chart !== 'undefined' && hist.length > 0) {
+        MODAL_CHART_149 = new Chart(cv.getContext('2d'), {
+          data: {
+            labels: hist.map(function(x) { return x.month; }),
+            datasets: [
+              { type: 'bar', label: 'Target (₹)', data: hist.map(function(x) { return x.r.target; }), backgroundColor: 'rgba(99,102,241,0.78)', borderRadius: 5, yAxisID: 'yV' },
+              { type: 'bar', label: 'Collected (₹)', data: hist.map(function(x) { return x.r.collection; }), backgroundColor: 'rgba(16,185,129,0.88)', borderRadius: 5, yAxisID: 'yV' },
+              { type: 'line', label: 'Ach % Trend', data: hist.map(function(x) { return Number(x.r.ach.toFixed(1)); }), borderColor: '#e11d48', borderWidth: 2.5, pointRadius: 4, yAxisID: 'yP' }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+              yV: { type: 'linear', position: 'left', beginAtZero: true, ticks: { callback: function(v) { return fmtS(v); } } },
+              yP: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { callback: function(v) { return v + '%'; } } }
+            }
+          }
+        });
+      }
+    }, 20);
+  }
+
+  function openChartExpandModal(srcCanvasId, titleTxt) {
+    destroyModalChart();
+    var srcCv = document.getElementById(srcCanvasId);
+    if (!srcCv || typeof Chart === 'undefined') return;
+    var srcInst = Chart.getChart ? Chart.getChart(srcCv) : null;
+    if (!srcInst) return;
+
+    modalRoot.innerHTML =
+      '<div class="fs-modal-backdrop" data-kpay149-mclose="1">' +
+        '<div class="fs-modal-card">' +
+          '<div class="fs-modal-head">' +
+            '<div style="font-size:17px;font-weight:900;">' + esc(titleTxt || 'Payment Chart') + '</div>' +
+            '<button type="button" data-kpay149-mclose-btn="1" style="background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:12.5px;font-weight:800;cursor:pointer;">✖ Close</button>' +
+          '</div>' +
+          '<div class="fs-modal-body" style="padding:18px;"><div style="position:relative;flex:1;width:100%;height:100%;min-height:420px;background:#fff;border-radius:12px;padding:16px;border:1px solid #cbd5e1;"><canvas id="kpay149ExpCanvas"></canvas></div></div>' +
+        '</div>' +
+      '</div>';
+
+    setTimeout(function() {
+      var dst = document.getElementById('kpay149ExpCanvas');
+      if (!dst) return;
+      MODAL_CHART_149 = new Chart(dst.getContext('2d'), {
+        type: srcInst.config.type,
+        data: srcInst.config.data,
+        options: Object.assign({}, srcInst.config.options, { responsive: true, maintainAspectRatio: false })
+      });
+    }, 25);
+  }
+
+  function renderPaymentCollectionDashboardNow() {
+    var active = P.isPaymentModeActive();
+    var app = document.getElementById('app');
+    var root = document.getElementById('kritoPayCollDashRootV16149');
+
+    if (!active) {
+      document.body.classList.remove('krito-pay-mode-v16149');
+      P.destroyCharts();
+      if (root) root.remove();
+      return;
+    }
+
+    document.body.classList.add('krito-pay-mode-v16149');
+    if (!app) return;
+
+    if (!root || !app.contains(root)) {
+      if (root) root.remove();
+      root = document.createElement('div');
+      root.id = 'kritoPayCollDashRootV16149';
+      var topCard = app.querySelector('.top-card');
+      if (topCard) topCard.insertAdjacentElement('afterend', root);
+      else app.appendChild(root);
+    }
+
+    var activeFocus = document.activeElement ? document.activeElement.id : '';
+    var caretPos = (activeFocus === 'kpay149SearchInp') ? (document.activeElement.selectionStart || 0) : -1;
+
+    var D = P.collectPaymentDashboardData();
+    LAST_DATA_149 = D;
+
+    if (D.rows.length === 0 && D.brandCards.every(function(b) { return b.doors === 0; })) {
+      P.destroyCharts();
+      root.innerHTML =
+        '<div class="kpay149-card" style="text-align:center;padding:34px 20px;border:2px dashed #10b981;background:#f0fdf4;">' +
+          '<div style="font-size:17px;font-weight:900;color:#065f46;">💳 Payment Collection Data Abhi Upload Nahi Hua Hai</div>' +
+          '<div style="font-size:12.5px;color:#047857;font-weight:600;">Software (index.html) mein Payment Coll upload karke <b>Push Live Data</b> karein — ARROW, FLYING MACHINE aur BENSHERMAN ka complete Payment Command Center yahan dikhne lagega.</div>' +
+        '</div>';
+      return;
+    }
+
+    var effSubView = (typeof VIEW_MODE !== 'undefined' && VIEW_MODE === 'GRAPHS') ? 'GRAPHS' : STATE.subView;
+    var showGraphs = (effSubView === 'FULL' || effSubView === 'GRAPHS');
+    var showTables = (effSubView === 'FULL' || effSubView === 'TABLE');
+
+    root.innerHTML =
+      P.buildHeroAndSummaryHtml(D) +
+      (showGraphs ? P.buildChartsSectionHtml(D) : '') +
+      (showTables ? (buildManagerTableHtml(D) + buildPartyCallingSheetHtml(D)) : '');
+
+    if (showGraphs) {
+      setTimeout(function() { P.mountAllSixCharts(D); }, 15);
+    } else {
+      P.destroyCharts();
+    }
+
+    if (caretPos >= 0) {
+      var sEl = document.getElementById('kpay149SearchInp');
+      if (sEl) { sEl.focus(); try { sEl.setSelectionRange(caretPos, caretPos); } catch (e) {} }
+    }
+  }
+
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    if (t.getAttribute('data-kpay149-mclose') === '1' || t.closest('[data-kpay149-mclose-btn="1"]')) {
+      ev.preventDefault(); ev.stopPropagation();
+      closePartyPaymentModal();
+      return;
+    }
+
+    var root = document.getElementById('kritoPayCollDashRootV16149');
+    if (!root || !root.contains(t)) {
+      if (P.isPaymentModeActive() && t.closest('.view-switch-btn, .dtype-btn, .brand-btn')) {
+        setTimeout(renderPaymentCollectionDashboardNow, 30);
+      }
+      return;
+    }
+
+    var bScope = t.closest('[data-kpay149-bscope]');
+    if (bScope) {
+      ev.preventDefault();
+      STATE.brandScope = bScope.getAttribute('data-kpay149-bscope') || 'ACTIVE';
+      STATE.managerFilter = 'ALL';
+      renderPaymentCollectionDashboardNow();
+      return;
+    }
+
+    var sView = t.closest('[data-kpay149-subview]');
+    if (sView) {
+      ev.preventDefault();
+      STATE.subView = sView.getAttribute('data-kpay149-subview') || 'FULL';
+      if (typeof VIEW_MODE !== 'undefined' && VIEW_MODE === 'GRAPHS' && STATE.subView !== 'GRAPHS') {
+        VIEW_MODE = 'TABLE';
+      }
+      renderPaymentCollectionDashboardNow();
+      return;
+    }
+
+    var pickBrand = t.closest('[data-kpay149-pick-brand]');
+    if (pickBrand) {
+      var br = pickBrand.getAttribute('data-kpay149-pick-brand');
+      STATE.brandScope = 'ACTIVE';
+      STATE.managerFilter = 'ALL';
+      if (br && typeof ACTIVE_BRAND !== 'undefined' && normUp(ACTIVE_BRAND) !== normUp(br)) {
+        ACTIVE_BRAND = br;
+        if (typeof window.renderApp === 'function') window.renderApp();
+      } else {
+        renderPaymentCollectionDashboardNow();
+      }
+      return;
+    }
+
+    var qFlt = t.closest('[data-kpay149-qfilter]');
+    if (qFlt) {
+      var qf = qFlt.getAttribute('data-kpay149-qfilter');
+      STATE.statusFilter = (STATE.statusFilter === qf) ? 'ALL' : qf;
+      if (typeof VIEW_MODE !== 'undefined' && VIEW_MODE === 'GRAPHS') VIEW_MODE = 'TABLE';
+      if (STATE.subView === 'GRAPHS') STATE.subView = 'FULL';
+      renderPaymentCollectionDashboardNow();
+      var cs = document.getElementById('kpay149CallingSheetCard');
+      if (cs) cs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    var sFlt = t.closest('[data-kpay149-sflt]');
+    if (sFlt) {
+      STATE.statusFilter = sFlt.getAttribute('data-kpay149-sflt') || 'ALL';
+      renderPaymentCollectionDashboardNow();
+      return;
+    }
+
+    var mgrPick = t.closest('[data-kpay149-mgr-pick]');
+    if (mgrPick) {
+      var mv = mgrPick.getAttribute('data-kpay149-mgr-pick') || 'ALL';
+      STATE.managerFilter = (normUp(STATE.managerFilter) === normUp(mv) && mv !== 'ALL') ? 'ALL' : mv;
+      renderPaymentCollectionDashboardNow();
+      return;
+    }
+
+    var pOpen = t.closest('[data-kpay149-open-party]');
+    if (pOpen) {
+      ev.preventDefault();
+      openPartyPaymentModal(pOpen.getAttribute('data-kpay149-open-party'), pOpen.getAttribute('data-brand'));
+      return;
+    }
+
+    var expBtn = t.closest('[data-kpay149-expchart]');
+    if (expBtn) {
+      ev.preventDefault();
+      openChartExpandModal(expBtn.getAttribute('data-kpay149-expchart'), expBtn.getAttribute('data-title'));
+      return;
+    }
+
+    if (t.closest('#kpay149CsvBtn')) {
+      ev.preventDefault();
+      downloadPaymentCsv();
+      return;
+    }
+
+    if (t.closest('#kpay149FsBtn')) {
+      ev.preventDefault();
+      STATE.tableFullscreen = !STATE.tableFullscreen;
+      renderPaymentCollectionDashboardNow();
+      return;
+    }
+  });
+
+  document.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.id === 'kpay149MgrSel') { STATE.managerFilter = el.value || 'ALL'; renderPaymentCollectionDashboardNow(); }
+    else if (el.id === 'kpay149SortSel') { STATE.sortBy = el.value || 'BAL_DESC'; renderPaymentCollectionDashboardNow(); }
+  });
+
+  document.addEventListener('input', function(ev) {
+    if (ev.target && ev.target.id === 'kpay149SearchInp') {
+      STATE.searchQ = ev.target.value || '';
+      renderPaymentCollectionDashboardNow();
+    }
+  });
+
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape') {
+      if (modalRoot.innerHTML) closePartyPaymentModal();
+      else if (STATE.tableFullscreen) { STATE.tableFullscreen = false; renderPaymentCollectionDashboardNow(); }
+    }
+  });
+
+  if (typeof window.downloadLiveCsv === 'function' && !window.downloadLiveCsv._v16149Pay) {
+    var origCsv149 = window.downloadLiveCsv;
+    window.downloadLiveCsv = function() {
+      if (P.isPaymentModeActive() && LAST_DATA_149) {
+        downloadPaymentCsv();
+        return;
+      }
+      return origCsv149.apply(this, arguments);
+    };
+    window.downloadLiveCsv._v16149Pay = true;
+  }
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16149Pay) {
+    var origRender149 = window.renderApp;
+    window.renderApp = renderApp = function() {
+      var res = origRender149.apply(this, arguments);
+      renderPaymentCollectionDashboardNow();
+      return res;
+    };
+    window.renderApp._v16149Pay = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    renderPaymentCollectionDashboardNow();
+  }
+})();
+</script>
 </body>
 </html>
