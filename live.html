@@ -381,7 +381,7 @@ window._kritoV16107TillDateLyAvgHeaderYearInstalled = true;
 window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 </script>
 <!-- ============================================================================
-     🚀 KRITO ZERO-FLASH DARK BOOT + INSTANT POSTER PRELOAD (v16.161-LIVE)
+     🚀 KRITO ZERO-FLASH DARK BOOT + INSTANT POSTER PRELOAD (v16.162-LIVE)
      ============================================================================ -->
 <style id="kritoEarlyBootGuardV16160">
   html.k160-boot-dark, html.k160-boot-dark body { background: #090d18 !important; overflow: hidden !important; }
@@ -66599,7 +66599,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 })();
 </script>
 <!-- ============================================================================
-     🔐 SURGICAL LIVE LINK ADDON: FIREBASE-AUTH LOCKED MEDIA GATE & STUDIO (v16.161-LIVE)
+     🔐 SURGICAL LIVE LINK ADDON: FIREBASE-AUTH LOCKED MEDIA GATE & STUDIO (v16.162-LIVE)
      - Replace v16.156-LIVE right BEFORE </body> in live.html
      - Right-side Animated PIN Box + Left-side Multi-Format Media (Video/Image/GIF/Slideshow/Embed)
      - "⚙️ Edit" inside Party/Workspace Name box locked with Server-Verified Firebase Auth (ZERO hardcoded password)
@@ -66650,7 +66650,21 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return window._kritoFbAdminSession;
   }
 
-  function DEFAULT_SLOT(idx) {
+  function clampInt162(val, minV, maxV, fallback) {
+    var n = parseInt(val, 10);
+    if (isNaN(n)) n = fallback;
+    return Math.max(minV, Math.min(maxV, n));
+  }
+
+  function DEFAULT_SLOT(idx, gridCols, gridRows) {
+    var gc = clampInt162(gridCols, 2, 24, 12);
+    var gr = clampInt162(gridRows, 2, 24, 12);
+    var halfC = Math.max(1, Math.floor(gc / 2));
+    var halfR = Math.max(1, Math.floor(gr / 2));
+    var defCol = (idx % 2 === 0) ? 1 : (halfC + 1);
+    var defRow = (Math.floor(idx / 2) % 2 === 0) ? 1 : (halfR + 1);
+    var defColSpan = (idx % 2 === 0) ? halfC : Math.max(1, gc - halfC);
+    var defRowSpan = (Math.floor(idx / 2) % 2 === 0) ? halfR : Math.max(1, gr - halfR);
     if (idx === 0) {
       return {
         type: 'AUTO', src: '', poster: '',
@@ -66661,7 +66675,8 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         heading: 'Real-Time Operations & Sales Command Center',
         subtext: 'Add Video (.mp4/.webm), Image (.jpg/.png/.webp), GIF, Slideshow, or YouTube/Canva from ⚙️ Edit next to Party Name.',
         overlayPos: 'BOTTOM_LEFT',
-        bgGrad: 'linear-gradient(135deg,#1e1b4b 0%,#0f172a 55%,#064e3b 100%)'
+        bgGrad: 'linear-gradient(135deg,#1e1b4b 0%,#0f172a 55%,#064e3b 100%)',
+        col: 1, row: 1, colSpan: gc, rowSpan: gr, zIndex: 1
       };
     }
     return {
@@ -66673,7 +66688,8 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       heading: 'Custom Media Slot ' + (idx + 1),
       subtext: 'Paste Image, GIF, Video, or Embed URL',
       overlayPos: 'BOTTOM_LEFT',
-      bgGrad: 'linear-gradient(135deg,#0f172a 0%,#1e293b 100%)'
+      bgGrad: 'linear-gradient(135deg,#0f172a 0%,#1e293b 100%)',
+      col: defCol, row: defRow, colSpan: defColSpan, rowSpan: defRowSpan, zIndex: Math.min(20, idx + 1)
     };
   }
 
@@ -66691,7 +66707,9 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       pageBg: 'radial-gradient(circle at 20% 20%,#1e293b 0%,#090d18 72%)',
       slotPreset: 'SINGLE',
       primaryRatioPct: 65,
-      slots: [DEFAULT_SLOT(0), DEFAULT_SLOT(1), DEFAULT_SLOT(2)]
+      gridCols: 12,
+      gridRows: 12,
+      slots: [DEFAULT_SLOT(0, 12, 12), DEFAULT_SLOT(1, 12, 12), DEFAULT_SLOT(2, 12, 12)]
     };
   }
 
@@ -66699,13 +66717,148 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     try { return JSON.parse(JSON.stringify(o)); } catch (e) { return makeDefaultConfig(); }
   }
 
+  function normalizeSlotGridBounds162(sl, idx, gc, gr) {
+    var def = DEFAULT_SLOT(idx, gc, gr);
+    var out = Object.assign(def, sl || {});
+    out.colSpan = clampInt162(out.colSpan, 1, gc, def.colSpan);
+    out.rowSpan = clampInt162(out.rowSpan, 1, gr, def.rowSpan);
+    out.col = clampInt162(out.col, 1, Math.max(1, gc - out.colSpan + 1), Math.min(def.col, gc));
+    out.row = clampInt162(out.row, 1, Math.max(1, gr - out.rowSpan + 1), Math.min(def.row, gr));
+    out.zIndex = clampInt162(out.zIndex, 1, 30, Math.min(20, idx + 1));
+    return out;
+  }
+
   function normalizeConfig(raw) {
     var d = makeDefaultConfig();
     if (!raw || typeof raw !== 'object') return d;
     var out = Object.assign({}, d, raw);
-    if (!Array.isArray(out.slots)) out.slots = d.slots;
-    for (var i = 0; i < 3; i++) out.slots[i] = Object.assign(DEFAULT_SLOT(i), out.slots[i] || {});
+    out.gridCols = clampInt162(out.gridCols, 2, 24, 12);
+    out.gridRows = clampInt162(out.gridRows, 2, 24, 12);
+    if (!Array.isArray(out.slots) || out.slots.length === 0) out.slots = d.slots.slice();
+    var minNeeded = 1;
+    if (out.slotPreset === 'V2' || out.slotPreset === 'H2') minNeeded = 2;
+    else if (out.slotPreset === 'BENTO3_TOP' || out.slotPreset === 'BENTO3_LEFT') minNeeded = 3;
+    var targetLen = Math.max(minNeeded, Math.min(30, out.slots.length));
+    var normSlots = [];
+    for (var i = 0; i < targetLen; i++) {
+      normSlots.push(normalizeSlotGridBounds162(out.slots[i], i, out.gridCols, out.gridRows));
+    }
+    out.slots = normSlots;
     return out;
+  }
+
+  function autoArrangeSlotsOnGrid162(cfg) {
+    var gc = clampInt162(cfg.gridCols, 2, 24, 12);
+    var gr = clampInt162(cfg.gridRows, 2, 24, 12);
+    var n = Math.max(1, cfg.slots.length);
+    var cols = Math.ceil(Math.sqrt(n));
+    var rows = Math.ceil(n / cols);
+    if (cols > gc) { cols = gc; rows = Math.ceil(n / cols); }
+    if (rows > gr) { rows = gr; }
+    for (var i = 0; i < n; i++) {
+      var rIdx = Math.floor(i / cols);
+      var cIdx = i % cols;
+      var cStart = Math.floor((cIdx * gc) / cols) + 1;
+      var cEnd = Math.floor(((cIdx + 1) * gc) / cols);
+      var rStart = Math.floor((rIdx * gr) / rows) + 1;
+      var rEnd = Math.floor(((rIdx + 1) * gr) / rows);
+      if (rIdx >= rows) {
+        cStart = 1 + (i * 2) % Math.max(1, gc - 2);
+        cEnd = Math.min(gc, cStart + 2);
+        rStart = 1 + (i * 2) % Math.max(1, gr - 2);
+        rEnd = Math.min(gr, rStart + 2);
+      }
+      cfg.slots[i].col = Math.max(1, Math.min(gc, cStart));
+      cfg.slots[i].colSpan = Math.max(1, Math.min(gc - cfg.slots[i].col + 1, cEnd - cStart + 1));
+      cfg.slots[i].row = Math.max(1, Math.min(gr, rStart));
+      cfg.slots[i].rowSpan = Math.max(1, Math.min(gr - cfg.slots[i].row + 1, rEnd - rStart + 1));
+      cfg.slots[i].zIndex = Math.min(20, i + 1);
+    }
+  }
+
+  function seedManualGridFromPreset162(cfg, prevPreset) {
+    var gc = clampInt162(cfg.gridCols, 2, 24, 12);
+    var gr = clampInt162(cfg.gridRows, 2, 24, 12);
+    cfg.gridCols = gc; cfg.gridRows = gr;
+    var rPct = clampInt162(cfg.primaryRatioPct, 25, 80, 65);
+    var r1 = Math.max(1, Math.min(gr - 1, Math.round((gr * rPct) / 100)));
+    var c1 = Math.max(1, Math.min(gc - 1, Math.round((gc * rPct) / 100)));
+    var halfC = Math.max(1, Math.floor(gc / 2));
+    var halfR = Math.max(1, Math.floor(gr / 2));
+
+    // Trim unused trailing default slots when migrating from fixed 1/2/3 presets
+    function trimUnusedAfter(keepCnt) {
+      while (cfg.slots.length > keepCnt) {
+        var last = cfg.slots[cfg.slots.length - 1];
+        if (last && !String(last.src || '').trim()) cfg.slots.pop();
+        else break;
+      }
+    }
+
+    if (prevPreset === 'SINGLE') {
+      trimUnusedAfter(1);
+      if (cfg.slots[0]) { cfg.slots[0].col = 1; cfg.slots[0].row = 1; cfg.slots[0].colSpan = gc; cfg.slots[0].rowSpan = gr; }
+    } else if (prevPreset === 'V2') {
+      trimUnusedAfter(2);
+      if (cfg.slots[0]) { cfg.slots[0].col = 1; cfg.slots[0].row = 1; cfg.slots[0].colSpan = gc; cfg.slots[0].rowSpan = r1; }
+      if (cfg.slots[1]) { cfg.slots[1].col = 1; cfg.slots[1].row = r1 + 1; cfg.slots[1].colSpan = gc; cfg.slots[1].rowSpan = Math.max(1, gr - r1); }
+    } else if (prevPreset === 'H2') {
+      trimUnusedAfter(2);
+      if (cfg.slots[0]) { cfg.slots[0].col = 1; cfg.slots[0].row = 1; cfg.slots[0].colSpan = c1; cfg.slots[0].rowSpan = gr; }
+      if (cfg.slots[1]) { cfg.slots[1].col = c1 + 1; cfg.slots[1].row = 1; cfg.slots[1].colSpan = Math.max(1, gc - c1); cfg.slots[1].rowSpan = gr; }
+    } else if (prevPreset === 'BENTO3_TOP') {
+      trimUnusedAfter(3);
+      if (cfg.slots[0]) { cfg.slots[0].col = 1; cfg.slots[0].row = 1; cfg.slots[0].colSpan = gc; cfg.slots[0].rowSpan = r1; }
+      if (cfg.slots[1]) { cfg.slots[1].col = 1; cfg.slots[1].row = r1 + 1; cfg.slots[1].colSpan = halfC; cfg.slots[1].rowSpan = Math.max(1, gr - r1); }
+      if (cfg.slots[2]) { cfg.slots[2].col = halfC + 1; cfg.slots[2].row = r1 + 1; cfg.slots[2].colSpan = Math.max(1, gc - halfC); cfg.slots[2].rowSpan = Math.max(1, gr - r1); }
+    } else if (prevPreset === 'BENTO3_LEFT') {
+      trimUnusedAfter(3);
+      if (cfg.slots[0]) { cfg.slots[0].col = 1; cfg.slots[0].row = 1; cfg.slots[0].colSpan = c1; cfg.slots[0].rowSpan = gr; }
+      if (cfg.slots[1]) { cfg.slots[1].col = c1 + 1; cfg.slots[1].row = 1; cfg.slots[1].colSpan = Math.max(1, gc - c1); cfg.slots[1].rowSpan = halfR; }
+      if (cfg.slots[2]) { cfg.slots[2].col = c1 + 1; cfg.slots[2].row = halfR + 1; cfg.slots[2].colSpan = Math.max(1, gc - c1); cfg.slots[2].rowSpan = Math.max(1, gr - halfR); }
+    } else if (prevPreset === 'AUTO_GRID') {
+      autoArrangeSlotsOnGrid162(cfg);
+    }
+  }
+
+  function findSmartFreeGridRect162(slots, gc, gr) {
+    var occ = [];
+    for (var r = 0; r <= gr; r++) { occ[r] = []; for (var c = 0; c <= gc; c++) occ[r][c] = false; }
+    for (var i = 0; i < slots.length; i++) {
+      var s = slots[i];
+      for (var rr = s.row; rr < s.row + s.rowSpan && rr <= gr; rr++) {
+        for (var cc = s.col; cc < s.col + s.colSpan && cc <= gc; cc++) {
+          if (occ[rr]) occ[rr][cc] = true;
+        }
+      }
+    }
+    var sizes = [
+      [Math.min(4, gc), Math.min(4, gr)],
+      [Math.min(3, gc), Math.min(3, gr)],
+      [Math.min(2, gc), Math.min(2, gr)],
+      [1, 1]
+    ];
+    for (var si = 0; si < sizes.length; si++) {
+      var w = sizes[si][0], h = sizes[si][1];
+      for (var ry = 1; ry <= gr - h + 1; ry++) {
+        for (var cx = 1; cx <= gc - w + 1; cx++) {
+          var clear = true;
+          for (var y = ry; y < ry + h && clear; y++) {
+            for (var x = cx; x < cx + w; x++) {
+              if (occ[y][x]) { clear = false; break; }
+            }
+          }
+          if (clear) return { col: cx, row: ry, colSpan: w, rowSpan: h };
+        }
+      }
+    }
+    // Grid completely covered -> place a neat floating box in the center-cascade so user sees it & can drag/resize
+    var fw = Math.max(2, Math.min(4, Math.floor(gc / 2)));
+    var fh = Math.max(2, Math.min(4, Math.floor(gr / 2)));
+    var step = slots.length;
+    var fc = 1 + ((step * 2) % Math.max(1, gc - fw + 1));
+    var fr = 1 + ((step * 2) % Math.max(1, gr - fh + 1));
+    return { col: fc, row: fr, colSpan: fw, rowSpan: fh };
   }
 
   var STORE = { global: makeDefaultConfig(), byLink: {} };
@@ -66910,6 +67063,35 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     '.k157-st-tab.is-on{background:#4f46e5;color:#ffffff;border-color:#818cf8;}',
     '.k157-st-preset{padding:4px 9px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:10.5px;font-weight:800;cursor:pointer;}',
     '.k157-st-preset:hover{background:#4f46e5;border-color:#818cf8;color:#fff;}',
+    '.k157-st-slot-tabs{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px;max-height:112px;overflow-y:auto;padding:2px 0;}',
+    '.k157-st-slot-tabs .k157-st-tab{flex:0 1 auto;min-width:64px;padding:5px 9px;display:inline-flex;align-items:center;justify-content:center;gap:4px;}',
+    '.k157-manual-box{background:rgba(79,70,229,0.12);border:1px solid rgba(129,140,248,0.42);border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:8px;}',
+    '.k157-st-row4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}',
+    '.k157-slots-grid.is-manual-grid{position:relative;}',
+    '.k157-grid-bg-layer{position:absolute;inset:0;display:grid;z-index:0;pointer-events:auto;cursor:crosshair;user-select:none;}',
+    '.k157-grid-cell{border:1px dashed rgba(148,163,184,0.28);background:rgba(15,23,42,0.18);border-radius:4px;transition:background 0.12s ease,border-color 0.12s ease;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:rgba(148,163,184,0.22);user-select:none;}',
+    '.k157-grid-cell:hover{background:rgba(16,185,129,0.16);border-color:rgba(52,211,153,0.65);color:rgba(110,231,183,0.85);}',
+    '.k157-grid-bg-layer.is-lines-hidden .k157-grid-cell{border-color:transparent;background:transparent;color:transparent;}',
+    '.k157-draw-ghost{position:relative;z-index:45;border:2px solid #10b981;background:rgba(16,185,129,0.24);border-radius:10px;pointer-events:none;display:flex;align-items:center;justify-content:center;color:#ecfdf5;font-size:12px;font-weight:900;text-shadow:0 1px 6px rgba(0,0,0,0.8);box-shadow:0 0 0 2px rgba(16,185,129,0.28),0 10px 28px rgba(0,0,0,0.45);}',
+    '.k157-slot-wrap.is-pv-selectable{cursor:pointer;}',
+    '.k157-slot-wrap.is-pv-active > .k157-slot-box{outline:2.5px solid #10b981 !important;outline-offset:-2px;box-shadow:0 0 0 3px rgba(16,185,129,0.28),0 18px 45px rgba(0,0,0,0.5) !important;}',
+    '.k157-slot-wrap.is-pv-dragging{opacity:0.92;z-index:48 !important;}',
+    '.k157-slot-wrap.is-pv-dragging > .k157-slot-box{outline:2.5px solid #38bdf8 !important;outline-offset:-2px;}',
+    '.k157-pv-slot-bar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:35;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;background:rgba(15,23,42,0.88);border:1.5px solid rgba(148,163,184,0.45);color:#f8fafc;font-size:10.5px;font-weight:800;cursor:grab;user-select:none;backdrop-filter:blur(8px);box-shadow:0 6px 16px rgba(0,0,0,0.45);white-space:nowrap;pointer-events:auto !important;}',
+    '.k157-pv-slot-bar:active{cursor:grabbing;background:#0f172a;border-color:#38bdf8;}',
+    '.k157-slot-wrap.is-pv-active .k157-pv-slot-bar{border-color:#10b981;background:rgba(6,78,59,0.92);}',
+    '.k157-pv-slot-del{background:rgba(239,68,68,0.88);color:#fff;border:none;border-radius:99px;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;cursor:pointer;padding:0;line-height:1;}',
+    '.k157-pv-slot-del:hover{background:#dc2626;transform:scale(1.1);}',
+    '.k157-rz-h{position:absolute;z-index:36;pointer-events:auto !important;user-select:none;}',
+    '.k157-rz-e{top:14px;bottom:14px;right:0;width:9px;cursor:ew-resize;}',
+    '.k157-rz-w{top:14px;bottom:14px;left:0;width:9px;cursor:ew-resize;}',
+    '.k157-rz-s{left:14px;right:14px;bottom:0;height:9px;cursor:ns-resize;}',
+    '.k157-rz-n{left:14px;right:14px;top:0;height:9px;cursor:ns-resize;}',
+    '.k157-rz-se{right:3px;bottom:3px;width:18px;height:18px;cursor:nwse-resize;border-radius:5px;background:rgba(16,185,129,0.92);border:1.5px solid #ecfdf5;box-shadow:0 2px 8px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;}',
+    '.k157-rz-se::after{content:"";width:7px;height:7px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:translate(-1px,-1px);}',
+    '.k157-rz-e:hover,.k157-rz-w:hover{background:rgba(56,189,248,0.42);}',
+    '.k157-rz-s:hover,.k157-rz-n:hover{background:rgba(56,189,248,0.42);}',
+    '.k157-pv-interacting iframe,.k157-pv-interacting video{pointer-events:none !important;}',
 
     '@media (max-width:860px){' +
       '.k157-stage.mode-split{flex-direction:column !important;overflow-y:auto !important;}' +
@@ -67066,7 +67248,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     '</div>';
   }
 
-  function buildSlotBoxHtml(slot, slotIdx, scopeTag) {
+  function buildSlotBoxHtml(slot, slotIdx, scopeTag, pvOpts) {
     var urls = parseUrlsList(slot.src);
     var wPct = Math.max(20, Math.min(100, Number(slot.widthPct) || 100));
     var hStyle = 'height:100%;';
@@ -67094,12 +67276,50 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       inner = buildSingleMediaTagHtml(urls[0], slot, slot.type) + buildCaptionHtml(slot);
     }
 
-    return '<div class="k157-slot-wrap" data-slot-wrap="' + scopeTag + '_' + slotIdx + '">' +
-      '<div class="k157-slot-box" style="' + boxStyle + '">' + inner + '</div>' +
+    var isPv = (scopeTag === 'PV');
+    var isManual = !!(pvOpts && pvOpts.isManual);
+    var isActive = !!(isPv && pvOpts && pvOpts.activeSlot === slotIdx);
+    var canDelete = !!(isPv && pvOpts && pvOpts.totalSlots > 1);
+
+    var wrapCls = 'k157-slot-wrap' + (isPv ? ' is-pv-selectable' : '') + (isActive ? ' is-pv-active' : '');
+    var wrapStyle = '';
+    if (isManual) {
+      var gc = pvOpts.gridCols || 12, gr = pvOpts.gridRows || 12;
+      var cSpan = clampInt162(slot.colSpan, 1, gc, Math.min(6, gc));
+      var rSpan = clampInt162(slot.rowSpan, 1, gr, Math.min(6, gr));
+      var cPos = clampInt162(slot.col, 1, Math.max(1, gc - cSpan + 1), 1);
+      var rPos = clampInt162(slot.row, 1, Math.max(1, gr - rSpan + 1), 1);
+      var zPos = clampInt162(slot.zIndex, 1, 30, slotIdx + 1);
+      wrapStyle = 'grid-column:' + cPos + ' / span ' + cSpan + ';grid-row:' + rPos + ' / span ' + rSpan + ';z-index:' + (isActive ? Math.max(zPos, 22) : zPos) + ';';
+    }
+
+    var pvChrome = '';
+    if (isPv && isManual) {
+      var coordTxt = 'C' + slot.col + ':R' + slot.row + ' • ' + slot.colSpan + '×' + slot.rowSpan;
+      pvChrome =
+        '<div class="k157-pv-slot-bar" data-k157-drag-slot="' + slotIdx + '" title="Drag to move Slot ' + (slotIdx + 1) + '">' +
+          '<span>✥ Slot ' + (slotIdx + 1) + '</span>' +
+          '<span data-k157-coord="' + slotIdx + '" style="color:#6ee7b7;font-size:9.5px;">' + coordTxt + '</span>' +
+          (canDelete ? '<button type="button" class="k157-pv-slot-del" data-k157-del-slot="' + slotIdx + '" title="Delete Slot ' + (slotIdx + 1) + '">×</button>' : '') +
+        '</div>' +
+        '<div class="k157-rz-h k157-rz-e" data-k157-rz="e" data-slot-idx="' + slotIdx + '" title="Drag right edge to resize width"></div>' +
+        '<div class="k157-rz-h k157-rz-w" data-k157-rz="w" data-slot-idx="' + slotIdx + '" title="Drag left edge to resize width"></div>' +
+        '<div class="k157-rz-h k157-rz-s" data-k157-rz="s" data-slot-idx="' + slotIdx + '" title="Drag bottom edge to resize height"></div>' +
+        '<div class="k157-rz-h k157-rz-n" data-k157-rz="n" data-slot-idx="' + slotIdx + '" title="Drag top edge to resize height"></div>' +
+        '<div class="k157-rz-h k157-rz-se" data-k157-rz="se" data-slot-idx="' + slotIdx + '" title="Drag corner to resize box"></div>';
+    } else if (isPv) {
+      pvChrome =
+        '<div class="k157-pv-slot-bar" style="cursor:pointer;" data-k157-select-slot="' + slotIdx + '">' +
+          '<span>Slot ' + (slotIdx + 1) + '</span>' +
+        '</div>';
+    }
+
+    return '<div class="' + wrapCls + '" data-slot-wrap="' + scopeTag + '_' + slotIdx + '" data-slot-idx="' + slotIdx + '"' + (wrapStyle ? (' style="' + wrapStyle + '"') : '') + '>' +
+      '<div class="k157-slot-box" style="' + boxStyle + '">' + inner + pvChrome + '</div>' +
     '</div>';
   }
 
-  function renderMediaPaneInto(paneEl, cfg, scopeTag) {
+  function renderMediaPaneInto(paneEl, cfg, scopeTag, pvOpts) {
     if (!paneEl) return;
     killAllVideosInside(paneEl);
     clearSlideTimers157();
@@ -67111,28 +67331,60 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     var r1 = Math.max(25, Math.min(80, Number(cfg.primaryRatioPct) || 65));
     var r2 = 100 - r1;
     var gapPx = Math.max(0, Math.min(36, Number(cfg.slotGap) || 12));
+    var slotsArr = Array.isArray(cfg.slots) && cfg.slots.length ? cfg.slots : [DEFAULT_SLOT(0, 12, 12)];
+    var gc = clampInt162(cfg.gridCols, 2, 24, 12);
+    var gr = clampInt162(cfg.gridRows, 2, 24, 12);
+    var basePvOpts = Object.assign({ activeSlot: -1, totalSlots: slotsArr.length, isManual: false, gridCols: gc, gridRows: gr, showGridLines: true }, pvOpts || {});
 
     var gridCss = 'grid-template-columns:1fr;grid-template-rows:1fr;';
+    var extraGridCls = '';
+    var gridBgHtml = '';
     var slotsHtml = '';
-    if (preset === 'V2') {
+
+    if (preset === 'MANUAL_GRID') {
+      extraGridCls = ' is-manual-grid';
+      gridCss = 'grid-template-columns:repeat(' + gc + ', minmax(0, 1fr));grid-template-rows:repeat(' + gr + ', minmax(0, 1fr));';
+      basePvOpts.isManual = true;
+      if (scopeTag === 'PV') {
+        var totalCells = gc * gr;
+        var cellsHtml = '';
+        for (var ci = 0; ci < totalCells; ci++) {
+          var cellR = Math.floor(ci / gc) + 1;
+          var cellC = (ci % gc) + 1;
+          cellsHtml += '<div class="k157-grid-cell" data-gc="' + cellC + '" data-gr="' + cellR + '">' + (gc <= 14 && gr <= 14 ? (cellC + ',' + cellR) : '') + '</div>';
+        }
+        gridBgHtml = '<div class="k157-grid-bg-layer' + (basePvOpts.showGridLines === false ? ' is-lines-hidden' : '') + '" data-k157-grid-bg="1" style="' + gridCss + 'gap:' + gapPx + 'px;">' + cellsHtml + '</div>';
+      }
+      slotsHtml = slotsArr.map(function(slObj, idx) {
+        return buildSlotBoxHtml(slObj, idx, scopeTag, basePvOpts);
+      }).join('');
+    } else if (preset === 'AUTO_GRID') {
+      var n = slotsArr.length;
+      var autoCols = Math.max(1, Math.ceil(Math.sqrt(n)));
+      var autoRows = Math.max(1, Math.ceil(n / autoCols));
+      gridCss = 'grid-template-columns:repeat(' + autoCols + ', minmax(0, 1fr));grid-template-rows:repeat(' + autoRows + ', minmax(0, 1fr));';
+      slotsHtml = slotsArr.map(function(slObj, idx) {
+        return buildSlotBoxHtml(slObj, idx, scopeTag, basePvOpts);
+      }).join('');
+    } else if (preset === 'V2') {
       gridCss = 'grid-template-columns:1fr;grid-template-rows:' + r1 + '% ' + r2 + '%;';
-      slotsHtml = buildSlotBoxHtml(cfg.slots[0], 0, scopeTag) + buildSlotBoxHtml(cfg.slots[1], 1, scopeTag);
+      slotsHtml = buildSlotBoxHtml(slotsArr[0], 0, scopeTag, basePvOpts) + buildSlotBoxHtml(slotsArr[1] || DEFAULT_SLOT(1, gc, gr), 1, scopeTag, basePvOpts);
     } else if (preset === 'H2') {
       gridCss = 'grid-template-columns:' + r1 + '% ' + r2 + '%;grid-template-rows:1fr;';
-      slotsHtml = buildSlotBoxHtml(cfg.slots[0], 0, scopeTag) + buildSlotBoxHtml(cfg.slots[1], 1, scopeTag);
+      slotsHtml = buildSlotBoxHtml(slotsArr[0], 0, scopeTag, basePvOpts) + buildSlotBoxHtml(slotsArr[1] || DEFAULT_SLOT(1, gc, gr), 1, scopeTag, basePvOpts);
     } else if (preset === 'BENTO3_TOP') {
       gridCss = 'grid-template-columns:1fr 1fr;grid-template-rows:' + r1 + '% ' + r2 + '%;';
-      slotsHtml = '<div style="grid-column:1 / span 2;min-height:0;min-width:0;display:flex;">' + buildSlotBoxHtml(cfg.slots[0], 0, scopeTag) + '</div>' +
-        buildSlotBoxHtml(cfg.slots[1], 1, scopeTag) + buildSlotBoxHtml(cfg.slots[2], 2, scopeTag);
+      slotsHtml = '<div style="grid-column:1 / span 2;min-height:0;min-width:0;display:flex;">' + buildSlotBoxHtml(slotsArr[0], 0, scopeTag, basePvOpts) + '</div>' +
+        buildSlotBoxHtml(slotsArr[1] || DEFAULT_SLOT(1, gc, gr), 1, scopeTag, basePvOpts) + buildSlotBoxHtml(slotsArr[2] || DEFAULT_SLOT(2, gc, gr), 2, scopeTag, basePvOpts);
     } else if (preset === 'BENTO3_LEFT') {
       gridCss = 'grid-template-columns:' + r1 + '% ' + r2 + '%;grid-template-rows:1fr 1fr;';
-      slotsHtml = '<div style="grid-row:1 / span 2;min-height:0;min-width:0;display:flex;">' + buildSlotBoxHtml(cfg.slots[0], 0, scopeTag) + '</div>' +
-        buildSlotBoxHtml(cfg.slots[1], 1, scopeTag) + buildSlotBoxHtml(cfg.slots[2], 2, scopeTag);
+      slotsHtml = '<div style="grid-row:1 / span 2;min-height:0;min-width:0;display:flex;">' + buildSlotBoxHtml(slotsArr[0], 0, scopeTag, basePvOpts) + '</div>' +
+        buildSlotBoxHtml(slotsArr[1] || DEFAULT_SLOT(1, gc, gr), 1, scopeTag, basePvOpts) + buildSlotBoxHtml(slotsArr[2] || DEFAULT_SLOT(2, gc, gr), 2, scopeTag, basePvOpts);
     } else {
-      slotsHtml = buildSlotBoxHtml(cfg.slots[0], 0, scopeTag);
+      slotsHtml = buildSlotBoxHtml(slotsArr[0], 0, scopeTag, basePvOpts);
     }
 
-    paneEl.innerHTML = '<div class="k157-slots-grid" style="' + gridCss + 'gap:' + gapPx + 'px;">' + slotsHtml + '</div>';
+    paneEl.innerHTML = '<div class="k157-slots-grid' + extraGridCls + '" data-k157-grid-el="1" style="' + gridCss + 'gap:' + gapPx + 'px;">' + gridBgHtml + slotsHtml + '</div>';
     fitAllYouTubeFramesInside160(paneEl);
     var ytIfrs = paneEl.querySelectorAll('iframe[data-k157-yt="1"]');
     for (var yi = 0; yi < ytIfrs.length; yi++) {
@@ -67290,7 +67542,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     var cfg = getEffectiveConfig();
     var mediaPane = overlay.querySelector('#k157MediaPane');
     applyStageLayoutCss(overlay.querySelector('#k157Stage'), mediaPane, overlay.querySelector('#k157PinPane'), overlay.querySelector('#k157Card'), cfg);
-    var mediaOnlySig = JSON.stringify({ lm: cfg.layoutMode, sp: cfg.slotPreset, pr: cfg.primaryRatioPct, sg: cfg.slotGap, sl: cfg.slots });
+    var mediaOnlySig = JSON.stringify({ lm: cfg.layoutMode, sp: cfg.slotPreset, gc: cfg.gridCols, gr: cfg.gridRows, pr: cfg.primaryRatioPct, sg: cfg.slotGap, sl: cfg.slots });
     if (!forceRebuild && mediaOnlySig === LAST_LIVE_MEDIA_SIG && mediaPane && mediaPane.children.length > 0) {
       fitAllYouTubeFramesInside160(mediaPane);
       return;
@@ -67687,16 +67939,298 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     var lk = getCurLinkKey();
     var editScope = (STORE.byLink && STORE.byLink[lk]) ? 'LINK' : 'GLOBAL';
     var draft = cloneObj(editScope === 'LINK' ? STORE.byLink[lk] : STORE.global);
+    draft = normalizeConfig(draft);
     var activeSlot = 0, previewDevice = 'DESKTOP';
+    var showGridLines = true, hidePinInPreview = false;
 
     var stWrap = document.createElement('div');
     stWrap.id = 'kritoGateStudioV16157';
     document.body.appendChild(stWrap);
 
     function visibleSlotCount(preset) {
+      if (preset === 'MANUAL_GRID' || preset === 'AUTO_GRID') return Math.max(1, draft.slots.length);
       if (preset === 'V2' || preset === 'H2') return 2;
       if (preset === 'BENTO3_TOP' || preset === 'BENTO3_LEFT') return 3;
       return 1;
+    }
+
+    function syncActiveSlotGridControlsInSidebar() {
+      var sl = draft.slots[activeSlot];
+      if (!sl) return;
+      ['col', 'colSpan', 'row', 'rowSpan', 'zIndex'].forEach(function(k) {
+        var inp = document.getElementById('k157SG_' + k);
+        if (inp) inp.value = String(sl[k] || 1);
+      });
+    }
+
+    function addNewSlotAndSelect(customRect) {
+      var prev = draft.slotPreset || 'SINGLE';
+      if (prev !== 'MANUAL_GRID' && prev !== 'AUTO_GRID') {
+        seedManualGridFromPreset162(draft, prev);
+        draft.slotPreset = 'MANUAL_GRID';
+      }
+      if (draft.slots.length >= 30) {
+        var stSt = document.getElementById('k157StStatus');
+        if (stSt) { stSt.style.color = '#fbbf24'; stSt.textContent = '⚠️ Maximum 30 slots allowed.'; }
+        return;
+      }
+      var gc = clampInt162(draft.gridCols, 2, 24, 12);
+      var gr = clampInt162(draft.gridRows, 2, 24, 12);
+      var rect = customRect || findSmartFreeGridRect162(draft.slots, gc, gr);
+      var newSl = DEFAULT_SLOT(draft.slots.length, gc, gr);
+      newSl.col = clampInt162(rect.col, 1, gc, 1);
+      newSl.row = clampInt162(rect.row, 1, gr, 1);
+      newSl.colSpan = clampInt162(rect.colSpan, 1, gc - newSl.col + 1, 1);
+      newSl.rowSpan = clampInt162(rect.rowSpan, 1, gr - newSl.row + 1, 1);
+      newSl.zIndex = Math.min(30, draft.slots.length + 1);
+      draft.slots.push(newSl);
+      activeSlot = draft.slots.length - 1;
+      renderStudioUI();
+      var stSt2 = document.getElementById('k157StStatus');
+      if (stSt2) { stSt2.style.color = '#6ee7b7'; stSt2.textContent = '✅ Slot ' + (activeSlot + 1) + ' added! Drag/Resize on Preview ya neeche URL daalein.'; }
+    }
+
+    function deleteSlotAtIndex(idx) {
+      if (draft.slots.length <= 1) return;
+      draft.slots.splice(idx, 1);
+      if (draft.slotPreset !== 'MANUAL_GRID' && draft.slotPreset !== 'AUTO_GRID') {
+        if (draft.slots.length === 1) draft.slotPreset = 'SINGLE';
+        else if (draft.slots.length === 2 && (draft.slotPreset === 'BENTO3_TOP' || draft.slotPreset === 'BENTO3_LEFT')) draft.slotPreset = 'V2';
+      }
+      if (activeSlot >= draft.slots.length) activeSlot = Math.max(0, draft.slots.length - 1);
+      renderStudioUI();
+    }
+
+    function duplicateActiveSlot() {
+      var sl = draft.slots[activeSlot];
+      if (!sl) return;
+      var prev = draft.slotPreset || 'SINGLE';
+      if (prev !== 'MANUAL_GRID' && prev !== 'AUTO_GRID') {
+        seedManualGridFromPreset162(draft, prev);
+        draft.slotPreset = 'MANUAL_GRID';
+      }
+      if (draft.slots.length >= 30) return;
+      var gc = clampInt162(draft.gridCols, 2, 24, 12);
+      var gr = clampInt162(draft.gridRows, 2, 24, 12);
+      var copy = cloneObj(sl);
+      var rect = findSmartFreeGridRect162(draft.slots, gc, gr);
+      copy.col = rect.col; copy.row = rect.row;
+      copy.colSpan = Math.min(sl.colSpan || rect.colSpan, gc - rect.col + 1);
+      copy.rowSpan = Math.min(sl.rowSpan || rect.rowSpan, gr - rect.row + 1);
+      copy.zIndex = Math.min(30, draft.slots.length + 1);
+      copy.badge = 'SLOT ' + (draft.slots.length + 1);
+      draft.slots.push(copy);
+      activeSlot = draft.slots.length - 1;
+      renderStudioUI();
+    }
+
+    // Active drag/resize/draw interaction state (smooth 60fps DOM manipulation, zero video reload!)
+    var interact = null;
+
+    function getGridCellFromPoint(gridEl, clientX, clientY) {
+      var rect = gridEl.getBoundingClientRect();
+      var gc = clampInt162(draft.gridCols, 2, 24, 12);
+      var gr = clampInt162(draft.gridRows, 2, 24, 12);
+      var gap = Math.max(0, Math.min(36, Number(draft.slotGap) || 0));
+      var stepX = Math.max(4, (rect.width + gap) / gc);
+      var stepY = Math.max(4, (rect.height + gap) / gr);
+      var c = Math.floor((clientX - rect.left) / stepX) + 1;
+      var r = Math.floor((clientY - rect.top) / stepY) + 1;
+      return {
+        c: Math.max(1, Math.min(gc, c)),
+        r: Math.max(1, Math.min(gr, r))
+      };
+    }
+
+    function onGlobalPointerMove162(ev) {
+      if (!interact) return;
+      var gridEl = interact.gridEl;
+      if (!gridEl) return;
+      var pt = getGridCellFromPoint(gridEl, ev.clientX, ev.clientY);
+      var gc = interact.gc, gr = interact.gr;
+
+      if (interact.mode === 'DRAW') {
+        var cMin = Math.min(interact.c0, pt.c), cMax = Math.max(interact.c0, pt.c);
+        var rMin = Math.min(interact.r0, pt.r), rMax = Math.max(interact.r0, pt.r);
+        interact.curRect = { col: cMin, row: rMin, colSpan: cMax - cMin + 1, rowSpan: rMax - rMin + 1 };
+        if (interact.ghostEl) {
+          interact.ghostEl.style.gridColumn = cMin + ' / span ' + interact.curRect.colSpan;
+          interact.ghostEl.style.gridRow = rMin + ' / span ' + interact.curRect.rowSpan;
+          interact.ghostEl.textContent = '➕ New Slot (C' + cMin + ':R' + rMin + ' • ' + interact.curRect.colSpan + '×' + interact.curRect.rowSpan + ')';
+        }
+        return;
+      }
+
+      var sl = draft.slots[interact.slotIdx];
+      var wrapEl = interact.wrapEl;
+      if (!sl || !wrapEl) return;
+
+      if (interact.mode === 'MOVE') {
+        var dc = pt.c - interact.c0;
+        var dr = pt.r - interact.r0;
+        var nCol = clampInt162(interact.origCol + dc, 1, Math.max(1, gc - interact.origColSpan + 1), interact.origCol);
+        var nRow = clampInt162(interact.origRow + dr, 1, Math.max(1, gr - interact.origRowSpan + 1), interact.origRow);
+        if (nCol !== sl.col || nRow !== sl.row) {
+          sl.col = nCol; sl.row = nRow;
+          wrapEl.style.gridColumn = sl.col + ' / span ' + sl.colSpan;
+          wrapEl.style.gridRow = sl.row + ' / span ' + sl.rowSpan;
+          var coordEl = wrapEl.querySelector('[data-k157-coord]');
+          if (coordEl) coordEl.textContent = 'C' + sl.col + ':R' + sl.row + ' • ' + sl.colSpan + '×' + sl.rowSpan;
+          fitAllYouTubeFramesInside160(wrapEl);
+        }
+      } else if (interact.mode === 'RESIZE') {
+        var dir = interact.dir;
+        var col = interact.origCol, row = interact.origRow;
+        var rightEdge = interact.origCol + interact.origColSpan - 1;
+        var bottomEdge = interact.origRow + interact.origRowSpan - 1;
+        var colSpan = interact.origColSpan, rowSpan = interact.origRowSpan;
+
+        if (dir === 'e' || dir === 'se') {
+          colSpan = clampInt162(pt.c - col + 1, 1, gc - col + 1, colSpan);
+        }
+        if (dir === 's' || dir === 'se') {
+          rowSpan = clampInt162(pt.r - row + 1, 1, gr - row + 1, rowSpan);
+        }
+        if (dir === 'w') {
+          var newLeft = clampInt162(pt.c, 1, rightEdge, col);
+          col = newLeft;
+          colSpan = rightEdge - newLeft + 1;
+        }
+        if (dir === 'n') {
+          var newTop = clampInt162(pt.r, 1, bottomEdge, row);
+          row = newTop;
+          rowSpan = bottomEdge - newTop + 1;
+        }
+
+        if (col !== sl.col || row !== sl.row || colSpan !== sl.colSpan || rowSpan !== sl.rowSpan) {
+          sl.col = col; sl.row = row; sl.colSpan = colSpan; sl.rowSpan = rowSpan;
+          wrapEl.style.gridColumn = sl.col + ' / span ' + sl.colSpan;
+          wrapEl.style.gridRow = sl.row + ' / span ' + sl.rowSpan;
+          var coordEl2 = wrapEl.querySelector('[data-k157-coord]');
+          if (coordEl2) coordEl2.textContent = 'C' + sl.col + ':R' + sl.row + ' • ' + sl.colSpan + '×' + sl.rowSpan;
+          fitAllYouTubeFramesInside160(wrapEl);
+        }
+      }
+    }
+
+    function onGlobalPointerUp162() {
+      if (!interact) return;
+      var cur = interact;
+      interact = null;
+      if (cur.gridEl) cur.gridEl.classList.remove('k157-pv-interacting');
+      if (cur.wrapEl) cur.wrapEl.classList.remove('is-pv-dragging');
+
+      if (cur.mode === 'DRAW') {
+        if (cur.ghostEl) try { cur.ghostEl.remove(); } catch (e) {}
+        if (cur.curRect) {
+          addNewSlotAndSelect(cur.curRect);
+        }
+        return;
+      }
+
+      if (activeSlot !== cur.slotIdx) {
+        activeSlot = cur.slotIdx;
+        renderStudioUI();
+      } else {
+        syncActiveSlotGridControlsInSidebar();
+      }
+    }
+
+    window.addEventListener('pointermove', onGlobalPointerMove162);
+    window.addEventListener('pointerup', onGlobalPointerUp162);
+
+    function cleanupStudioListeners162() {
+      window.removeEventListener('pointermove', onGlobalPointerMove162);
+      window.removeEventListener('pointerup', onGlobalPointerUp162);
+    }
+
+    function wirePreviewCanvasInteractions(mp) {
+      if (!mp) return;
+      var gridEl = mp.querySelector('[data-k157-grid-el="1"]');
+      if (!gridEl) return;
+
+      // Click delete button directly on slot preview bar
+      gridEl.querySelectorAll('[data-k157-del-slot]').forEach(function(btn) {
+        btn.addEventListener('pointerdown', function(ev) { ev.stopPropagation(); });
+        btn.addEventListener('click', function(ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          var idx = parseInt(this.getAttribute('data-k157-del-slot') || '0', 10);
+          deleteSlotAtIndex(idx);
+        });
+      });
+
+      // Click any slot in preview to select it in sidebar
+      gridEl.querySelectorAll('.k157-slot-wrap[data-slot-idx]').forEach(function(wrapEl) {
+        wrapEl.addEventListener('pointerdown', function(ev) {
+          if (ev.target && ev.target.closest && (ev.target.closest('[data-k157-del-slot]') || ev.target.closest('[data-k157-mute="1"]') || ev.target.closest('[data-k157-sdot]'))) return;
+          var idx = parseInt(wrapEl.getAttribute('data-slot-idx') || '0', 10);
+          var gc = clampInt162(draft.gridCols, 2, 24, 12);
+          var gr = clampInt162(draft.gridRows, 2, 24, 12);
+          var sl = draft.slots[idx];
+
+          // Resize handle grabbed?
+          var rzEl = ev.target && ev.target.closest ? ev.target.closest('[data-k157-rz]') : null;
+          if (rzEl && draft.slotPreset === 'MANUAL_GRID' && sl) {
+            ev.preventDefault(); ev.stopPropagation();
+            var ptR = getGridCellFromPoint(gridEl, ev.clientX, ev.clientY);
+            gridEl.classList.add('k157-pv-interacting');
+            wrapEl.classList.add('is-pv-dragging');
+            interact = {
+              mode: 'RESIZE', dir: rzEl.getAttribute('data-k157-rz') || 'se',
+              gridEl: gridEl, wrapEl: wrapEl, slotIdx: idx, gc: gc, gr: gr,
+              c0: ptR.c, r0: ptR.r,
+              origCol: sl.col, origRow: sl.row, origColSpan: sl.colSpan, origRowSpan: sl.rowSpan
+            };
+            return;
+          }
+
+          // Move handle grabbed?
+          var dragEl = ev.target && ev.target.closest ? ev.target.closest('[data-k157-drag-slot]') : null;
+          if (dragEl && draft.slotPreset === 'MANUAL_GRID' && sl) {
+            ev.preventDefault(); ev.stopPropagation();
+            var ptM = getGridCellFromPoint(gridEl, ev.clientX, ev.clientY);
+            gridEl.classList.add('k157-pv-interacting');
+            wrapEl.classList.add('is-pv-dragging');
+            interact = {
+              mode: 'MOVE',
+              gridEl: gridEl, wrapEl: wrapEl, slotIdx: idx, gc: gc, gr: gr,
+              c0: ptM.c, r0: ptM.r,
+              origCol: sl.col, origRow: sl.row, origColSpan: sl.colSpan, origRowSpan: sl.rowSpan
+            };
+            return;
+          }
+
+          // Regular click on slot box -> select that slot in left sidebar
+          if (activeSlot !== idx) {
+            ev.stopPropagation();
+            activeSlot = idx;
+            renderStudioUI();
+          }
+        });
+      });
+
+      // Drag on empty grid cell in MANUAL_GRID -> draw brand new slot box right on screen!
+      var bgLayer = gridEl.querySelector('[data-k157-grid-bg="1"]');
+      if (bgLayer && draft.slotPreset === 'MANUAL_GRID') {
+        bgLayer.addEventListener('pointerdown', function(ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          var pt = getGridCellFromPoint(gridEl, ev.clientX, ev.clientY);
+          var gc = clampInt162(draft.gridCols, 2, 24, 12);
+          var gr = clampInt162(draft.gridRows, 2, 24, 12);
+          var ghost = document.createElement('div');
+          ghost.className = 'k157-draw-ghost';
+          ghost.style.gridColumn = pt.c + ' / span 1';
+          ghost.style.gridRow = pt.r + ' / span 1';
+          ghost.textContent = '➕ New Slot (1×1)';
+          gridEl.appendChild(ghost);
+          gridEl.classList.add('k157-pv-interacting');
+          interact = {
+            mode: 'DRAW', gridEl: gridEl, ghostEl: ghost, gc: gc, gr: gr,
+            c0: pt.c, r0: pt.r,
+            curRect: { col: pt.c, row: pt.r, colSpan: 1, rowSpan: 1 }
+          };
+        });
+      }
     }
 
     function updateLivePreviewOnly() {
@@ -67711,22 +68245,63 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       var stg = pvHost.querySelector('#k157PvStage'), mp = pvHost.querySelector('#k157PvMedia');
       var pp = pvHost.querySelector('#k157PvPin'), cd = pvHost.querySelector('#k157PvCard');
       applyStageLayoutCss(stg, mp, pp, cd, draft);
+      if (pp) pp.style.display = hidePinInPreview ? 'none' : 'flex';
+      if (hidePinInPreview && draft.layoutMode === 'SPLIT' && mp) {
+        mp.style.flex = '1 1 100%'; mp.style.width = '100%';
+      }
+
       if (previewDevice === 'MOBILE' && draft.layoutMode === 'SPLIT') {
         stg.style.flexDirection = 'column'; stg.style.overflowY = 'auto';
-        mp.style.width = '100%'; mp.style.flex = '0 0 230px';
-        pp.style.width = '100%'; pp.style.flex = '0 0 auto';
+        mp.style.width = '100%'; mp.style.flex = '0 0 260px';
+        if (pp && !hidePinInPreview) { pp.style.width = '100%'; pp.style.flex = '0 0 auto'; }
         if (draft.mobileMode === 'HIDE_MEDIA') mp.style.display = 'none';
-        else if (draft.mobileMode === 'STACK_BOTTOM') { mp.style.order = '2'; pp.style.order = '1'; }
-        else { mp.style.order = '1'; pp.style.order = '2'; }
-      } else { mp.style.order = ''; pp.style.order = ''; }
-      renderMediaPaneInto(mp, draft, 'PV');
+        else if (draft.mobileMode === 'STACK_BOTTOM') { mp.style.order = '2'; if (pp) pp.style.order = '1'; }
+        else { mp.style.order = '1'; if (pp) pp.style.order = '2'; }
+      } else { mp.style.order = ''; if (pp) pp.style.order = ''; }
+
+      renderMediaPaneInto(mp, draft, 'PV', { activeSlot: activeSlot, showGridLines: showGridLines });
+      wirePreviewCanvasInteractions(mp);
       requestAnimationFrame(function() { fitAllYouTubeFramesInside160(mp); });
     }
 
     function renderStudioUI() {
       var scCnt = visibleSlotCount(draft.slotPreset);
-      if (activeSlot >= scCnt) activeSlot = 0;
+      if (activeSlot >= scCnt) activeSlot = Math.max(0, scCnt - 1);
+      while (draft.slots.length < scCnt) draft.slots.push(DEFAULT_SLOT(draft.slots.length, draft.gridCols, draft.gridRows));
       var sl = draft.slots[activeSlot];
+      var isManual = (draft.slotPreset === 'MANUAL_GRID');
+      var isAutoGrid = (draft.slotPreset === 'AUTO_GRID');
+      var gc = clampInt162(draft.gridCols, 2, 24, 12);
+      var gr = clampInt162(draft.gridRows, 2, 24, 12);
+
+      var manualPanelHtml = '';
+      if (isManual) {
+        manualPanelHtml =
+          '<div class="k157-manual-box">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+              '<span style="font-size:10.5px;font-weight:900;color:#a5b4fc;">🎛️ MANUAL VISUAL GRID (' + gc + ' × ' + gr + ')</span>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                '<button type="button" id="k157BtnFullGrid" class="k157-st-preset" style="background:' + (draft.layoutMode === 'FULL_BG' ? '#059669' : '#1e293b') + ';border-color:' + (draft.layoutMode === 'FULL_BG' ? '#34d399' : '#6366f1') + ';color:#fff;">' + (draft.layoutMode === 'FULL_BG' ? '✅ Full-Screen Grid ON' : '🖥️ Full-Screen Grid') + '</button>' +
+                '<button type="button" id="k157BtnAutoArrange" class="k157-st-preset" style="border-color:#10b981;color:#6ee7b7;">✨ Auto-Arrange</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="k157-st-row">' +
+              '<div><div class="k157-st-lbl"><span>Grid Columns</span><b id="k157V_gridCols" style="color:#6ee7b7;">' + gc + ' Cols</b></div><input type="range" id="k157F_gridCols" class="k157-st-rng" min="2" max="24" value="' + gc + '"></div>' +
+              '<div><div class="k157-st-lbl"><span>Grid Rows</span><b id="k157V_gridRows" style="color:#6ee7b7;">' + gr + ' Rows</b></div><input type="range" id="k157F_gridRows" class="k157-st-rng" min="2" max="24" value="' + gr + '"></div>' +
+            '</div>' +
+            '<div style="font-size:10px;font-weight:800;color:#cbd5e1;margin-top:2px;">📍 Slot ' + (activeSlot + 1) + ' Box Position &amp; Size (Live Sync with Screen):</div>' +
+            '<div class="k157-st-row4">' +
+              '<div><div class="k157-st-lbl">Col</div><input type="number" id="k157SG_col" class="k157-st-inp" min="1" max="' + gc + '" value="' + sl.col + '"></div>' +
+              '<div><div class="k157-st-lbl">Width</div><input type="number" id="k157SG_colSpan" class="k157-st-inp" min="1" max="' + gc + '" value="' + sl.colSpan + '"></div>' +
+              '<div><div class="k157-st-lbl">Row</div><input type="number" id="k157SG_row" class="k157-st-inp" min="1" max="' + gr + '" value="' + sl.row + '"></div>' +
+              '<div><div class="k157-st-lbl">Height</div><input type="number" id="k157SG_rowSpan" class="k157-st-inp" min="1" max="' + gr + '" value="' + sl.rowSpan + '"></div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+              '<div style="display:flex;align-items:center;gap:6px;"><span style="font-size:10.5px;font-weight:700;color:#cbd5e1;">Layer (Z-Index):</span><input type="number" id="k157SG_zIndex" class="k157-st-inp" style="width:62px;padding:4px 7px;" min="1" max="30" value="' + (sl.zIndex || 1) + '"></div>' +
+              '<span style="font-size:10px;color:#93c5fd;">💡 Drag empty cells on preview to draw box!</span>' +
+            '</div>' +
+          '</div>';
+      }
 
       stWrap.innerHTML =
         '<div class="k157-st-head">' +
@@ -67742,6 +68317,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
             '<button type="button" class="k157-st-preset" data-k157-preset="SPLIT50">50/50 Split</button>' +
             '<button type="button" class="k157-st-preset" data-k157-preset="FULLBG">Full BG + Right PIN</button>' +
             '<button type="button" class="k157-st-preset" data-k157-preset="BENTO3">3-Slot Bento</button>' +
+            '<button type="button" class="k157-st-preset" data-k157-preset="MANUAL_FULL" style="border-color:#10b981;color:#6ee7b7;">🎛️ Manual Grid</button>' +
             '<button type="button" id="k157StReset" class="k157-st-btn" style="background:#334155;color:#e2e8f0;">↺ Reset</button>' +
             '<button type="button" id="k157StSave" class="k157-st-btn" style="background:#059669;color:#ffffff;">💾 Save Live (All Viewers)</button>' +
             '<button type="button" id="k157StLock" class="k157-st-btn" style="background:#475569;color:#f8fafc;">🔒 Lock</button>' +
@@ -67769,13 +68345,33 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
             '</div>' +
 
             '<div class="k157-st-sec">' +
-              '<div class="k157-st-sec-t"><span>🧩 2. Media Canvas Slots (1 / 2 / 3 Boxes)</span></div>' +
+              '<div class="k157-st-sec-t">' +
+                '<span>🧩 2. Media Canvas Slots (' + scCnt + ' Box' + (scCnt > 1 ? 'es' : '') + ')</span>' +
+                '<div style="display:flex;gap:5px;">' +
+                  '<button type="button" id="k157BtnAddSlot" class="k157-st-btn" style="background:#059669;color:#fff;padding:4px 9px;font-size:10.5px;">➕ Add Slot</button>' +
+                  '<button type="button" id="k157BtnDupSlot" class="k157-st-btn" style="background:#334155;color:#e2e8f0;padding:4px 8px;font-size:10.5px;" title="Duplicate current slot">📋</button>' +
+                  (draft.slots.length > 1 ? '<button type="button" id="k157BtnDelSlot" class="k157-st-btn" style="background:#b91c1c;color:#fff;padding:4px 8px;font-size:10.5px;" title="Delete current slot">🗑️</button>' : '') +
+                '</div>' +
+              '</div>' +
               '<div class="k157-st-row">' +
-                '<div><div class="k157-st-lbl">Slots Grid Preset</div><select id="k157F_slotPreset" class="k157-st-sel"><option value="SINGLE"' + (draft.slotPreset === 'SINGLE' ? ' selected' : '') + '>1 Full Box (Single)</option><option value="V2"' + (draft.slotPreset === 'V2' ? ' selected' : '') + '>2 Stacked (Top + Bottom)</option><option value="H2"' + (draft.slotPreset === 'H2' ? ' selected' : '') + '>2 Side-by-Side (Left + Right)</option><option value="BENTO3_TOP"' + (draft.slotPreset === 'BENTO3_TOP' ? ' selected' : '') + '>3 Bento (1 Big Top + 2 Bottom)</option><option value="BENTO3_LEFT"' + (draft.slotPreset === 'BENTO3_LEFT' ? ' selected' : '') + '>3 Bento (1 Big Left + 2 Right)</option></select></div>' +
+                '<div><div class="k157-st-lbl">Slots Grid Preset</div><select id="k157F_slotPreset" class="k157-st-sel">' +
+                  '<option value="SINGLE"' + (draft.slotPreset === 'SINGLE' ? ' selected' : '') + '>1 Full Box (Single)</option>' +
+                  '<option value="V2"' + (draft.slotPreset === 'V2' ? ' selected' : '') + '>2 Stacked (Top + Bottom)</option>' +
+                  '<option value="H2"' + (draft.slotPreset === 'H2' ? ' selected' : '') + '>2 Side-by-Side (Left + Right)</option>' +
+                  '<option value="BENTO3_TOP"' + (draft.slotPreset === 'BENTO3_TOP' ? ' selected' : '') + '>3 Bento (1 Big Top + 2 Bottom)</option>' +
+                  '<option value="BENTO3_LEFT"' + (draft.slotPreset === 'BENTO3_LEFT' ? ' selected' : '') + '>3 Bento (1 Big Left + 2 Right)</option>' +
+                  '<option value="MANUAL_GRID"' + (isManual ? ' selected' : '') + '>🎛️ Manual Grid (Draw &amp; Resize on Screen)</option>' +
+                  '<option value="AUTO_GRID"' + (isAutoGrid ? ' selected' : '') + '>⊞ Auto Equal Grid (All ' + draft.slots.length + ' Slots)</option>' +
+                '</select></div>' +
                 '<div><div class="k157-st-lbl"><span>Slot Gap</span><b id="k157V_slotGap">' + draft.slotGap + 'px</b></div><input type="range" id="k157F_slotGap" class="k157-st-rng" min="0" max="28" value="' + draft.slotGap + '"></div>' +
               '</div>' +
-              (scCnt > 1 ? ('<div><div class="k157-st-lbl"><span>Primary Slot Size %</span><b id="k157V_primaryRatioPct" style="color:#fde68a;">' + draft.primaryRatioPct + '% / ' + (100 - draft.primaryRatioPct) + '%</b></div><input type="range" id="k157F_primaryRatioPct" class="k157-st-rng" min="25" max="80" value="' + draft.primaryRatioPct + '"></div>') : '') +
-              '<div style="display:flex;gap:6px;margin-top:2px;">' + Array.from({ length: scCnt }, function(_, idx) { return '<button type="button" class="k157-st-tab' + (activeSlot === idx ? ' is-on' : '') + '" data-k157-slottab="' + idx + '">Slot ' + (idx + 1) + '</button>'; }).join('') + '</div>' +
+              (!isManual && !isAutoGrid && scCnt > 1 ? ('<div><div class="k157-st-lbl"><span>Primary Slot Size %</span><b id="k157V_primaryRatioPct" style="color:#fde68a;">' + draft.primaryRatioPct + '% / ' + (100 - draft.primaryRatioPct) + '%</b></div><input type="range" id="k157F_primaryRatioPct" class="k157-st-rng" min="25" max="80" value="' + draft.primaryRatioPct + '"></div>') : '') +
+              manualPanelHtml +
+              '<div class="k157-st-slot-tabs">' +
+                Array.from({ length: scCnt }, function(_, idx) {
+                  return '<button type="button" class="k157-st-tab' + (activeSlot === idx ? ' is-on' : '') + '" data-k157-slottab="' + idx + '">Slot ' + (idx + 1) + '</button>';
+                }).join('') +
+              '</div>' +
             '</div>' +
 
             '<div class="k157-st-sec">' +
@@ -67826,8 +68422,11 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 
           '<div class="k157-st-preview-wrap">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-              '<span style="font-size:12px;font-weight:800;color:#94a3b8;">👁️ LIVE REAL-TIME PREVIEW</span>' +
-              '<div style="display:flex;gap:6px;">' +
+              '<span style="font-size:12px;font-weight:800;color:#94a3b8;">👁️ LIVE REAL-TIME PREVIEW' + (isManual ? ' <span style="color:#6ee7b7;font-size:11px;">• Drag Empty Grid to Draw Box • Drag Header to Move • Drag Edges/Corner to Resize</span>' : '') + '</span>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" id="k157PvAddSlot" class="k157-st-tab" style="flex:none;padding:5px 10px;background:#059669;border-color:#34d399;color:#fff;">➕ Add Slot</button>' +
+                (isManual ? '<button type="button" id="k157PvToggleGrid" class="k157-st-tab' + (showGridLines ? ' is-on' : '') + '" style="flex:none;padding:5px 10px;">#️⃣ Grid Lines</button>' : '') +
+                '<button type="button" id="k157PvTogglePin" class="k157-st-tab' + (hidePinInPreview ? ' is-on' : '') + '" style="flex:none;padding:5px 10px;" title="Hide PIN card temporarily in preview to draw/edit behind it">' + (hidePinInPreview ? '👁️ Show PIN' : '🙈 Hide PIN') + '</button>' +
                 '<button type="button" class="k157-st-tab' + (previewDevice === 'DESKTOP' ? ' is-on' : '') + '" data-k157-pvdev="DESKTOP" style="flex:none;padding:5px 11px;">💻 Desktop</button>' +
                 '<button type="button" class="k157-st-tab' + (previewDevice === 'MOBILE' ? ' is-on' : '') + '" data-k157-pvdev="MOBILE" style="flex:none;padding:5px 11px;">📱 Mobile</button>' +
               '</div>' +
@@ -67859,20 +68458,62 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 
       document.getElementById('k157StScope').onchange = function() {
         editScope = this.value;
-        draft = cloneObj(editScope === 'LINK' ? (STORE.byLink[lk] || STORE.global) : STORE.global);
+        draft = normalizeConfig(cloneObj(editScope === 'LINK' ? (STORE.byLink[lk] || STORE.global) : STORE.global));
+        activeSlot = 0;
         renderStudioUI();
       };
 
       stWrap.querySelectorAll('[data-k157-preset]').forEach(function(b) {
         b.onclick = function() {
           var pr = this.getAttribute('data-k157-preset');
+          var prevP = draft.slotPreset;
           if (pr === 'SPLIT65') { draft.layoutMode = 'SPLIT'; draft.pinSide = 'RIGHT'; draft.mediaSplitPct = 65; draft.slotPreset = 'SINGLE'; }
           else if (pr === 'SPLIT50') { draft.layoutMode = 'SPLIT'; draft.pinSide = 'RIGHT'; draft.mediaSplitPct = 50; draft.slotPreset = 'SINGLE'; }
           else if (pr === 'FULLBG') { draft.layoutMode = 'FULL_BG'; draft.pinSide = 'RIGHT'; draft.outerPad = 28; draft.slotPreset = 'SINGLE'; }
           else if (pr === 'BENTO3') { draft.layoutMode = 'SPLIT'; draft.pinSide = 'RIGHT'; draft.mediaSplitPct = 66; draft.slotPreset = 'BENTO3_TOP'; draft.primaryRatioPct = 62; }
+          else if (pr === 'MANUAL_FULL') {
+            if (prevP !== 'MANUAL_GRID') seedManualGridFromPreset162(draft, prevP);
+            draft.layoutMode = 'FULL_BG'; draft.outerPad = 12; draft.slotGap = 10;
+            draft.slotPreset = 'MANUAL_GRID'; showGridLines = true;
+          }
           renderStudioUI();
         };
       });
+
+      var addBtn = document.getElementById('k157BtnAddSlot');
+      if (addBtn) addBtn.onclick = function() { addNewSlotAndSelect(); };
+      var pvAddBtn = document.getElementById('k157PvAddSlot');
+      if (pvAddBtn) pvAddBtn.onclick = function() { addNewSlotAndSelect(); };
+      var dupBtn = document.getElementById('k157BtnDupSlot');
+      if (dupBtn) dupBtn.onclick = function() { duplicateActiveSlot(); };
+      var delBtn = document.getElementById('k157BtnDelSlot');
+      if (delBtn) delBtn.onclick = function() { deleteSlotAtIndex(activeSlot); };
+
+      var pvGridBtn = document.getElementById('k157PvToggleGrid');
+      if (pvGridBtn) pvGridBtn.onclick = function() {
+        showGridLines = !showGridLines;
+        this.classList.toggle('is-on', showGridLines);
+        var bg = document.querySelector('#k157PvMedia [data-k157-grid-bg="1"]');
+        if (bg) bg.classList.toggle('is-lines-hidden', !showGridLines);
+      };
+
+      var pvPinBtn = document.getElementById('k157PvTogglePin');
+      if (pvPinBtn) pvPinBtn.onclick = function() {
+        hidePinInPreview = !hidePinInPreview;
+        renderStudioUI();
+      };
+
+      var fullGridBtn = document.getElementById('k157BtnFullGrid');
+      if (fullGridBtn) fullGridBtn.onclick = function() {
+        draft.layoutMode = (draft.layoutMode === 'FULL_BG') ? 'SPLIT' : 'FULL_BG';
+        renderStudioUI();
+      };
+
+      var autoArrBtn = document.getElementById('k157BtnAutoArrange');
+      if (autoArrBtn) autoArrBtn.onclick = function() {
+        autoArrangeSlotsOnGrid162(draft);
+        renderStudioUI();
+      };
 
       stWrap.querySelectorAll('[data-k157-slottab]').forEach(function(b) {
         b.onclick = function() { activeSlot = parseInt(this.getAttribute('data-k157-slottab') || '0', 10); renderStudioUI(); };
@@ -67881,10 +68522,23 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         b.onclick = function() { previewDevice = this.getAttribute('data-k157-pvdev') || 'DESKTOP'; renderStudioUI(); };
       });
 
-      ['layoutMode', 'pinSide', 'pinVAlign', 'mobileMode', 'slotPreset'].forEach(function(k) {
+      ['layoutMode', 'pinSide', 'pinVAlign', 'mobileMode'].forEach(function(k) {
         var el = document.getElementById('k157F_' + k);
         if (el) el.onchange = function() { draft[k] = this.value; renderStudioUI(); };
       });
+
+      var spSel = document.getElementById('k157F_slotPreset');
+      if (spSel) spSel.onchange = function() {
+        var prevPreset = draft.slotPreset;
+        var nextPreset = this.value;
+        if (nextPreset === 'MANUAL_GRID' && prevPreset !== 'MANUAL_GRID') {
+          seedManualGridFromPreset162(draft, prevPreset);
+          showGridLines = true;
+        }
+        draft.slotPreset = nextPreset;
+        draft = normalizeConfig(draft);
+        renderStudioUI();
+      };
 
       ['mediaSplitPct', 'pinCardWidth', 'outerPad', 'splitGap', 'slotGap', 'primaryRatioPct'].forEach(function(k) {
         var el = document.getElementById('k157F_' + k);
@@ -67901,7 +68555,43 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         };
       });
 
+      ['gridCols', 'gridRows'].forEach(function(k) {
+        var el = document.getElementById('k157F_' + k);
+        if (!el) return;
+        el.oninput = function() {
+          draft[k] = clampInt162(this.value, 2, 24, 12);
+          draft = normalizeConfig(draft);
+          var vEl = document.getElementById('k157V_' + k);
+          if (vEl) vEl.textContent = draft[k] + (k === 'gridCols' ? ' Cols' : ' Rows');
+          syncActiveSlotGridControlsInSidebar();
+          updateLivePreviewOnly();
+        };
+      });
+
       var sl = draft.slots[activeSlot];
+      ['col', 'colSpan', 'row', 'rowSpan', 'zIndex'].forEach(function(k) {
+        var el = document.getElementById('k157SG_' + k);
+        if (!el) return;
+        el.oninput = function() {
+          var gc = clampInt162(draft.gridCols, 2, 24, 12);
+          var gr = clampInt162(draft.gridRows, 2, 24, 12);
+          sl[k] = parseInt(this.value, 10) || 1;
+          draft.slots[activeSlot] = normalizeSlotGridBounds162(sl, activeSlot, gc, gr);
+          sl = draft.slots[activeSlot];
+          var wrapEl = document.querySelector('#k157PvMedia .k157-slot-wrap[data-slot-idx="' + activeSlot + '"]');
+          if (wrapEl) {
+            wrapEl.style.gridColumn = sl.col + ' / span ' + sl.colSpan;
+            wrapEl.style.gridRow = sl.row + ' / span ' + sl.rowSpan;
+            wrapEl.style.zIndex = String(Math.max(sl.zIndex || 1, 22));
+            var cEl = wrapEl.querySelector('[data-k157-coord]');
+            if (cEl) cEl.textContent = 'C' + sl.col + ':R' + sl.row + ' • ' + sl.colSpan + '×' + sl.rowSpan;
+            fitAllYouTubeFramesInside160(wrapEl);
+          } else {
+            updateLivePreviewOnly();
+          }
+        };
+      });
+
       ['type', 'fit', 'heightMode', 'overlayPos'].forEach(function(k) {
         var el = document.getElementById('k157S_' + k);
         if (el) el.onchange = function() { sl[k] = this.value; renderStudioUI(); };
@@ -67956,7 +68646,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         if (st2) { st2.style.color = '#fde68a'; st2.textContent = '🎬 Local preview active! Sabhi viewers ke liye "' + f.name + '" GitHub repo mein upload karke ./' + f.name + ' daalein.'; }
       };
 
-      document.getElementById('k157StReset').onclick = function() { draft = makeDefaultConfig(); renderStudioUI(); };
+      document.getElementById('k157StReset').onclick = function() { draft = makeDefaultConfig(); activeSlot = 0; hidePinInPreview = false; renderStudioUI(); };
 
       document.getElementById('k157StSave').onclick = async function() {
         var btn = this;
@@ -67976,21 +68666,23 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
           if (stStatus) { stStatus.style.color = '#6ee7b7'; stStatus.textContent = '✅ Saved to Cloud! Sabhi viewers ko ab yahi layout aur media dikhega.'; }
           setTimeout(function() { btn.disabled = false; btn.textContent = '💾 Save Live (All Viewers)'; }, 1200);
         } catch (err) {
-          applyLiveGateMediaAndLayout157();
+          applyLiveGateMediaAndLayout157(true);
           btn.disabled = false; btn.textContent = '💾 Save Live (All Viewers)';
           if (stStatus) { stStatus.style.color = '#f87171'; stStatus.textContent = '⚠️ Local saved, Cloud note: ' + (err && err.message ? err.message : err); }
         }
       };
 
       document.getElementById('k157StLock').onclick = function() {
+        cleanupStudioListeners162();
         window._kritoFbAdminSession = null;
         killAllVideosInside(stWrap); stWrap.remove(); studioOpen = false;
-        applyLiveGateMediaAndLayout157();
+        applyLiveGateMediaAndLayout157(true);
       };
 
       document.getElementById('k157StClose').onclick = function() {
+        cleanupStudioListeners162();
         killAllVideosInside(stWrap); stWrap.remove(); studioOpen = false;
-        applyLiveGateMediaAndLayout157();
+        applyLiveGateMediaAndLayout157(true);
       };
     }
 
