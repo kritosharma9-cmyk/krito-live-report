@@ -67079,5 +67079,1241 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   }
 })();
 </script>
+<!-- ============================================================================
+     🎬 SURGICAL LIVE LINK ADDON: SPLIT MEDIA LOCK SCREEN + FULL-SCREEN STUDIO (v16.157-LIVE)
+     - Replace v16.156-LIVE right BEFORE </body> in live.html
+     - Right-side Animated PIN Box + Left-side Multi-Format Media (Video/Image/GIF/Slideshow/Embed)
+     - "⚙️ Edit" inside Party/Workspace Name box locked with "boss@123" -> Full-Screen Studio
+     - Cloud-synced via Firebase + Instant zero-lag self-cleanup after PIN unlock
+     ============================================================================ -->
+<script>
+(function installSplitMediaLockScreenAndFullScreenStudioV16157() {
+  if (window._kritoV16157GateInstalled) return;
+  window._kritoV16157GateInstalled = true;
+  window._kritoV16156GateInstalled = true;
+
+  var sp157 = new URLSearchParams(window.location.search || '');
+  if (sp157.get('ba') === '1' || sp157.has('ba_unit') || sp157.has('unit_name')) return;
+
+  ['kritoGateOverlayV16156', 'kritoV16156GateCss'].forEach(function(id) {
+    var n = document.getElementById(id);
+    if (n) try { n.remove(); } catch (e) {}
+  });
+
+  var FB_PROJECT = 'krito-8feb5';
+  var FB_KEY = 'AIzaSyA6mTlRGDuCcAYhxe10XzfXhv3JzETAxSw';
+  var FS_COL = 'krito_cloud_config';
+  var FS_DOC = 'gate_media_cfg_v1';
+  var LS_CFG_KEY = 'krito_gate_media_cfg_v16157';
+  var ADMIN_PASS = 'boss@123';
+
+  function DEFAULT_SLOT(idx) {
+    if (idx === 0) {
+      return {
+        type: 'AUTO', src: '', poster: '',
+        widthPct: 100, heightMode: 'FILL', heightVal: 100,
+        fit: 'cover', radius: 18, opacity: 100,
+        showMuteBtn: true, slideSec: 4,
+        badge: 'KRITO LIVE CLOUD',
+        heading: 'Real-Time Operations & Sales Command Center',
+        subtext: 'Add Video (.mp4/.webm), Image (.jpg/.png/.webp), GIF, Slideshow, or YouTube/Canva from ⚙️ Edit next to Party Name.',
+        overlayPos: 'BOTTOM_LEFT',
+        bgGrad: 'linear-gradient(135deg,#1e1b4b 0%,#0f172a 55%,#064e3b 100%)'
+      };
+    }
+    return {
+      type: 'AUTO', src: '', poster: '',
+      widthPct: 100, heightMode: 'FILL', heightVal: 100,
+      fit: 'cover', radius: 16, opacity: 100,
+      showMuteBtn: false, slideSec: 4,
+      badge: 'SLOT ' + (idx + 1),
+      heading: 'Custom Media Slot ' + (idx + 1),
+      subtext: 'Paste Image, GIF, Video, or Embed URL',
+      overlayPos: 'BOTTOM_LEFT',
+      bgGrad: 'linear-gradient(135deg,#0f172a 0%,#1e293b 100%)'
+    };
+  }
+
+  function makeDefaultConfig() {
+    return {
+      layoutMode: 'SPLIT',
+      pinSide: 'RIGHT',
+      mediaSplitPct: 64,
+      pinCardWidth: 395,
+      pinVAlign: 'CENTER',
+      outerPad: 22,
+      splitGap: 22,
+      slotGap: 14,
+      mobileMode: 'STACK_TOP',
+      pageBg: 'radial-gradient(circle at 20% 20%,#1e293b 0%,#090d18 72%)',
+      slotPreset: 'SINGLE',
+      primaryRatioPct: 65,
+      slots: [DEFAULT_SLOT(0), DEFAULT_SLOT(1), DEFAULT_SLOT(2)]
+    };
+  }
+
+  function cloneObj(o) {
+    try { return JSON.parse(JSON.stringify(o)); } catch (e) { return makeDefaultConfig(); }
+  }
+
+  function normalizeConfig(raw) {
+    var d = makeDefaultConfig();
+    if (!raw || typeof raw !== 'object') return d;
+    var out = Object.assign({}, d, raw);
+    if (!Array.isArray(out.slots)) out.slots = d.slots;
+    for (var i = 0; i < 3; i++) out.slots[i] = Object.assign(DEFAULT_SLOT(i), out.slots[i] || {});
+    return out;
+  }
+
+  var STORE = { global: makeDefaultConfig(), byLink: {} };
+  try {
+    var cached = JSON.parse(localStorage.getItem(LS_CFG_KEY) || 'null');
+    if (cached && typeof cached === 'object') {
+      if (cached.global) STORE.global = normalizeConfig(cached.global);
+      if (cached.byLink && typeof cached.byLink === 'object') {
+        Object.keys(cached.byLink).forEach(function(k) { STORE.byLink[k] = normalizeConfig(cached.byLink[k]); });
+      }
+    }
+  } catch (e) {}
+
+  function getCurLinkKey() {
+    var qid = new URLSearchParams(window.location.search || '').get('id') || '';
+    if (typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.id) return String(ACTIVE_LINK.id);
+    return qid || 'DEFAULT';
+  }
+
+  function getEffectiveConfig() {
+    var lk = getCurLinkKey();
+    if (STORE.byLink && STORE.byLink[lk]) return normalizeConfig(STORE.byLink[lk]);
+    return normalizeConfig(STORE.global);
+  }
+
+  function saveStoreToLS() {
+    try { localStorage.setItem(LS_CFG_KEY, JSON.stringify(STORE)); } catch (e) {}
+  }
+
+  function fsDocUrl() {
+    return 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT +
+      '/databases/(default)/documents/' + FS_COL + '/' + FS_DOC + '?key=' + encodeURIComponent(FB_KEY);
+  }
+
+  async function fetchCloudGateConfig157() {
+    try {
+      var res = await fetch(fsDocUrl() + '&_t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return false;
+      var doc = await res.json();
+      var jsonStr = doc && doc.fields && doc.fields.payloadJson && doc.fields.payloadJson.stringValue;
+      if (!jsonStr) return false;
+      var parsed = JSON.parse(jsonStr);
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.global) STORE.global = normalizeConfig(parsed.global);
+        if (parsed.byLink && typeof parsed.byLink === 'object') {
+          STORE.byLink = {};
+          Object.keys(parsed.byLink).forEach(function(k) { STORE.byLink[k] = normalizeConfig(parsed.byLink[k]); });
+        }
+        saveStoreToLS();
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  async function saveCloudGateConfig157() {
+    saveStoreToLS();
+    var payloadStr = JSON.stringify(STORE);
+    if (payloadStr.length > 920000) {
+      throw new Error('Config size > 900KB. Please use smaller image or GitHub file path (e.g. ./banner.mp4).');
+    }
+    var body = {
+      fields: {
+        payloadJson: { stringValue: payloadStr },
+        updatedAtIso: { stringValue: new Date().toISOString() },
+        updatedBy: { stringValue: 'KRITO_STUDIO_V16157' }
+      }
+    };
+    var res = await fetch(fsDocUrl(), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      var txt = '';
+      try { txt = await res.text(); } catch (e) {}
+      throw new Error('Cloud Save HTTP ' + res.status + (txt ? (': ' + txt.slice(0, 120)) : ''));
+    }
+    return true;
+  }
+
+  var css = [
+    '@keyframes k157FadeIn{from{opacity:0;transform:translate3d(0,12px,0) scale(0.985);}to{opacity:1;transform:translate3d(0,0,0) scale(1);}}',
+    '@keyframes k157Shimmer{0%{transform:translate3d(-100%,0,0);}100%{transform:translate3d(260%,0,0);}}',
+    '@keyframes k157Spin{to{transform:rotate(360deg);}}',
+    '@keyframes k157Shake{0%,100%{transform:translate3d(0,0,0);}18%{transform:translate3d(-7px,0,0);}36%{transform:translate3d(7px,0,0);}54%{transform:translate3d(-5px,0,0);}72%{transform:translate3d(4px,0,0);}88%{transform:translate3d(-2px,0,0);}}',
+    '@keyframes k157DotPop{0%{transform:scale(0.55);opacity:0.4;}100%{transform:scale(1);opacity:1;}}',
+    '@keyframes k157CheckPop{0%{transform:scale(0.35);opacity:0;}65%{transform:scale(1.14);opacity:1;}100%{transform:scale(1);opacity:1;}}',
+    '@keyframes k157Caret{0%,49%{opacity:1;}50%,100%{opacity:0;}}',
+    '@keyframes k157SlideUpTxt{from{opacity:0;transform:translate3d(0,10px,0);}to{opacity:1;transform:translate3d(0,0,0);}}',
+
+    '#kritoGateOverlayV16157{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:stretch;justify-content:center;overflow:hidden;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;transition:opacity 0.34s cubic-bezier(0.22,1,0.36,1),transform 0.34s cubic-bezier(0.22,1,0.36,1);}',
+    '#kritoGateOverlayV16157.is-exiting{opacity:0;transform:scale(1.02);pointer-events:none;}',
+
+    '.k157-stage{position:relative;width:100%;height:100%;display:flex;align-items:stretch;justify-content:center;box-sizing:border-box;overflow:hidden;}',
+    '.k157-stage.mode-fullbg .k157-media-pane{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;z-index:1;padding:0 !important;}',
+    '.k157-stage.mode-fullbg .k157-pin-pane{position:relative;z-index:3;width:100% !important;height:100%;display:flex;pointer-events:none;}',
+    '.k157-stage.mode-fullbg .k157-pin-pane .k157-card{pointer-events:auto;}',
+
+    '.k157-media-pane{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;}',
+    '.k157-pin-pane{position:relative;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;box-sizing:border-box;z-index:2;}',
+
+    '.k157-slots-grid{width:100%;height:100%;display:grid;min-height:0;min-width:0;box-sizing:border-box;}',
+    '.k157-slot-wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;}',
+    '.k157-slot-box{position:relative;overflow:hidden;border:1px solid rgba(148,163,184,0.22);background:#0b1120;box-shadow:0 18px 45px rgba(0,0,0,0.42);display:flex;align-items:center;justify-content:center;box-sizing:border-box;}',
+    '.k157-slot-media{width:100%;height:100%;display:block;border:none;}',
+    '.k157-slide-item{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 0.6s ease;pointer-events:none;}',
+    '.k157-slide-item.is-on{opacity:1;pointer-events:auto;}',
+    '.k157-slide-dots{position:absolute;bottom:12px;right:14px;z-index:6;display:flex;gap:6px;background:rgba(15,23,42,0.58);padding:5px 8px;border-radius:99px;border:1px solid rgba(255,255,255,0.16);}',
+    '.k157-slide-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.38);cursor:pointer;border:none;padding:0;transition:0.2s;}',
+    '.k157-slide-dot.is-on{background:#10b981;width:18px;border-radius:99px;}',
+    '.k157-mute-btn{position:absolute;top:12px;right:12px;z-index:7;background:rgba(15,23,42,0.72);color:#fff;border:1px solid rgba(255,255,255,0.24);border-radius:99px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;}',
+    '.k157-mute-btn:hover{background:rgba(15,23,42,0.92);}',
+
+    '.k157-cap-overlay{position:absolute;z-index:4;padding:18px 20px;max-width:90%;pointer-events:none;display:flex;flex-direction:column;gap:6px;}',
+    '.k157-cap-overlay.pos-BOTTOM_LEFT{left:0;bottom:0;right:0;max-width:100%;background:linear-gradient(0deg,rgba(2,6,23,0.82) 0%,rgba(2,6,23,0.35) 60%,transparent 100%);}',
+    '.k157-cap-overlay.pos-TOP_LEFT{left:0;top:0;right:0;max-width:100%;background:linear-gradient(180deg,rgba(2,6,23,0.78) 0%,transparent 100%);}',
+    '.k157-cap-overlay.pos-CENTER{inset:0;max-width:100%;align-items:center;justify-content:center;text-align:center;background:rgba(2,6,23,0.35);}',
+    '.k157-cap-badge{display:inline-flex;align-items:center;width:fit-content;padding:3px 10px;border-radius:99px;font-size:10px;font-weight:900;letter-spacing:0.06em;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(52,211,153,0.42);}',
+    '.k157-cap-h{font-size:clamp(16px,2vw,26px);font-weight:900;color:#ffffff;line-height:1.2;letter-spacing:-0.02em;text-shadow:0 2px 12px rgba(0,0,0,0.45);}',
+    '.k157-cap-sub{font-size:12.5px;color:#cbd5e1;font-weight:500;line-height:1.45;max-width:560px;}',
+
+    '.k157-card{position:relative;width:100%;background:linear-gradient(160deg,rgba(17,24,39,0.95) 0%,rgba(11,17,32,0.97) 100%);border:1px solid rgba(148,163,184,0.24);border-radius:20px;padding:26px 24px 24px;box-shadow:0 28px 65px rgba(0,0,0,0.62),0 0 0 1px rgba(255,255,255,0.04) inset;color:#f8fafc;animation:k157FadeIn 0.36s cubic-bezier(0.22,1,0.36,1) both;overflow:visible;backdrop-filter:blur(12px);}',
+    '.k157-brand-row{display:flex;align-items:center;gap:11px;margin-bottom:18px;}',
+    '.k157-logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#4f46e5 0%,#10b981 100%);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;box-shadow:0 6px 18px rgba(79,70,229,0.38);flex-shrink:0;}',
+    '.k157-title{font-size:16px;font-weight:800;letter-spacing:-0.015em;color:#f8fafc;line-height:1.2;}',
+    '.k157-sub{font-size:11.5px;color:#94a3b8;font-weight:500;margin-top:2px;}',
+
+    '.k157-load-box{display:flex;flex-direction:column;gap:12px;padding:6px 0 2px;}',
+    '.k157-load-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#cbd5e1;}',
+    '.k157-track{position:relative;width:100%;height:7px;border-radius:99px;background:rgba(148,163,184,0.18);overflow:hidden;}',
+    '.k157-fill{position:relative;height:100%;width:18%;border-radius:99px;background:linear-gradient(90deg,#6366f1 0%,#10b981 100%);transition:width 0.28s cubic-bezier(0.22,1,0.36,1);overflow:hidden;}',
+    '.k157-fill::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.55),transparent);animation:k157Shimmer 1.25s linear infinite;}',
+    '.k157-load-hint{font-size:11px;color:#64748b;font-weight:600;display:flex;align-items:center;gap:6px;}',
+    '.k157-mini-spin{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,0.28);border-top-color:#ffffff;animation:k157Spin 0.7s linear infinite;display:inline-block;flex-shrink:0;}',
+
+    '.k157-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}',
+    '.k157-lbl{font-size:10.5px;font-weight:700;color:#94a3b8;letter-spacing:0.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;}',
+    '.k157-readonly{height:44px;border-radius:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(148,163,184,0.22);padding:0 8px 0 13px;display:flex;align-items:center;justify-content:space-between;gap:6px;color:#e2e8f0;font-size:13px;font-weight:700;}',
+    '.k157-readonly-right{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;}',
+    '.k157-readonly-tag{font-size:9.5px;padding:2px 7px;border-radius:99px;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35);font-weight:800;}',
+    '.k157-party-edit-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;border:1px solid rgba(129,140,248,0.45);background:rgba(79,70,229,0.22);color:#e0e7ff;font-size:10.5px;font-weight:800;cursor:pointer;transition:0.15s;white-space:nowrap;}',
+    '.k157-party-edit-btn:hover{background:#4f46e5;color:#ffffff;border-color:#818cf8;}',
+
+    '.k157-pin-shell{position:relative;height:48px;border-radius:11px;background:#090f1d;border:1.5px solid rgba(148,163,184,0.28);display:flex;align-items:center;padding:0 44px 0 14px;transition:border-color 0.2s ease,box-shadow 0.2s ease;overflow:visible;}',
+    '.k157-pin-shell.is-focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,0.22);}',
+    '.k157-pin-shell.is-error{border-color:#ef4444 !important;box-shadow:0 0 0 3px rgba(239,68,68,0.22) !important;animation:k157Shake 0.42s ease-in-out;}',
+    '.k157-pin-shell.is-success{border-color:#10b981 !important;box-shadow:0 0 0 3px rgba(16,185,129,0.24) !important;}',
+
+    '.k157-real-inp{position:absolute;inset:0;width:100%;height:100%;padding:0 44px 0 14px;background:transparent;border:none;outline:none;color:transparent;caret-color:transparent;font-size:15px;font-weight:700;letter-spacing:0.18em;z-index:3;}',
+    '.k157-real-inp.is-visible{color:#f8fafc;caret-color:#818cf8;letter-spacing:0.12em;}',
+    '.k157-dots-layer{position:relative;display:flex;align-items:center;gap:8px;height:100%;width:100%;pointer-events:none;z-index:2;overflow:hidden;}',
+    '.k157-placeholder{color:#475569;font-size:13px;font-weight:600;letter-spacing:0;}',
+    '.k157-dot{width:8.5px;height:8.5px;border-radius:50%;background:#f8fafc;display:inline-block;flex-shrink:0;animation:k157DotPop 0.16s ease-out both;transition:transform 0.28s cubic-bezier(0.22,1,0.36,1),opacity 0.24s ease;}',
+    '.k157-peek{color:#f8fafc;font-size:15px;font-weight:800;line-height:1;width:9px;text-align:center;flex-shrink:0;}',
+    '.k157-caret{width:1.8px;height:18px;background:#818cf8;border-radius:2px;animation:k157Caret 1s infinite;flex-shrink:0;}',
+    '.k157-check-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4;}',
+    '.k157-check-circle{width:28px;height:28px;border-radius:50%;background:#10b981;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;box-shadow:0 4px 14px rgba(16,185,129,0.5);animation:k157CheckPop 0.34s cubic-bezier(0.22,1,0.36,1) both;}',
+    '.k157-eye-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:none;background:transparent;color:#94a3b8;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;z-index:5;}',
+    '.k157-eye-btn:hover{color:#f8fafc;background:rgba(255,255,255,0.08);}',
+    '.k157-err-msg{min-height:18px;font-size:11.5px;font-weight:700;color:#f87171;margin:-6px 0 10px;opacity:0;transform:translate3d(0,-4px,0);transition:opacity 0.2s ease,transform 0.2s ease;}',
+    '.k157-err-msg.is-show{opacity:1;transform:translate3d(0,0,0);}',
+
+    '.k157-submit-btn{position:relative;width:100%;height:46px;border:none;border-radius:11px;background:linear-gradient(135deg,#f8fafc 0%,#e2e8f0 100%);color:#0f172a;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden;transition:background 0.22s ease,color 0.22s ease,transform 0.12s ease;}',
+    '.k157-submit-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 22px rgba(255,255,255,0.14);}',
+    '.k157-submit-btn.is-verifying{background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);cursor:wait;}',
+    '.k157-submit-btn.is-welcome{background:linear-gradient(135deg,#059669 0%,#10b981 100%);color:#ffffff;}',
+    '.k157-btn-lbl{display:inline-flex;align-items:center;gap:7px;animation:k157SlideUpTxt 0.24s cubic-bezier(0.22,1,0.36,1) both;}',
+    '.k157-gravity-dot{position:fixed;width:8.5px;height:8.5px;border-radius:50%;background:#fca5a5;pointer-events:none;z-index:2147483050;will-change:transform,opacity;}',
+
+    '#kritoGateAdminAuthV16157{position:fixed;inset:0;z-index:2147483100;background:rgba(2,6,23,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}',
+    '.k157-auth-card{width:100%;max-width:360px;background:#0f172a;border:1.5px solid #4f46e5;border-radius:16px;padding:22px;color:#f8fafc;box-shadow:0 24px 60px rgba(0,0,0,0.65);animation:k157FadeIn 0.25s ease both;}',
+
+    '#kritoGateStudioV16157{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483200;background:#0b1120;color:#f8fafc;display:flex;flex-direction:column;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;}',
+    '.k157-st-head{background:#0f172a;border-bottom:1.5px solid #334155;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;flex-shrink:0;}',
+    '.k157-st-body{flex:1;min-height:0;display:grid;grid-template-columns:430px 1fr;overflow:hidden;}',
+    '.k157-st-controls{background:#111827;border-right:1.5px solid #334155;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;}',
+    '.k157-st-preview-wrap{background:#020617;display:flex;flex-direction:column;overflow:hidden;padding:12px;gap:10px;}',
+    '.k157-st-preview-canvas{flex:1;min-height:0;border-radius:14px;border:1.5px solid #334155;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;background:#090d18;}',
+    '.k157-st-sec{background:#1e293b;border:1px solid #334155;border-radius:11px;padding:11px 12px;display:flex;flex-direction:column;gap:9px;}',
+    '.k157-st-sec-t{font-size:11.5px;font-weight:900;color:#93c5fd;text-transform:uppercase;letter-spacing:0.04em;display:flex;justify-content:space-between;align-items:center;}',
+    '.k157-st-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}',
+    '.k157-st-lbl{font-size:10.5px;font-weight:700;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;}',
+    '.k157-st-inp,.k157-st-sel,.k157-st-ta{width:100%;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:7px;padding:6px 9px;font-size:11.5px;font-weight:600;box-sizing:border-box;outline:none;}',
+    '.k157-st-inp:focus,.k157-st-sel:focus,.k157-st-ta:focus{border-color:#6366f1;}',
+    '.k157-st-rng{width:100%;accent-color:#10b981;cursor:pointer;margin:2px 0;}',
+    '.k157-st-btn{border:none;border-radius:8px;padding:7px 12px;font-size:11.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:0.15s;}',
+    '.k157-st-tab{flex:1;padding:6px 8px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;}',
+    '.k157-st-tab.is-on{background:#4f46e5;color:#ffffff;border-color:#818cf8;}',
+    '.k157-st-preset{padding:4px 9px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:10.5px;font-weight:800;cursor:pointer;}',
+    '.k157-st-preset:hover{background:#4f46e5;border-color:#818cf8;color:#fff;}',
+
+    '@media (max-width:860px){' +
+      '.k157-stage.mode-split{flex-direction:column !important;overflow-y:auto !important;}' +
+      '.k157-stage.mode-split .k157-media-pane{width:100% !important;min-height:220px;flex:0 0 auto !important;}' +
+      '.k157-stage.mode-split .k157-pin-pane{width:100% !important;flex:0 0 auto !important;}' +
+      '.k157-stage.mob-hide .k157-media-pane{display:none !important;}' +
+      '.k157-stage.mob-bottom .k157-media-pane{order:2 !important;}' +
+      '.k157-stage.mob-bottom .k157-pin-pane{order:1 !important;}' +
+      '.k157-st-body{grid-template-columns:1fr !important;grid-template-rows:55% 45% !important;}' +
+    '}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV16157GateCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var ACTIVE_SLIDE_TIMERS = [];
+  var ACTIVE_BLOB_URLS = [];
+
+  function clearSlideTimers157() {
+    for (var i = 0; i < ACTIVE_SLIDE_TIMERS.length; i++) clearInterval(ACTIVE_SLIDE_TIMERS[i]);
+    ACTIVE_SLIDE_TIMERS = [];
+  }
+
+  function killAllVideosInside(container) {
+    if (!container) return;
+    var vids = container.querySelectorAll('video');
+    for (var i = 0; i < vids.length; i++) {
+      try { vids[i].pause(); vids[i].removeAttribute('src'); vids[i].innerHTML = ''; vids[i].load(); } catch (e) {}
+    }
+  }
+
+  function esc157(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function parseUrlsList(raw) {
+    return String(raw || '').split(/\r?\n/).map(function(x) { return x.trim(); }).filter(Boolean);
+  }
+
+  function detectSingleMediaKind(url, forcedType) {
+    var u = String(url || '').trim();
+    if (!u) return 'TEXT';
+    if (forcedType && forcedType !== 'AUTO' && forcedType !== 'SLIDESHOW') return forcedType;
+    var low = u.toLowerCase();
+    if (low.indexOf('data:video/') === 0 || /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(low)) return 'VIDEO';
+    if (low.indexOf('data:image/') === 0 || /\.(jpg|jpeg|png|webp|avif|gif|svg|bmp)(\?|#|$)/i.test(low)) return 'IMAGE';
+    if (/(youtube\.com|youtu\.be|vimeo\.com|canva\.com|docs\.google\.com|drive\.google\.com\/file)/i.test(low) || low.indexOf('iframe:') === 0) return 'EMBED';
+    if (low.indexOf('blob:') === 0) return (forcedType === 'VIDEO') ? 'VIDEO' : 'IMAGE';
+    return 'IMAGE';
+  }
+
+  function toEmbedUrl(rawUrl) {
+    var u = String(rawUrl || '').trim().replace(/^iframe:/i, '').trim();
+    var yt1 = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    if (yt1 && yt1[1]) return 'https://www.youtube.com/embed/' + yt1[1] + '?autoplay=1&mute=1&loop=1&playlist=' + yt1[1] + '&controls=0&rel=0&modestbranding=1';
+    var vm = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (vm && vm[1]) return 'https://player.vimeo.com/video/' + vm[1] + '?autoplay=1&muted=1&loop=1&background=1';
+    var gd = u.match(/drive\.google\.com\/file\/d\/([^\/]+)/);
+    if (gd && gd[1]) return 'https://drive.google.com/file/d/' + gd[1] + '/preview';
+    if (u.indexOf('canva.com/design/') !== -1 && u.indexOf('?embed') === -1) return u.split('?')[0].replace(/\/(edit|view)$/, '') + '/view?embed';
+    return u;
+  }
+
+  function buildSingleMediaTagHtml(url, slot, forcedKind) {
+    var kind = detectSingleMediaKind(url, forcedKind || slot.type);
+    var fitCss = 'object-fit:' + (slot.fit || 'cover') + ';';
+    if (kind === 'VIDEO') {
+      var posterAttr = slot.poster ? (' poster="' + esc157(slot.poster) + '"') : '';
+      return '<video class="k157-slot-media" src="' + esc157(url) + '"' + posterAttr + ' autoplay muted loop playsinline preload="metadata" style="' + fitCss + '"></video>' +
+        (slot.showMuteBtn ? '<button type="button" class="k157-mute-btn" data-k157-mute="1">🔇 Unmute</button>' : '');
+    }
+    if (kind === 'EMBED') {
+      return '<iframe class="k157-slot-media" src="' + esc157(toEmbedUrl(url)) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="border:none;"></iframe>';
+    }
+    return '<img class="k157-slot-media" src="' + esc157(url) + '" alt="KRITO Showcase" decoding="async" loading="eager" style="' + fitCss + '">';
+  }
+
+  function buildCaptionHtml(slot) {
+    if (slot.overlayPos === 'HIDDEN') return '';
+    if (!slot.badge && !slot.heading && !slot.subtext) return '';
+    return '<div class="k157-cap-overlay pos-' + esc157(slot.overlayPos || 'BOTTOM_LEFT') + '">' +
+      (slot.badge ? '<span class="k157-cap-badge">' + esc157(slot.badge) + '</span>' : '') +
+      (slot.heading ? '<div class="k157-cap-h">' + esc157(slot.heading) + '</div>' : '') +
+      (slot.subtext ? '<div class="k157-cap-sub">' + esc157(slot.subtext) + '</div>' : '') +
+    '</div>';
+  }
+
+  function buildSlotBoxHtml(slot, slotIdx, scopeTag) {
+    var urls = parseUrlsList(slot.src);
+    var wPct = Math.max(20, Math.min(100, Number(slot.widthPct) || 100));
+    var hStyle = 'height:100%;';
+    if (slot.heightMode === 'PCT') hStyle = 'height:' + Math.max(20, Math.min(100, Number(slot.heightVal) || 100)) + '%;';
+    else if (slot.heightMode === 'PX') hStyle = 'height:' + Math.max(100, Math.min(1200, Number(slot.heightVal) || 400)) + 'px;max-height:100%;';
+
+    var rad = Math.max(0, Math.min(40, Number(slot.radius) || 0));
+    var op = Math.max(0.15, Math.min(1, (Number(slot.opacity) || 100) / 100));
+    var boxStyle = 'width:' + wPct + '%;' + hStyle + 'border-radius:' + rad + 'px;opacity:' + op.toFixed(2) + ';background:' + (slot.bgGrad || '#0b1120') + ';';
+
+    var inner = '';
+    if (slot.type === 'TEXT' || urls.length === 0) {
+      inner = buildCaptionHtml(Object.assign({}, slot, { overlayPos: slot.overlayPos === 'HIDDEN' ? 'CENTER' : slot.overlayPos }));
+    } else if (urls.length > 1 || slot.type === 'SLIDESHOW') {
+      var slides = urls.map(function(u, idx) {
+        return '<div class="k157-slide-item' + (idx === 0 ? ' is-on' : '') + '" data-sidx="' + idx + '">' + buildSingleMediaTagHtml(u, slot, 'AUTO') + '</div>';
+      }).join('');
+      var dots = urls.length > 1 ? (
+        '<div class="k157-slide-dots">' + urls.map(function(_, idx) {
+          return '<button type="button" class="k157-slide-dot' + (idx === 0 ? ' is-on' : '') + '" data-k157-sdot="' + idx + '"></button>';
+        }).join('') + '</div>'
+      ) : '';
+      inner = '<div class="k157-slideshow-host" data-k157-slide-sec="' + Math.max(2, Number(slot.slideSec) || 4) + '" style="position:relative;width:100%;height:100%;">' + slides + dots + '</div>' + buildCaptionHtml(slot);
+    } else {
+      inner = buildSingleMediaTagHtml(urls[0], slot, slot.type) + buildCaptionHtml(slot);
+    }
+
+    return '<div class="k157-slot-wrap" data-slot-wrap="' + scopeTag + '_' + slotIdx + '">' +
+      '<div class="k157-slot-box" style="' + boxStyle + '">' + inner + '</div>' +
+    '</div>';
+  }
+
+  function renderMediaPaneInto(paneEl, cfg, scopeTag) {
+    if (!paneEl) return;
+    killAllVideosInside(paneEl);
+    clearSlideTimers157();
+
+    if (cfg.layoutMode === 'NONE') { paneEl.style.display = 'none'; paneEl.innerHTML = ''; return; }
+    paneEl.style.display = 'flex';
+
+    var preset = cfg.slotPreset || 'SINGLE';
+    var r1 = Math.max(25, Math.min(80, Number(cfg.primaryRatioPct) || 65));
+    var r2 = 100 - r1;
+    var gapPx = Math.max(0, Math.min(36, Number(cfg.slotGap) || 12));
+
+    var gridCss = 'grid-template-columns:1fr;grid-template-rows:1fr;';
+    var slotsHtml = '';
+    if (preset === 'V2') {
+      gridCss = 'grid-template-columns:1fr;grid-template-rows:' + r1 + '% ' + r2 + '%;';
+      slotsHtml = buildSlotBoxHtml(cfg.slots[0], 0, scopeTag) + buildSlotBoxHtml(cfg.slots[1], 1, scopeTag);
+    } else if (preset === 'H2') {
+      gridCss = 'grid-template-columns:' + r1 + '% ' + r2 + '%;grid-template-rows:1fr;';
+      slotsHtml = buildSlotBoxHtml(cfg.slots[0], 0, scopeTag) + buildSlotBoxHtml(cfg.slots[1], 1, scopeTag);
+    } else if (preset === 'BENTO3_TOP') {
+      gridCss = 'grid-template-columns:1fr 1fr;grid-template-rows:' + r1 + '% ' + r2 + '%;';
+      slotsHtml = '<div style="grid-column:1 / span 2;min-height:0;min-width:0;display:flex;">' + buildSlotBoxHtml(cfg.slots[0], 0, scopeTag) + '</div>' +
+        buildSlotBoxHtml(cfg.slots[1], 1, scopeTag) + buildSlotBoxHtml(cfg.slots[2], 2, scopeTag);
+    } else if (preset === 'BENTO3_LEFT') {
+      gridCss = 'grid-template-columns:' + r1 + '% ' + r2 + '%;grid-template-rows:1fr 1fr;';
+      slotsHtml = '<div style="grid-row:1 / span 2;min-height:0;min-width:0;display:flex;">' + buildSlotBoxHtml(cfg.slots[0], 0, scopeTag) + '</div>' +
+        buildSlotBoxHtml(cfg.slots[1], 1, scopeTag) + buildSlotBoxHtml(cfg.slots[2], 2, scopeTag);
+    } else {
+      slotsHtml = buildSlotBoxHtml(cfg.slots[0], 0, scopeTag);
+    }
+
+    paneEl.innerHTML = '<div class="k157-slots-grid" style="' + gridCss + 'gap:' + gapPx + 'px;">' + slotsHtml + '</div>';
+
+    var hosts = paneEl.querySelectorAll('.k157-slideshow-host');
+    for (var i = 0; i < hosts.length; i++) {
+      (function(host) {
+        var items = Array.from(host.querySelectorAll('.k157-slide-item'));
+        var dots = Array.from(host.querySelectorAll('.k157-slide-dot'));
+        if (items.length < 2) return;
+        var cur = 0, sec = Math.max(2, parseInt(host.getAttribute('data-k157-slide-sec') || '4', 10));
+        function showIdx(ni) {
+          cur = (ni + items.length) % items.length;
+          items.forEach(function(el, idx) { el.classList.toggle('is-on', idx === cur); });
+          dots.forEach(function(d, idx) { d.classList.toggle('is-on', idx === cur); });
+        }
+        dots.forEach(function(d, idx) { d.addEventListener('click', function(ev) { ev.stopPropagation(); showIdx(idx); }); });
+        ACTIVE_SLIDE_TIMERS.push(setInterval(function() { showIdx(cur + 1); }, sec * 1000));
+      })(hosts[i]);
+    }
+  }
+
+  function applyStageLayoutCss(stageEl, mediaPane, pinPane, cardEl, cfg) {
+    if (!stageEl || !mediaPane || !pinPane || !cardEl) return;
+    var mode = cfg.layoutMode || 'SPLIT';
+    var pad = Math.max(0, Math.min(48, Number(cfg.outerPad) || 20));
+    var gap = Math.max(0, Math.min(40, Number(cfg.splitGap) || 20));
+    var splitPct = Math.max(25, Math.min(80, Number(cfg.mediaSplitPct) || 64));
+    var cardW = Math.max(320, Math.min(500, Number(cfg.pinCardWidth) || 395));
+
+    stageEl.classList.remove('mode-split', 'mode-fullbg', 'mode-none', 'mob-hide', 'mob-bottom');
+    if (cfg.mobileMode === 'HIDE_MEDIA') stageEl.classList.add('mob-hide');
+    else if (cfg.mobileMode === 'STACK_BOTTOM') stageEl.classList.add('mob-bottom');
+
+    stageEl.style.background = cfg.pageBg || 'radial-gradient(circle at 20% 20%,#1e293b 0%,#090d18 72%)';
+    stageEl.style.padding = pad + 'px';
+    stageEl.style.gap = (mode === 'SPLIT' ? gap : 0) + 'px';
+
+    pinPane.style.justifyContent = cfg.pinVAlign === 'TOP' ? 'flex-start' : (cfg.pinVAlign === 'BOTTOM' ? 'flex-end' : 'center');
+    cardEl.style.maxWidth = cardW + 'px';
+
+    if (mode === 'NONE') {
+      stageEl.classList.add('mode-none'); stageEl.style.flexDirection = 'row';
+      mediaPane.style.display = 'none'; pinPane.style.width = '100%'; pinPane.style.flex = '1 1 100%'; pinPane.style.alignItems = 'center';
+    } else if (mode === 'FULL_BG') {
+      stageEl.classList.add('mode-fullbg'); stageEl.style.flexDirection = 'row';
+      mediaPane.style.display = 'flex'; pinPane.style.width = '100%'; pinPane.style.flex = '1 1 100%';
+      pinPane.style.alignItems = cfg.pinSide === 'LEFT' ? 'flex-start' : (cfg.pinSide === 'CENTER' ? 'center' : 'flex-end');
+    } else {
+      stageEl.classList.add('mode-split');
+      stageEl.style.flexDirection = (cfg.pinSide === 'LEFT') ? 'row-reverse' : 'row';
+      mediaPane.style.display = 'flex'; mediaPane.style.flex = '1 1 ' + splitPct + '%'; mediaPane.style.width = splitPct + '%';
+      pinPane.style.flex = '0 0 ' + (100 - splitPct) + '%'; pinPane.style.width = (100 - splitPct) + '%'; pinPane.style.alignItems = 'center';
+    }
+  }
+
+  var overlay = null, pollTimer = null, peekTimer = null;
+  var gateMode = '', pinVal = '', peekIndex = -1, showPlain = false, isBusy = false, studioOpen = false;
+  var activeTitleCache = 'KRITO Live Report';
+
+  function destroyGateCompletely157(animateFade) {
+    if (studioOpen) return;
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (peekTimer) { clearTimeout(peekTimer); peekTimer = null; }
+    clearSlideTimers157();
+    for (var b = 0; b < ACTIVE_BLOB_URLS.length; b++) try { URL.revokeObjectURL(ACTIVE_BLOB_URLS[b]); } catch (e) {}
+    ACTIVE_BLOB_URLS = [];
+    gateMode = 'DONE';
+    if (!overlay) return;
+    var el = overlay; overlay = null;
+
+    function finalClean() {
+      killAllVideosInside(el);
+      try { el.remove(); } catch (e) {}
+      var cssNode = document.getElementById('kritoV16157GateCss');
+      if (cssNode) try { cssNode.remove(); } catch (e) {}
+    }
+    if (animateFade) { el.classList.add('is-exiting'); setTimeout(finalClean, 360); }
+    else finalClean();
+  }
+
+  function applyLiveGateMediaAndLayout157() {
+    if (!overlay) return;
+    var cfg = getEffectiveConfig();
+    applyStageLayoutCss(overlay.querySelector('#k157Stage'), overlay.querySelector('#k157MediaPane'), overlay.querySelector('#k157PinPane'), overlay.querySelector('#k157Card'), cfg);
+    renderMediaPaneInto(overlay.querySelector('#k157MediaPane'), cfg, 'LIVE');
+  }
+
+  function ensureOverlayEl157() {
+    if (overlay && document.body.contains(overlay)) return overlay;
+    overlay = document.createElement('div');
+    overlay.id = 'kritoGateOverlayV16157';
+    overlay.innerHTML =
+      '<div class="k157-stage" id="k157Stage">' +
+        '<div class="k157-media-pane" id="k157MediaPane"></div>' +
+        '<div class="k157-pin-pane" id="k157PinPane">' +
+          '<div class="k157-card" id="k157Card">' +
+            '<div class="k157-brand-row">' +
+              '<div class="k157-logo">K</div>' +
+              '<div>' +
+                '<div class="k157-title" id="k157HeadTitle">KRITO Live Tracker</div>' +
+                '<div class="k157-sub" id="k157HeadSub">Preparing your live dashboard...</div>' +
+              '</div>' +
+            '</div>' +
+            '<div id="k157Body"></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    applyLiveGateMediaAndLayout157();
+    return overlay;
+  }
+
+  function renderLoadingView157(statusText, pctNum) {
+    ensureOverlayEl157();
+    var body = document.getElementById('k157Body'), sub = document.getElementById('k157HeadSub');
+    if (sub) sub.textContent = 'Syncing encrypted live report data';
+    if (gateMode !== 'LOADING') {
+      gateMode = 'LOADING';
+      if (body) {
+        body.innerHTML =
+          '<div class="k157-load-box">' +
+            '<div class="k157-load-row"><span id="k157LoadTxt">Loading Live Report...</span><span id="k157LoadPct" style="color:#6ee7b7;">20%</span></div>' +
+            '<div class="k157-track"><div class="k157-fill" id="k157LoadFill" style="width:20%;"></div></div>' +
+            '<div class="k157-load-hint"><span class="k157-mini-spin" style="border-top-color:#818cf8;"></span><span>Fast-loading multi-year data shards...</span></div>' +
+          '</div>';
+      }
+    }
+    var tEl = document.getElementById('k157LoadTxt'), pEl = document.getElementById('k157LoadPct'), fEl = document.getElementById('k157LoadFill');
+    var pct = Math.max(15, Math.min(99, Math.round(pctNum || 22)));
+    if (tEl && statusText) tEl.textContent = statusText;
+    if (pEl) pEl.textContent = pct + '%';
+    if (fEl) fEl.style.width = pct + '%';
+  }
+
+  function renderDotsInsidePinShell157() {
+    var layer = document.getElementById('k157DotsLayer'), realInp = document.getElementById('k157PinInput');
+    if (!layer || !realInp) return;
+    if (showPlain) { realInp.classList.add('is-visible'); layer.style.visibility = 'hidden'; return; }
+    realInp.classList.remove('is-visible'); layer.style.visibility = 'visible';
+
+    var focused = (document.activeElement === realInp);
+    if (!pinVal) {
+      layer.innerHTML = focused
+        ? '<span class="k157-caret"></span><span class="k157-placeholder">Enter Access PIN</span>'
+        : '<span class="k157-placeholder">Enter Access PIN</span>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < pinVal.length; i++) {
+      html += (i === peekIndex) ? ('<span class="k157-peek">' + esc157(pinVal.charAt(i)) + '</span>') : ('<span class="k157-dot" data-didx="' + i + '"></span>');
+    }
+    if (focused && !isBusy) html += '<span class="k157-caret"></span>';
+    layer.innerHTML = html;
+  }
+
+  function setGateBtnState157(mode) {
+    var btn = document.getElementById('k157SubmitBtn');
+    if (!btn) return;
+    btn.classList.remove('is-verifying', 'is-welcome');
+    if (mode === 'VERIFY') {
+      btn.disabled = true; btn.classList.add('is-verifying');
+      btn.innerHTML = '<span class="k157-btn-lbl"><span class="k157-mini-spin"></span><span>Verifying...</span></span>';
+    } else if (mode === 'WELCOME') {
+      btn.disabled = true; btn.classList.add('is-welcome');
+      btn.innerHTML = '<span class="k157-btn-lbl"><span>✓</span><span>Welcome back</span></span>';
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = '<span class="k157-btn-lbl"><span>🔓</span><span>Unlock Report</span></span>';
+    }
+  }
+
+  function runWrongPinGravityDrop157() {
+    var shell = document.getElementById('k157PinShell'), layer = document.getElementById('k157DotsLayer');
+    var btn = document.getElementById('k157SubmitBtn'), errEl = document.getElementById('k157ErrMsg');
+    if (!shell || !layer) return;
+
+    var dotEls = Array.from(layer.querySelectorAll('.k157-dot, .k157-peek'));
+    var shellRect = shell.getBoundingClientRect();
+    var floorY = (btn ? btn.getBoundingClientRect().top : shellRect.bottom + 30) - 5;
+
+    var particles = [], count = dotEls.length > 0 ? dotEls.length : Math.min(Math.max(pinVal.length, 4), 10);
+    for (var i = 0; i < count; i++) {
+      var rect = dotEls[i] ? dotEls[i].getBoundingClientRect() : { left: shellRect.left + 18 + i * 16, top: shellRect.top + 19 };
+      var pEl = document.createElement('div');
+      pEl.className = 'k157-gravity-dot';
+      pEl.style.left = Math.round(rect.left) + 'px'; pEl.style.top = Math.round(rect.top) + 'px';
+      document.body.appendChild(pEl);
+      particles.push({ el: pEl, x: 0, y: 0, startY: rect.top, vx: (Math.random() - 0.5) * 3.4, vy: -(1.2 + Math.random() * 2.2), bounced: false, alpha: 1 });
+    }
+
+    pinVal = ''; peekIndex = -1;
+    var realInp = document.getElementById('k157PinInput');
+    if (realInp) realInp.value = '';
+    renderDotsInsidePinShell157();
+
+    shell.classList.remove('is-error'); void shell.offsetWidth; shell.classList.add('is-error');
+    if (errEl) { errEl.textContent = 'Incorrect PIN. Please try again.'; errEl.classList.add('is-show'); }
+
+    var startMs = performance.now();
+    function step(now) {
+      var elapsed = now - startMs, alive = false;
+      for (var j = 0; j < particles.length; j++) {
+        var pt = particles[j];
+        pt.vy += 0.78; pt.x += pt.vx; pt.y += pt.vy;
+        if (!pt.bounced && (pt.startY + pt.y) >= floorY) { pt.y = floorY - pt.startY; pt.vy = -Math.abs(pt.vy) * 0.42; pt.vx *= 1.35; pt.bounced = true; }
+        if (elapsed > 360) pt.alpha = Math.max(0, 1 - (elapsed - 360) / 420);
+        if (pt.alpha > 0.02 && elapsed < 860) {
+          alive = true;
+          pt.el.style.transform = 'translate3d(' + pt.x.toFixed(1) + 'px,' + pt.y.toFixed(1) + 'px,0)';
+          pt.el.style.opacity = pt.alpha.toFixed(2);
+        } else { pt.el.remove(); }
+      }
+      if (alive) requestAnimationFrame(step);
+      else for (var k = 0; k < particles.length; k++) try { particles[k].el.remove(); } catch (e) {}
+    }
+    requestAnimationFrame(step);
+
+    setTimeout(function() {
+      isBusy = false; setGateBtnState157('IDLE');
+      if (shell) shell.classList.remove('is-error');
+      var rInp = document.getElementById('k157PinInput');
+      if (rInp) rInp.focus();
+      renderDotsInsidePinShell157();
+    }, 480);
+  }
+
+  function runSuccessMorphAndUnlock157(enteredPin) {
+    var shell = document.getElementById('k157PinShell'), layer = document.getElementById('k157DotsLayer'), errEl = document.getElementById('k157ErrMsg');
+    if (errEl) errEl.classList.remove('is-show');
+    if (shell) { shell.classList.remove('is-error'); shell.classList.add('is-success'); }
+
+    if (layer && !showPlain) {
+      var sRect = shell.getBoundingClientRect(), cx = sRect.left + sRect.width / 2;
+      var dots = layer.querySelectorAll('.k157-dot, .k157-peek');
+      for (var i = 0; i < dots.length; i++) {
+        var r = dots[i].getBoundingClientRect();
+        dots[i].style.transform = 'translate3d(' + (cx - (r.left + r.width / 2)).toFixed(1) + 'px,0,0) scale(0.35)';
+        dots[i].style.opacity = '0';
+      }
+    } else if (document.getElementById('k157PinInput')) {
+      document.getElementById('k157PinInput').style.opacity = '0';
+    }
+
+    setTimeout(function() {
+      if (shell && !shell.querySelector('.k157-check-wrap')) {
+        var cw = document.createElement('div');
+        cw.className = 'k157-check-wrap';
+        cw.innerHTML = '<div class="k157-check-circle">✓</div>';
+        shell.appendChild(cw);
+      }
+      setGateBtnState157('WELCOME');
+    }, 200);
+
+    setTimeout(function() {
+      var nativeInp = document.getElementById('viewerPinInp');
+      if (nativeInp) nativeInp.value = enteredPin;
+      if (typeof window._kritoOrigVerifyPin157 === 'function') {
+        try { window._kritoOrigVerifyPin157(); } catch (e) {}
+      } else {
+        if (typeof PIN_UNLOCKED !== 'undefined') PIN_UNLOCKED = true;
+        if (typeof window.renderApp === 'function') window.renderApp();
+      }
+      requestAnimationFrame(function() { destroyGateCompletely157(true); });
+    }, 640);
+  }
+
+  function handlePinSubmit157() {
+    if (isBusy || gateMode !== 'PIN') return;
+    if (typeof ACTIVE_LINK === 'undefined' || !ACTIVE_LINK || !ACTIVE_LINK.pin) return;
+
+    var entered = String(pinVal || '').trim();
+    if (!entered) {
+      var shell = document.getElementById('k157PinShell'), errEl = document.getElementById('k157ErrMsg');
+      if (shell) { shell.classList.remove('is-error'); void shell.offsetWidth; shell.classList.add('is-error'); }
+      if (errEl) { errEl.textContent = 'Please enter your Access PIN.'; errEl.classList.add('is-show'); }
+      var ri = document.getElementById('k157PinInput'); if (ri) ri.focus();
+      return;
+    }
+
+    isBusy = true; peekIndex = -1; renderDotsInsidePinShell157(); setGateBtnState157('VERIFY');
+    var isMatch = (entered === String(ACTIVE_LINK.pin).trim());
+
+    setTimeout(function() {
+      if (isMatch) {
+        runSuccessMorphAndUnlock157(entered);
+      } else {
+        var nativeInp = document.getElementById('viewerPinInp');
+        if (nativeInp) nativeInp.value = entered;
+        if (typeof window._kritoOrigVerifyPin157 === 'function') {
+          var prevAlert = window.alert; window.alert = function() {};
+          try { window._kritoOrigVerifyPin157(); } catch (e) {}
+          window.alert = prevAlert;
+        }
+        runWrongPinGravityDrop157();
+      }
+    }, 280);
+  }
+
+  function renderPinGateView157(reportTitle) {
+    ensureOverlayEl157();
+    activeTitleCache = reportTitle || activeTitleCache;
+    var tEl = document.getElementById('k157HeadTitle'), sEl = document.getElementById('k157HeadSub');
+    if (tEl) tEl.textContent = 'Secure Report Access';
+    if (sEl) sEl.textContent = 'Enter your Access PIN to unlock live dashboard';
+
+    if (gateMode === 'PIN') {
+      var roVal = document.getElementById('k157ReportNameVal');
+      if (roVal) roVal.textContent = activeTitleCache;
+      return;
+    }
+
+    gateMode = 'PIN'; pinVal = ''; peekIndex = -1; showPlain = false; isBusy = false;
+    var body = document.getElementById('k157Body');
+    if (!body) return;
+
+    body.innerHTML =
+      '<div class="k157-field">' +
+        '<div class="k157-lbl"><span>Party / Workspace Name</span></div>' +
+        '<div class="k157-readonly">' +
+          '<span id="k157ReportNameVal" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc157(activeTitleCache) + '</span>' +
+          '<span class="k157-readonly-right">' +
+            '<span class="k157-readonly-tag">LIVE</span>' +
+            '<button type="button" id="k157OpenStudioBtn" class="k157-party-edit-btn" title="Customize Media & Layout (Admin Lock: boss@123)">⚙️ Edit</button>' +
+          '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="k157-field">' +
+        '<div class="k157-lbl"><span>Access PIN</span></div>' +
+        '<div class="k157-pin-shell" id="k157PinShell">' +
+          '<input type="password" id="k157PinInput" class="k157-real-inp" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="20">' +
+          '<div class="k157-dots-layer" id="k157DotsLayer"><span class="k157-placeholder">Enter Access PIN</span></div>' +
+          '<button type="button" id="k157EyeBtn" class="k157-eye-btn" title="Show / Hide PIN">👁️</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="k157-err-msg" id="k157ErrMsg"></div>' +
+      '<button type="button" id="k157SubmitBtn" class="k157-submit-btn"><span class="k157-btn-lbl"><span>🔓</span><span>Unlock Report</span></span></button>';
+
+    var inp = document.getElementById('k157PinInput'), shell = document.getElementById('k157PinShell');
+    var eye = document.getElementById('k157EyeBtn'), submit = document.getElementById('k157SubmitBtn');
+    var editBtn = document.getElementById('k157OpenStudioBtn');
+
+    if (editBtn) editBtn.addEventListener('click', function(ev) { ev.preventDefault(); ev.stopPropagation(); promptAdminBossPasswordAndOpenStudio157(); });
+
+    if (inp) {
+      inp.addEventListener('focus', function() { if (shell) shell.classList.add('is-focus'); renderDotsInsidePinShell157(); });
+      inp.addEventListener('blur', function() { if (shell) shell.classList.remove('is-focus'); renderDotsInsidePinShell157(); });
+      inp.addEventListener('input', function() {
+        if (isBusy) { inp.value = pinVal; return; }
+        var nextV = String(inp.value || ''), grew = nextV.length > pinVal.length;
+        pinVal = nextV;
+        var errEl = document.getElementById('k157ErrMsg');
+        if (errEl) errEl.classList.remove('is-show');
+        if (shell) shell.classList.remove('is-error');
+        if (peekTimer) { clearTimeout(peekTimer); peekTimer = null; }
+        if (grew && !showPlain) {
+          peekIndex = pinVal.length - 1; renderDotsInsidePinShell157();
+          peekTimer = setTimeout(function() { peekIndex = -1; renderDotsInsidePinShell157(); }, 220);
+        } else { peekIndex = -1; renderDotsInsidePinShell157(); }
+      });
+      inp.addEventListener('keydown', function(ev) { if (ev.key === 'Enter') { ev.preventDefault(); handlePinSubmit157(); } });
+      setTimeout(function() { if (!studioOpen) try { inp.focus(); } catch (e) {} }, 60);
+    }
+
+    if (eye) eye.addEventListener('click', function(ev) {
+      ev.preventDefault(); showPlain = !showPlain;
+      if (inp) inp.type = showPlain ? 'text' : 'password';
+      eye.textContent = showPlain ? '🙈' : '👁️';
+      peekIndex = -1; renderDotsInsidePinShell157();
+      if (inp) inp.focus();
+    });
+    if (submit) submit.addEventListener('click', function(ev) { ev.preventDefault(); handlePinSubmit157(); });
+  }
+
+  function promptAdminBossPasswordAndOpenStudio157() {
+    var old = document.getElementById('kritoGateAdminAuthV16157');
+    if (old) old.remove();
+
+    var wrap = document.createElement('div');
+    wrap.id = 'kritoGateAdminAuthV16157';
+    wrap.innerHTML =
+      '<div class="k157-auth-card">' +
+        '<div style="font-size:15px;font-weight:900;display:flex;align-items:center;gap:8px;"><span>🔒</span><span>Admin Customization Lock</span></div>' +
+        '<div style="font-size:11.5px;color:#94a3b8;margin:4px 0 14px;">Media &amp; Layout Studio kholne ke liye Admin Password daalein:</div>' +
+        '<div style="position:relative;margin-bottom:8px;">' +
+          '<input type="password" id="k157AdminPassInp" placeholder="Enter Admin Password" autocomplete="off" style="width:100%;padding:10px 38px 10px 12px;border-radius:9px;border:1.5px solid #475569;background:#020617;color:#fff;font-size:13.5px;font-weight:700;box-sizing:border-box;outline:none;">' +
+          '<button type="button" id="k157AdminEye" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#94a3b8;cursor:pointer;font-size:15px;">👁️</button>' +
+        '</div>' +
+        '<div id="k157AdminErr" style="min-height:16px;font-size:11px;font-weight:700;color:#f87171;margin-bottom:10px;"></div>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+          '<button type="button" id="k157AdminCancel" class="k157-st-btn" style="background:#334155;color:#e2e8f0;">Cancel</button>' +
+          '<button type="button" id="k157AdminOk" class="k157-st-btn" style="background:#4f46e5;color:#ffffff;">🔓 Open Full-Screen Studio</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+
+    var pInp = document.getElementById('k157AdminPassInp'), pErr = document.getElementById('k157AdminErr'), pEye = document.getElementById('k157AdminEye');
+    function tryUnlock() {
+      if (String(pInp.value || '').trim().toLowerCase() === ADMIN_PASS) { wrap.remove(); openFullScreenMediaStudio157(); }
+      else { pErr.textContent = '❌ Wrong Password! Sirf authorized Admin edit kar sakte hain.'; pInp.style.borderColor = '#ef4444'; pInp.value = ''; pInp.focus(); }
+    }
+    pEye.onclick = function() { pInp.type = (pInp.type === 'password') ? 'text' : 'password'; pEye.textContent = (pInp.type === 'text') ? '🙈' : '👁️'; pInp.focus(); };
+    document.getElementById('k157AdminCancel').onclick = function() { wrap.remove(); };
+    document.getElementById('k157AdminOk').onclick = tryUnlock;
+    wrap.addEventListener('click', function(ev) { if (ev.target === wrap) wrap.remove(); });
+    pInp.addEventListener('keydown', function(ev) { if (ev.key === 'Enter') { ev.preventDefault(); tryUnlock(); } else if (ev.key === 'Escape') wrap.remove(); });
+    setTimeout(function() { try { pInp.focus(); } catch (e) {} }, 30);
+  }
+
+  function compressLocalImageToDataUrl(file, maxW, quality, cb) {
+    if (file.type === 'image/gif' || file.size <= 350000) {
+      var fr0 = new FileReader();
+      fr0.onload = function() { cb(null, fr0.result); };
+      fr0.onerror = function() { cb('Failed to read file'); };
+      fr0.readAsDataURL(file);
+      return;
+    }
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function() {
+      try {
+        var scale = Math.min(1, maxW / Math.max(img.width || 1, 1));
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.width * scale)); cv.height = Math.max(1, Math.round(img.height * scale));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        var out = cv.toDataURL('image/webp', quality);
+        if (!out || out.indexOf('data:image/webp') !== 0) out = cv.toDataURL('image/jpeg', quality);
+        URL.revokeObjectURL(url); cb(null, out);
+      } catch (e) { URL.revokeObjectURL(url); cb('Image compression failed'); }
+    };
+    img.onerror = function() { URL.revokeObjectURL(url); cb('Invalid image file'); };
+    img.src = url;
+  }
+
+  function openFullScreenMediaStudio157() {
+    studioOpen = true;
+    var old = document.getElementById('kritoGateStudioV16157');
+    if (old) old.remove();
+
+    var lk = getCurLinkKey();
+    var editScope = (STORE.byLink && STORE.byLink[lk]) ? 'LINK' : 'GLOBAL';
+    var draft = cloneObj(editScope === 'LINK' ? STORE.byLink[lk] : STORE.global);
+    var activeSlot = 0, previewDevice = 'DESKTOP';
+
+    var stWrap = document.createElement('div');
+    stWrap.id = 'kritoGateStudioV16157';
+    document.body.appendChild(stWrap);
+
+    function visibleSlotCount(preset) {
+      if (preset === 'V2' || preset === 'H2') return 2;
+      if (preset === 'BENTO3_TOP' || preset === 'BENTO3_LEFT') return 3;
+      return 1;
+    }
+
+    function updateLivePreviewOnly() {
+      var pvHost = document.getElementById('k157PvHost');
+      if (!pvHost) return;
+      pvHost.style.width = (previewDevice === 'MOBILE') ? '375px' : '100%';
+      pvHost.style.height = (previewDevice === 'MOBILE') ? '667px' : '100%';
+      pvHost.style.maxHeight = '100%';
+      pvHost.style.border = (previewDevice === 'MOBILE') ? '2px solid #6366f1' : 'none';
+      pvHost.style.borderRadius = (previewDevice === 'MOBILE') ? '22px' : '0px';
+
+      var stg = pvHost.querySelector('#k157PvStage'), mp = pvHost.querySelector('#k157PvMedia');
+      var pp = pvHost.querySelector('#k157PvPin'), cd = pvHost.querySelector('#k157PvCard');
+      applyStageLayoutCss(stg, mp, pp, cd, draft);
+      if (previewDevice === 'MOBILE' && draft.layoutMode === 'SPLIT') {
+        stg.style.flexDirection = 'column'; stg.style.overflowY = 'auto';
+        mp.style.width = '100%'; mp.style.flex = '0 0 230px';
+        pp.style.width = '100%'; pp.style.flex = '0 0 auto';
+        if (draft.mobileMode === 'HIDE_MEDIA') mp.style.display = 'none';
+        else if (draft.mobileMode === 'STACK_BOTTOM') { mp.style.order = '2'; pp.style.order = '1'; }
+        else { mp.style.order = '1'; pp.style.order = '2'; }
+      } else { mp.style.order = ''; pp.style.order = ''; }
+      renderMediaPaneInto(mp, draft, 'PV');
+    }
+
+    function renderStudioUI() {
+      var scCnt = visibleSlotCount(draft.slotPreset);
+      if (activeSlot >= scCnt) activeSlot = 0;
+      var sl = draft.slots[activeSlot];
+
+      stWrap.innerHTML =
+        '<div class="k157-st-head">' +
+          '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+            '<span style="font-size:15px;font-weight:900;">🎨 KRITO Lock-Screen Media &amp; Layout Studio (Full Screen)</span>' +
+            '<select id="k157StScope" class="k157-st-sel" style="width:auto;background:#1e293b;border-color:#6366f1;">' +
+              '<option value="GLOBAL"' + (editScope === 'GLOBAL' ? ' selected' : '') + '>🌐 Global Default (All Links)</option>' +
+              '<option value="LINK"' + (editScope === 'LINK' ? ' selected' : '') + '>🔗 Only This Link (' + esc157(activeTitleCache) + ')</option>' +
+            '</select>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="k157-st-preset" data-k157-preset="SPLIT65">65/35 Split</button>' +
+            '<button type="button" class="k157-st-preset" data-k157-preset="SPLIT50">50/50 Split</button>' +
+            '<button type="button" class="k157-st-preset" data-k157-preset="FULLBG">Full BG + Right PIN</button>' +
+            '<button type="button" class="k157-st-preset" data-k157-preset="BENTO3">3-Slot Bento</button>' +
+            '<button type="button" id="k157StReset" class="k157-st-btn" style="background:#334155;color:#e2e8f0;">↺ Reset</button>' +
+            '<button type="button" id="k157StSave" class="k157-st-btn" style="background:#059669;color:#ffffff;">💾 Save Live (All Viewers)</button>' +
+            '<button type="button" id="k157StClose" class="k157-st-btn" style="background:#dc2626;color:#ffffff;">✖ Close</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="k157-st-body">' +
+          '<div class="k157-st-controls">' +
+            '<div class="k157-st-sec">' +
+              '<div class="k157-st-sec-t"><span>📐 1. Page Split &amp; Box Sizes</span></div>' +
+              '<div class="k157-st-row">' +
+                '<div><div class="k157-st-lbl">Layout Mode</div><select id="k157F_layoutMode" class="k157-st-sel"><option value="SPLIT"' + (draft.layoutMode === 'SPLIT' ? ' selected' : '') + '>Split Screen (Media + PIN)</option><option value="FULL_BG"' + (draft.layoutMode === 'FULL_BG' ? ' selected' : '') + '>Full-Screen Media BG</option><option value="NONE"' + (draft.layoutMode === 'NONE' ? ' selected' : '') + '>No Media (PIN Only)</option></select></div>' +
+                '<div><div class="k157-st-lbl">PIN Box Position</div><select id="k157F_pinSide" class="k157-st-sel"><option value="RIGHT"' + (draft.pinSide === 'RIGHT' ? ' selected' : '') + '>Right Side (Default)</option><option value="LEFT"' + (draft.pinSide === 'LEFT' ? ' selected' : '') + '>Left Side</option><option value="CENTER"' + (draft.pinSide === 'CENTER' ? ' selected' : '') + '>Center (Full BG)</option></select></div>' +
+              '</div>' +
+              '<div><div class="k157-st-lbl"><span>Left Media Area Size %</span><b id="k157V_mediaSplitPct" style="color:#6ee7b7;">' + draft.mediaSplitPct + '% Media / ' + (100 - draft.mediaSplitPct) + '% PIN</b></div><input type="range" id="k157F_mediaSplitPct" class="k157-st-rng" min="25" max="80" value="' + draft.mediaSplitPct + '"></div>' +
+              '<div><div class="k157-st-lbl"><span>PIN Card Width</span><b id="k157V_pinCardWidth" style="color:#93c5fd;">' + draft.pinCardWidth + 'px</b></div><input type="range" id="k157F_pinCardWidth" class="k157-st-rng" min="330" max="490" value="' + draft.pinCardWidth + '"></div>' +
+              '<div class="k157-st-row">' +
+                '<div><div class="k157-st-lbl"><span>Outer Margin</span><b id="k157V_outerPad">' + draft.outerPad + 'px</b></div><input type="range" id="k157F_outerPad" class="k157-st-rng" min="0" max="48" value="' + draft.outerPad + '"></div>' +
+                '<div><div class="k157-st-lbl"><span>Media–PIN Gap</span><b id="k157V_splitGap">' + draft.splitGap + 'px</b></div><input type="range" id="k157F_splitGap" class="k157-st-rng" min="0" max="40" value="' + draft.splitGap + '"></div>' +
+              '</div>' +
+              '<div class="k157-st-row">' +
+                '<div><div class="k157-st-lbl">PIN Vertical Align</div><select id="k157F_pinVAlign" class="k157-st-sel"><option value="TOP"' + (draft.pinVAlign === 'TOP' ? ' selected' : '') + '>Top</option><option value="CENTER"' + (draft.pinVAlign === 'CENTER' ? ' selected' : '') + '>Center</option><option value="BOTTOM"' + (draft.pinVAlign === 'BOTTOM' ? ' selected' : '') + '>Bottom</option></select></div>' +
+                '<div><div class="k157-st-lbl">Mobile Layout</div><select id="k157F_mobileMode" class="k157-st-sel"><option value="STACK_TOP"' + (draft.mobileMode === 'STACK_TOP' ? ' selected' : '') + '>Media on Top</option><option value="STACK_BOTTOM"' + (draft.mobileMode === 'STACK_BOTTOM' ? ' selected' : '') + '>PIN First, Media Below</option><option value="HIDE_MEDIA"' + (draft.mobileMode === 'HIDE_MEDIA' ? ' selected' : '') + '>Hide Media on Phone</option></select></div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="k157-st-sec">' +
+              '<div class="k157-st-sec-t"><span>🧩 2. Media Canvas Slots (1 / 2 / 3 Boxes)</span></div>' +
+              '<div class="k157-st-row">' +
+                '<div><div class="k157-st-lbl">Slots Grid Preset</div><select id="k157F_slotPreset" class="k157-st-sel"><option value="SINGLE"' + (draft.slotPreset === 'SINGLE' ? ' selected' : '') + '>1 Full Box (Single)</option><option value="V2"' + (draft.slotPreset === 'V2' ? ' selected' : '') + '>2 Stacked (Top + Bottom)</option><option value="H2"' + (draft.slotPreset === 'H2' ? ' selected' : '') + '>2 Side-by-Side (Left + Right)</option><option value="BENTO3_TOP"' + (draft.slotPreset === 'BENTO3_TOP' ? ' selected' : '') + '>3 Bento (1 Big Top + 2 Bottom)</option><option value="BENTO3_LEFT"' + (draft.slotPreset === 'BENTO3_LEFT' ? ' selected' : '') + '>3 Bento (1 Big Left + 2 Right)</option></select></div>' +
+                '<div><div class="k157-st-lbl"><span>Slot Gap</span><b id="k157V_slotGap">' + draft.slotGap + 'px</b></div><input type="range" id="k157F_slotGap" class="k157-st-rng" min="0" max="28" value="' + draft.slotGap + '"></div>' +
+              '</div>' +
+              (scCnt > 1 ? ('<div><div class="k157-st-lbl"><span>Primary Slot Size %</span><b id="k157V_primaryRatioPct" style="color:#fde68a;">' + draft.primaryRatioPct + '% / ' + (100 - draft.primaryRatioPct) + '%</b></div><input type="range" id="k157F_primaryRatioPct" class="k157-st-rng" min="25" max="80" value="' + draft.primaryRatioPct + '"></div>') : '') +
+              '<div style="display:flex;gap:6px;margin-top:2px;">' + Array.from({ length: scCnt }, function(_, idx) { return '<button type="button" class="k157-st-tab' + (activeSlot === idx ? ' is-on' : '') + '" data-k157-slottab="' + idx + '">Slot ' + (idx + 1) + '</button>'; }).join('') + '</div>' +
+            '</div>' +
+
+            '<div class="k157-st-sec">' +
+              '<div class="k157-st-sec-t"><span>🎬 3. Slot ' + (activeSlot + 1) + ' Media &amp; Custom Size</span></div>' +
+              '<div class="k157-st-row">' +
+                '<div><div class="k157-st-lbl">Media Format</div><select id="k157S_type" class="k157-st-sel"><option value="AUTO"' + (sl.type === 'AUTO' ? ' selected' : '') + '>✨ Auto-Detect (Any Format)</option><option value="VIDEO"' + (sl.type === 'VIDEO' ? ' selected' : '') + '>🎬 Video (.mp4/.webm/.mov)</option><option value="IMAGE"' + (sl.type === 'IMAGE' ? ' selected' : '') + '>🖼️ Image / GIF (.jpg/.png/.webp/.gif)</option><option value="SLIDESHOW"' + (sl.type === 'SLIDESHOW' ? ' selected' : '') + '>🎞️ Multi-Media Slideshow</option><option value="EMBED"' + (sl.type === 'EMBED' ? ' selected' : '') + '>🌐 YouTube / Vimeo / Canva / Embed</option><option value="TEXT"' + (sl.type === 'TEXT' ? ' selected' : '') + '>📢 Brand / Notice Card Only</option></select></div>' +
+                '<div><div class="k157-st-lbl">Fit Inside Box</div><select id="k157S_fit" class="k157-st-sel"><option value="cover"' + (sl.fit === 'cover' ? ' selected' : '') + '>Cover (Fill Full Box)</option><option value="contain"' + (sl.fit === 'contain' ? ' selected' : '') + '>Contain (No Crop)</option><option value="fill"' + (sl.fit === 'fill' ? ' selected' : '') + '>Stretch Fill</option></select></div>' +
+              '</div>' +
+              '<div>' +
+                '<div class="k157-st-lbl"><span>File Path / URL (1 per line for Slideshow)</span></div>' +
+                '<textarea id="k157S_src" class="k157-st-ta" rows="3" placeholder="./intro.mp4  OR  ./banner.gif  OR  https://...  OR  YouTube/Canva link">' + esc157(sl.src) + '</textarea>' +
+                '<div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;">' +
+                  '<label class="k157-st-btn" style="background:#2563eb;color:#fff;padding:5px 9px;font-size:10.5px;">📁 Upload Image / GIF<input type="file" id="k157S_imgPick" accept="image/*" style="display:none;"></label>' +
+                  '<label class="k157-st-btn" style="background:#7c3aed;color:#fff;padding:5px 9px;font-size:10.5px;">🎬 Preview Local Video<input type="file" id="k157S_vidPick" accept="video/*" style="display:none;"></label>' +
+                  '<button type="button" id="k157S_clearSrc" class="k157-st-btn" style="background:#334155;color:#cbd5e1;padding:5px 8px;font-size:10.5px;">Clear</button>' +
+                '</div>' +
+                '<div style="font-size:10px;color:#94a3b8;margin-top:4px;">💡 Tip: For permanent Video (.mp4), upload it in your GitHub repo beside live.html &amp; enter <b>./video.mp4</b></div>' +
+              '</div>' +
+              '<div class="k157-st-row">' +
+                '<div><div class="k157-st-lbl"><span>Box Width %</span><b id="k157SV_widthPct">' + sl.widthPct + '%</b></div><input type="range" id="k157S_widthPct" class="k157-st-rng" min="25" max="100" value="' + sl.widthPct + '"></div>' +
+                '<div><div class="k157-st-lbl"><span>Corner Radius</span><b id="k157SV_radius">' + sl.radius + 'px</b></div><input type="range" id="k157S_radius" class="k157-st-rng" min="0" max="36" value="' + sl.radius + '"></div>' +
+              '</div>' +
+              '<div class="k157-st-row">' +
+                '<div><div class="k157-st-lbl">Height Mode</div><select id="k157S_heightMode" class="k157-st-sel"><option value="FILL"' + (sl.heightMode === 'FILL' ? ' selected' : '') + '>Auto Fill (100%)</option><option value="PCT"' + (sl.heightMode === 'PCT' ? ' selected' : '') + '>Custom % Height</option><option value="PX"' + (sl.heightMode === 'PX' ? ' selected' : '') + '>Custom Pixel (px)</option></select></div>' +
+                '<div><div class="k157-st-lbl"><span>Height Value</span><b id="k157SV_heightVal">' + (sl.heightMode === 'PX' ? (sl.heightVal + 'px') : (sl.heightVal + '%')) + '</b></div><input type="number" id="k157S_heightVal" class="k157-st-inp" min="20" max="1200" value="' + sl.heightVal + '"></div>' +
+              '</div>' +
+              '<div class="k157-st-row">' +
+                '<div><div class="k157-st-lbl"><span>Opacity</span><b id="k157SV_opacity">' + sl.opacity + '%</b></div><input type="range" id="k157S_opacity" class="k157-st-rng" min="20" max="100" value="' + sl.opacity + '"></div>' +
+                '<div><div class="k157-st-lbl"><span>Slideshow Speed</span><b id="k157SV_slideSec">' + sl.slideSec + 's</b></div><input type="range" id="k157S_slideSec" class="k157-st-rng" min="2" max="15" value="' + sl.slideSec + '"></div>' +
+              '</div>' +
+              '<div class="k157-st-row">' +
+                '<div><div class="k157-st-lbl">Video Poster URL (Optional)</div><input type="text" id="k157S_poster" class="k157-st-inp" value="' + esc157(sl.poster) + '" placeholder="./poster.jpg"></div>' +
+                '<div style="display:flex;align-items:flex-end;padding-bottom:4px;"><label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;cursor:pointer;"><input type="checkbox" id="k157S_showMuteBtn"' + (sl.showMuteBtn ? ' checked' : '') + ' style="accent-color:#10b981;"> 🔊 Show Mute/Unmute Btn</label></div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="k157-st-sec">' +
+              '<div class="k157-st-sec-t"><span>✍️ 4. Slot ' + (activeSlot + 1) + ' Overlay Text (Optional)</span></div>' +
+              '<div class="k157-st-row">' +
+                '<div><div class="k157-st-lbl">Text Position</div><select id="k157S_overlayPos" class="k157-st-sel"><option value="HIDDEN"' + (sl.overlayPos === 'HIDDEN' ? ' selected' : '') + '>Hidden (Clean Media Only)</option><option value="BOTTOM_LEFT"' + (sl.overlayPos === 'BOTTOM_LEFT' ? ' selected' : '') + '>Bottom Left</option><option value="TOP_LEFT"' + (sl.overlayPos === 'TOP_LEFT' ? ' selected' : '') + '>Top Left</option><option value="CENTER"' + (sl.overlayPos === 'CENTER' ? ' selected' : '') + '>Center</option></select></div>' +
+                '<div><div class="k157-st-lbl">Badge Tag</div><input type="text" id="k157S_badge" class="k157-st-inp" value="' + esc157(sl.badge) + '" placeholder="KRITO LIVE"></div>' +
+              '</div>' +
+              '<div><div class="k157-st-lbl">Heading</div><input type="text" id="k157S_heading" class="k157-st-inp" value="' + esc157(sl.heading) + '" placeholder="Leave blank for no heading"></div>' +
+              '<div><div class="k157-st-lbl">Subtext</div><input type="text" id="k157S_subtext" class="k157-st-inp" value="' + esc157(sl.subtext) + '" placeholder="Leave blank for no subtext"></div>' +
+            '</div>' +
+            '<div id="k157StStatus" style="font-size:11.5px;font-weight:800;color:#6ee7b7;min-height:18px;padding:2px 4px;"></div>' +
+          '</div>' +
+
+          '<div class="k157-st-preview-wrap">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-size:12px;font-weight:800;color:#94a3b8;">👁️ LIVE REAL-TIME PREVIEW</span>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<button type="button" class="k157-st-tab' + (previewDevice === 'DESKTOP' ? ' is-on' : '') + '" data-k157-pvdev="DESKTOP" style="flex:none;padding:5px 11px;">💻 Desktop</button>' +
+                '<button type="button" class="k157-st-tab' + (previewDevice === 'MOBILE' ? ' is-on' : '') + '" data-k157-pvdev="MOBILE" style="flex:none;padding:5px 11px;">📱 Mobile</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="k157-st-preview-canvas">' +
+              '<div id="k157PvHost" style="width:100%;height:100%;overflow:hidden;position:relative;">' +
+                '<div class="k157-stage" id="k157PvStage">' +
+                  '<div class="k157-media-pane" id="k157PvMedia"></div>' +
+                  '<div class="k157-pin-pane" id="k157PvPin">' +
+                    '<div class="k157-card" id="k157PvCard" style="animation:none;">' +
+                      '<div class="k157-brand-row"><div class="k157-logo">K</div><div><div class="k157-title">Secure Report Access</div><div class="k157-sub">Enter your Access PIN to unlock live dashboard</div></div></div>' +
+                      '<div class="k157-field"><div class="k157-lbl"><span>Party / Workspace Name</span></div><div class="k157-readonly"><span>' + esc157(activeTitleCache) + '</span><span class="k157-readonly-right"><span class="k157-readonly-tag">LIVE</span><span class="k157-party-edit-btn">⚙️ Edit</span></span></div></div>' +
+                      '<div class="k157-field"><div class="k157-lbl"><span>Access PIN</span></div><div class="k157-pin-shell"><span class="k157-placeholder">• • • •</span></div></div>' +
+                      '<div class="k157-submit-btn">🔓 Unlock Report</div>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      updateLivePreviewOnly();
+      wireStudioEvents();
+    }
+
+    function wireStudioEvents() {
+      var stStatus = document.getElementById('k157StStatus');
+
+      document.getElementById('k157StScope').onchange = function() {
+        editScope = this.value;
+        draft = cloneObj(editScope === 'LINK' ? (STORE.byLink[lk] || STORE.global) : STORE.global);
+        renderStudioUI();
+      };
+
+      stWrap.querySelectorAll('[data-k157-preset]').forEach(function(b) {
+        b.onclick = function() {
+          var pr = this.getAttribute('data-k157-preset');
+          if (pr === 'SPLIT65') { draft.layoutMode = 'SPLIT'; draft.pinSide = 'RIGHT'; draft.mediaSplitPct = 65; draft.slotPreset = 'SINGLE'; }
+          else if (pr === 'SPLIT50') { draft.layoutMode = 'SPLIT'; draft.pinSide = 'RIGHT'; draft.mediaSplitPct = 50; draft.slotPreset = 'SINGLE'; }
+          else if (pr === 'FULLBG') { draft.layoutMode = 'FULL_BG'; draft.pinSide = 'RIGHT'; draft.outerPad = 28; draft.slotPreset = 'SINGLE'; }
+          else if (pr === 'BENTO3') { draft.layoutMode = 'SPLIT'; draft.pinSide = 'RIGHT'; draft.mediaSplitPct = 66; draft.slotPreset = 'BENTO3_TOP'; draft.primaryRatioPct = 62; }
+          renderStudioUI();
+        };
+      });
+
+      stWrap.querySelectorAll('[data-k157-slottab]').forEach(function(b) {
+        b.onclick = function() { activeSlot = parseInt(this.getAttribute('data-k157-slottab') || '0', 10); renderStudioUI(); };
+      });
+      stWrap.querySelectorAll('[data-k157-pvdev]').forEach(function(b) {
+        b.onclick = function() { previewDevice = this.getAttribute('data-k157-pvdev') || 'DESKTOP'; renderStudioUI(); };
+      });
+
+      ['layoutMode', 'pinSide', 'pinVAlign', 'mobileMode', 'slotPreset'].forEach(function(k) {
+        var el = document.getElementById('k157F_' + k);
+        if (el) el.onchange = function() { draft[k] = this.value; renderStudioUI(); };
+      });
+
+      ['mediaSplitPct', 'pinCardWidth', 'outerPad', 'splitGap', 'slotGap', 'primaryRatioPct'].forEach(function(k) {
+        var el = document.getElementById('k157F_' + k);
+        if (!el) return;
+        el.oninput = function() {
+          draft[k] = parseInt(this.value, 10) || 0;
+          var vEl = document.getElementById('k157V_' + k);
+          if (vEl) {
+            if (k === 'mediaSplitPct') vEl.textContent = draft[k] + '% Media / ' + (100 - draft[k]) + '% PIN';
+            else if (k === 'primaryRatioPct') vEl.textContent = draft[k] + '% / ' + (100 - draft[k]) + '%';
+            else vEl.textContent = draft[k] + 'px';
+          }
+          updateLivePreviewOnly();
+        };
+      });
+
+      var sl = draft.slots[activeSlot];
+      ['type', 'fit', 'heightMode', 'overlayPos'].forEach(function(k) {
+        var el = document.getElementById('k157S_' + k);
+        if (el) el.onchange = function() { sl[k] = this.value; renderStudioUI(); };
+      });
+      ['src', 'poster', 'badge', 'heading', 'subtext'].forEach(function(k) {
+        var el = document.getElementById('k157S_' + k);
+        if (el) el.oninput = function() { sl[k] = this.value; updateLivePreviewOnly(); };
+      });
+      ['widthPct', 'radius', 'opacity', 'slideSec', 'heightVal'].forEach(function(k) {
+        var el = document.getElementById('k157S_' + k);
+        if (!el) return;
+        el.oninput = function() {
+          sl[k] = parseInt(this.value, 10) || 0;
+          var vEl = document.getElementById('k157SV_' + k);
+          if (vEl) {
+            if (k === 'radius') vEl.textContent = sl[k] + 'px';
+            else if (k === 'slideSec') vEl.textContent = sl[k] + 's';
+            else if (k === 'heightVal') vEl.textContent = sl.heightMode === 'PX' ? (sl[k] + 'px') : (sl[k] + '%');
+            else vEl.textContent = sl[k] + '%';
+          }
+          updateLivePreviewOnly();
+        };
+      });
+      var muteChk = document.getElementById('k157S_showMuteBtn');
+      if (muteChk) muteChk.onchange = function() { sl.showMuteBtn = !!this.checked; updateLivePreviewOnly(); };
+
+      var clearBtn = document.getElementById('k157S_clearSrc');
+      if (clearBtn) clearBtn.onclick = function() { sl.src = ''; renderStudioUI(); };
+
+      var imgPick = document.getElementById('k157S_imgPick');
+      if (imgPick) imgPick.onchange = function() {
+        var f = this.files && this.files[0]; if (!f) return;
+        if (stStatus) stStatus.textContent = '⏳ Optimizing image for fast Cloud Save...';
+        compressLocalImageToDataUrl(f, 1280, 0.82, function(err, dataUrl) {
+          if (err || !dataUrl) { if (stStatus) { stStatus.style.color = '#f87171'; stStatus.textContent = '❌ ' + (err || 'Error'); } return; }
+          if (dataUrl.length > 780000) { if (stStatus) { stStatus.style.color = '#fbbf24'; stStatus.textContent = '⚠️ File large hai. GitHub repo mein upload karke ./' + f.name + ' daalein.'; } return; }
+          sl.src = sl.type === 'SLIDESHOW' && sl.src.trim() ? (sl.src.trim() + '\n' + dataUrl) : dataUrl;
+          if (sl.type === 'TEXT') sl.type = 'IMAGE';
+          renderStudioUI();
+          var st2 = document.getElementById('k157StStatus');
+          if (st2) { st2.style.color = '#6ee7b7'; st2.textContent = '✅ Image ready! Click "💾 Save Live (All Viewers)" to publish.'; }
+        });
+      };
+
+      var vidPick = document.getElementById('k157S_vidPick');
+      if (vidPick) vidPick.onchange = function() {
+        var f = this.files && this.files[0]; if (!f) return;
+        var bUrl = URL.createObjectURL(f); ACTIVE_BLOB_URLS.push(bUrl);
+        sl.src = bUrl; sl.type = 'VIDEO';
+        renderStudioUI();
+        var st2 = document.getElementById('k157StStatus');
+        if (st2) { st2.style.color = '#fde68a'; st2.textContent = '🎬 Local preview active! Sabhi viewers ke liye "' + f.name + '" GitHub repo mein upload karke ./' + f.name + ' daalein.'; }
+      };
+
+      document.getElementById('k157StReset').onclick = function() { draft = makeDefaultConfig(); renderStudioUI(); };
+
+      document.getElementById('k157StSave').onclick = async function() {
+        var btn = this;
+        var hasBlob = draft.slots.some(function(s) { return String(s.src || '').indexOf('blob:') !== -1; });
+        if (hasBlob) {
+          if (stStatus) { stStatus.style.color = '#fbbf24'; stStatus.textContent = '⚠️ Save se pehle local blob: ko GitHub path (e.g. ./intro.mp4) ya HTTPS URL se replace karein!'; }
+          return;
+        }
+        btn.disabled = true; btn.textContent = '⏳ Saving to Cloud...';
+        if (editScope === 'LINK') STORE.byLink[lk] = normalizeConfig(draft);
+        else STORE.global = normalizeConfig(draft);
+        try {
+          await saveCloudGateConfig157();
+          applyLiveGateMediaAndLayout157();
+          btn.textContent = '✅ Saved Live!';
+          if (stStatus) { stStatus.style.color = '#6ee7b7'; stStatus.textContent = '✅ Saved to Cloud! Sabhi viewers ko ab yahi layout aur media dikhega.'; }
+          setTimeout(function() { btn.disabled = false; btn.textContent = '💾 Save Live (All Viewers)'; }, 1200);
+        } catch (err) {
+          applyLiveGateMediaAndLayout157();
+          btn.disabled = false; btn.textContent = '💾 Save Live (All Viewers)';
+          if (stStatus) { stStatus.style.color = '#f87171'; stStatus.textContent = '⚠️ Local saved, Cloud note: ' + (err && err.message ? err.message : err); }
+        }
+      };
+
+      document.getElementById('k157StClose').onclick = function() {
+        killAllVideosInside(stWrap); stWrap.remove(); studioOpen = false;
+        applyLiveGateMediaAndLayout157();
+      };
+    }
+
+    renderStudioUI();
+  }
+
+  document.addEventListener('click', function(ev) {
+    var mb = ev.target && ev.target.closest ? ev.target.closest('[data-k157-mute="1"]') : null;
+    if (!mb) return;
+    ev.preventDefault(); ev.stopPropagation();
+    var vid = mb.parentElement ? mb.parentElement.querySelector('video') : null;
+    if (!vid) return;
+    vid.muted = !vid.muted;
+    mb.textContent = vid.muted ? '🔇 Unmute' : '🔊 Mute';
+  }, true);
+
+  function syncGateWithAppState157() {
+    if (gateMode === 'DONE' || studioOpen) return;
+    var app = document.getElementById('app');
+    if (!app) return;
+
+    if (app.querySelector('.top-card')) {
+      if (gateMode === 'LOADING') {
+        renderLoadingView157('Dashboard Ready!', 100);
+        setTimeout(function() { destroyGateCompletely157(true); }, 180);
+      } else { destroyGateCompletely157(true); }
+      return;
+    }
+
+    if (document.getElementById('viewerPinInp') && typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.pin && !(typeof PIN_UNLOCKED !== 'undefined' && PIN_UNLOCKED)) {
+      renderPinGateView157(ACTIVE_LINK.title || 'KRITO Live Report');
+      return;
+    }
+
+    var lockEl = app.querySelector('.lock-screen');
+    var txt = lockEl ? String(lockEl.textContent || '') : '';
+    if (txt.indexOf('Invalid Link') !== -1 || txt.indexOf('Access Disabled') !== -1 || txt.indexOf('Link Expired') !== -1 || txt.indexOf('Unable to Load') !== -1) {
+      destroyGateCompletely157(false);
+      return;
+    }
+
+    var m = txt.match(/\((\d+)\s*\/\s*(\d+)/);
+    if (m) {
+      var done = parseInt(m[1], 10) || 0, total = Math.max(1, parseInt(m[2], 10) || 1);
+      renderLoadingView157('Loading Live Data (' + done + ' / ' + total + ')', Math.min(96, Math.round(18 + (done / total) * 78)));
+    } else {
+      renderLoadingView157('Connecting to Live Report...', 24);
+    }
+  }
+
+  if (typeof window.verifyPin === 'function' && !window._kritoOrigVerifyPin157) {
+    window._kritoOrigVerifyPin157 = window.verifyPin;
+  }
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16157Gate) {
+    var origRender157 = window.renderApp;
+    window.renderApp = renderApp = function() {
+      var res = origRender157.apply(this, arguments);
+      if (gateMode !== 'DONE') syncGateWithAppState157();
+      return res;
+    };
+    window.renderApp._v16157Gate = true;
+  }
+
+  fetchCloudGateConfig157().then(function(updated) {
+    if (updated && gateMode !== 'DONE' && !studioOpen && overlay) applyLiveGateMediaAndLayout157();
+  });
+
+  syncGateWithAppState157();
+  if (gateMode !== 'DONE') pollTimer = setInterval(syncGateWithAppState157, 100);
+})();
+</script>
 </body>
 </html>
