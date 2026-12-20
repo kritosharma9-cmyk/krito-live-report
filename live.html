@@ -376,6 +376,27 @@ window._kritoV16106TillDatePermanentFixInstalled = true;
 window._kritoV16107TillDateLyAvgHeaderYearInstalled = true;
 window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 </script>
+<!-- ============================================================================
+     🚀 KRITO ZERO-FLASH DARK BOOT GUARD (v16.160-LIVE)
+     ============================================================================ -->
+<style id="kritoEarlyBootGuardV16160">
+  html.k160-boot-dark, html.k160-boot-dark body { background: #090d18 !important; overflow: hidden !important; }
+  html.k160-boot-dark #app { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+</style>
+<script>
+(function initKritoEarlyDarkBootV16160(){
+  try {
+    var sp = new URLSearchParams(window.location.search || '');
+    if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
+    document.documentElement.classList.add('k160-boot-dark');
+    window._k160BootFailSafe = setTimeout(function() {
+      if (!document.getElementById('kritoGateOverlayV16157')) {
+        document.documentElement.classList.remove('k160-boot-dark');
+      }
+    }, 8000);
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 <div id="app" class="wrap">
@@ -66555,7 +66576,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 })();
 </script>
 <!-- ============================================================================
-     🔐 SURGICAL LIVE LINK ADDON: FIREBASE-AUTH LOCKED MEDIA GATE & STUDIO (v16.158-LIVE)
+     🔐 SURGICAL LIVE LINK ADDON: FIREBASE-AUTH LOCKED MEDIA GATE & STUDIO (v16.160-LIVE)
      - Replace v16.156-LIVE right BEFORE </body> in live.html
      - Right-side Animated PIN Box + Left-side Multi-Format Media (Video/Image/GIF/Slideshow/Embed)
      - "⚙️ Edit" inside Party/Workspace Name box locked with Server-Verified Firebase Auth (ZERO hardcoded password)
@@ -66778,8 +66799,15 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     '.k157-slide-dots{position:absolute;bottom:12px;right:14px;z-index:6;display:flex;gap:6px;background:rgba(15,23,42,0.58);padding:5px 8px;border-radius:99px;border:1px solid rgba(255,255,255,0.16);}',
     '.k157-slide-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.38);cursor:pointer;border:none;padding:0;transition:0.2s;}',
     '.k157-slide-dot.is-on{background:#10b981;width:18px;border-radius:99px;}',
-    '.k157-mute-btn{position:absolute;top:12px;right:12px;z-index:7;background:rgba(15,23,42,0.72);color:#fff;border:1px solid rgba(255,255,255,0.24);border-radius:99px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;}',
-    '.k157-mute-btn:hover{background:rgba(15,23,42,0.92);}',
+    '.k157-mute-btn{position:absolute;bottom:18px;left:18px;z-index:20;background:rgba(15,23,42,0.78);color:#f8fafc;border:1px solid rgba(255,255,255,0.28);border-radius:99px;padding:7px 14px;font-size:12px;font-weight:800;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,0.42);pointer-events:auto !important;transition:background 0.18s ease,transform 0.14s ease;}',
+    '.k157-mute-btn.pos-tl{bottom:auto;top:16px;left:16px;}',
+    '.k157-mute-btn:hover{background:rgba(15,23,42,0.96);transform:translateY(-1px);}',
+    '.k157-yt-crop-wrap{position:relative;width:100%;height:100%;overflow:hidden;background:#090d18;}',
+    '.k157-yt-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06);filter:brightness(0.82);opacity:1;transition:opacity 0.7s ease;pointer-events:none;z-index:1;}',
+    '.k157-yt-poster.is-hidden{opacity:0;}',
+    '.k157-yt-iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:none;pointer-events:none !important;opacity:0;transition:opacity 0.75s ease;z-index:2;}',
+    '.k157-yt-iframe.is-ready{opacity:1;}',
+    '.k157-yt-shield{position:absolute;inset:0;z-index:5;background:transparent;pointer-events:auto;}',
 
     '.k157-cap-overlay{position:absolute;z-index:4;padding:18px 20px;max-width:90%;pointer-events:none;display:flex;flex-direction:column;gap:6px;}',
     '.k157-cap-overlay.pos-BOTTOM_LEFT{left:0;bottom:0;right:0;max-width:100%;background:linear-gradient(0deg,rgba(2,6,23,0.82) 0%,rgba(2,6,23,0.35) 60%,transparent 100%);}',
@@ -66889,6 +66917,16 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     for (var i = 0; i < vids.length; i++) {
       try { vids[i].pause(); vids[i].removeAttribute('src'); vids[i].innerHTML = ''; vids[i].load(); } catch (e) {}
     }
+    var iframes = container.querySelectorAll('iframe');
+    for (var j = 0; j < iframes.length; j++) {
+      try {
+        if (iframes[j].contentWindow) {
+          iframes[j].contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'mute', args: [] }), '*');
+          iframes[j].contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'stopVideo', args: [] }), '*');
+        }
+        iframes[j].src = 'about:blank';
+      } catch (e) {}
+    }
   }
 
   function esc157(s) {
@@ -66911,10 +66949,21 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return 'IMAGE';
   }
 
+  function extractYouTubeId160(rawUrl) {
+    var u = String(rawUrl || '').trim().replace(/^iframe:/i, '').trim();
+    var yt1 = u.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    return (yt1 && yt1[1]) ? yt1[1] : '';
+  }
+
   function toEmbedUrl(rawUrl) {
     var u = String(rawUrl || '').trim().replace(/^iframe:/i, '').trim();
-    var yt1 = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-    if (yt1 && yt1[1]) return 'https://www.youtube.com/embed/' + yt1[1] + '?autoplay=1&mute=1&loop=1&playlist=' + yt1[1] + '&controls=0&rel=0&modestbranding=1';
+    var ytId = extractYouTubeId160(u);
+    if (ytId) {
+      var origParam = (window.location && /^https?:/i.test(window.location.origin || '')) ? ('&origin=' + encodeURIComponent(window.location.origin)) : '';
+      return 'https://www.youtube.com/embed/' + ytId +
+        '?autoplay=1&mute=1&loop=1&playlist=' + ytId +
+        '&controls=0&disablekb=1&fs=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&cc_load_policy=0&enablejsapi=1' + origParam;
+    }
     var vm = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
     if (vm && vm[1]) return 'https://player.vimeo.com/video/' + vm[1] + '?autoplay=1&muted=1&loop=1&background=1';
     var gd = u.match(/drive\.google\.com\/file\/d\/([^\/]+)/);
@@ -66923,16 +66972,60 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return u;
   }
 
+  function fitAllYouTubeFramesInside160(rootEl) {
+    if (!rootEl) return;
+    var wraps = rootEl.querySelectorAll('.k157-yt-crop-wrap');
+    for (var i = 0; i < wraps.length; i++) {
+      var wEl = wraps[i];
+      var ifr = wEl.querySelector('.k157-yt-iframe');
+      if (!ifr) continue;
+      var rect = wEl.getBoundingClientRect();
+      var W = Math.max(rect.width || 320, 100);
+      var H = Math.max(rect.height || 180, 100);
+      var minH = Math.max(H * 1.28, H + 190);
+      var minW = Math.max(W * 1.18, minH * (16 / 9));
+      var finalH = Math.max(minH, minW * (9 / 16));
+      ifr.style.width = Math.ceil(minW) + 'px';
+      ifr.style.height = Math.ceil(finalH) + 'px';
+    }
+  }
+
+  function revealYtIframeCleanly160(ifr, delayMs) {
+    if (!ifr || ifr._k160RevealDone) return;
+    if (ifr._k160RevealTimer) clearTimeout(ifr._k160RevealTimer);
+    ifr._k160RevealTimer = setTimeout(function() {
+      if (!ifr || ifr._k160RevealDone) return;
+      ifr._k160RevealDone = true;
+      ifr.classList.add('is-ready');
+      var wrap = ifr.parentElement;
+      var poster = wrap ? wrap.querySelector('.k157-yt-poster') : null;
+      if (poster) setTimeout(function() { poster.classList.add('is-hidden'); }, 650);
+    }, Math.max(0, Number(delayMs) || 0));
+  }
+
   function buildSingleMediaTagHtml(url, slot, forcedKind) {
     var kind = detectSingleMediaKind(url, forcedKind || slot.type);
-    var fitCss = 'object-fit:' + (slot.fit || 'cover') + ';';
+    var fitCss = 'object-fit:' + (slot.fit || 'cover') + ';pointer-events:none;';
+    var hasBottomCaption = (slot.overlayPos === 'BOTTOM_LEFT' && (slot.badge || slot.heading || slot.subtext));
+    var mutePosCls = hasBottomCaption ? ' pos-tl' : '';
     if (kind === 'VIDEO') {
       var posterAttr = slot.poster ? (' poster="' + esc157(slot.poster) + '"') : '';
       return '<video class="k157-slot-media" src="' + esc157(url) + '"' + posterAttr + ' autoplay muted loop playsinline preload="metadata" style="' + fitCss + '"></video>' +
-        (slot.showMuteBtn ? '<button type="button" class="k157-mute-btn" data-k157-mute="1">🔇 Unmute</button>' : '');
+        (slot.showMuteBtn !== false ? '<button type="button" class="k157-mute-btn' + mutePosCls + '" data-k157-mute="1" data-k157-muted="1">🔇 Unmute</button>' : '');
     }
     if (kind === 'EMBED') {
-      return '<iframe class="k157-slot-media" src="' + esc157(toEmbedUrl(url)) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="border:none;"></iframe>';
+      var ytId = extractYouTubeId160(url);
+      if (ytId) {
+        var posterSrc = slot.poster ? esc157(slot.poster) : ('https://i.ytimg.com/vi/' + ytId + '/maxresdefault.jpg');
+        var fallbackJs = "this.onerror=null;this.src='https://i.ytimg.com/vi/" + ytId + "/hqdefault.jpg';";
+        return '<div class="k157-yt-crop-wrap">' +
+          '<img class="k157-yt-poster" src="' + posterSrc + '" onerror="' + fallbackJs + '" alt="" decoding="async">' +
+          '<iframe class="k157-yt-iframe" data-k157-yt="1" src="' + esc157(toEmbedUrl(url)) + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>' +
+          '<div class="k157-yt-shield"></div>' +
+          (slot.showMuteBtn !== false ? '<button type="button" class="k157-mute-btn' + mutePosCls + '" data-k157-mute="1" data-k157-muted="1">🔇 Unmute</button>' : '') +
+        '</div>';
+      }
+      return '<iframe class="k157-slot-media" src="' + esc157(toEmbedUrl(url)) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="eager" style="border:none;"></iframe>';
     }
     return '<img class="k157-slot-media" src="' + esc157(url) + '" alt="KRITO Showcase" decoding="async" loading="eager" style="' + fitCss + '">';
   }
@@ -67014,6 +67107,24 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     }
 
     paneEl.innerHTML = '<div class="k157-slots-grid" style="' + gridCss + 'gap:' + gapPx + 'px;">' + slotsHtml + '</div>';
+    fitAllYouTubeFramesInside160(paneEl);
+    var ytIfrs = paneEl.querySelectorAll('iframe[data-k157-yt="1"]');
+    for (var yi = 0; yi < ytIfrs.length; yi++) {
+      (function(ifr) {
+        ifr.addEventListener('load', function() {
+          try {
+            if (ifr.contentWindow) {
+              // Subscribe silently to playerState ONLY (never send playVideo — avoids triggering YouTube play/pause OSD!)
+              ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+            }
+          } catch (e) {}
+          // Safety reveal after YouTube's ~2.5s startup OSD has fully disappeared
+          revealYtIframeCleanly160(ifr, 4200);
+        });
+        // Hard safety fallback in case load event is delayed
+        setTimeout(function() { revealYtIframeCleanly160(ifr, 0); }, 6500);
+      })(ytIfrs[yi]);
+    }
 
     var hosts = paneEl.querySelectorAll('.k157-slideshow-host');
     for (var i = 0; i < hosts.length; i++) {
@@ -67071,14 +67182,52 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   var gateMode = '', pinVal = '', peekIndex = -1, showPlain = false, isBusy = false, studioOpen = false;
   var activeTitleCache = 'KRITO Live Report';
 
+  var LAST_LIVE_MEDIA_SIG = '';
+
+  function releaseEarlyBootGuard160() {
+    if (window._k160BootFailSafe) { clearTimeout(window._k160BootFailSafe); window._k160BootFailSafe = null; }
+    document.documentElement.classList.remove('k160-boot-dark');
+    var guardCss = document.getElementById('kritoEarlyBootGuardV16160');
+    if (guardCss) try { guardCss.remove(); } catch (e) {}
+  }
+
+  function onYtResize160() {
+    if (overlay) fitAllYouTubeFramesInside160(overlay);
+    var st = document.getElementById('kritoGateStudioV16157');
+    if (st) fitAllYouTubeFramesInside160(st);
+  }
+  window.addEventListener('resize', onYtResize160);
+
+  function onYtPostMessage160(ev) {
+    if (!ev || !ev.data || typeof ev.data !== 'string') return;
+    if (ev.origin && ev.origin.indexOf('youtube') === -1) return;
+    try {
+      var msg = JSON.parse(ev.data);
+      if (msg && msg.event === 'infoDelivery' && msg.info && msg.info.playerState === 1) {
+        document.querySelectorAll('iframe[data-k157-yt="1"]').forEach(function(ifr) {
+          if (ifr.contentWindow === ev.source && !ifr._k160PlaySeen) {
+            ifr._k160PlaySeen = true;
+            // Wait 2.9s after playback actually starts so YouTube's center play/pause icons have 100% faded out!
+            revealYtIframeCleanly160(ifr, 2900);
+          }
+        });
+      }
+    } catch (e) {}
+  }
+  window.addEventListener('message', onYtPostMessage160);
+
   function destroyGateCompletely157(animateFade) {
     if (studioOpen) return;
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     if (peekTimer) { clearTimeout(peekTimer); peekTimer = null; }
     clearSlideTimers157();
+    window.removeEventListener('resize', onYtResize160);
+    window.removeEventListener('message', onYtPostMessage160);
     for (var b = 0; b < ACTIVE_BLOB_URLS.length; b++) try { URL.revokeObjectURL(ACTIVE_BLOB_URLS[b]); } catch (e) {}
     ACTIVE_BLOB_URLS = [];
+    LAST_LIVE_MEDIA_SIG = '';
     gateMode = 'DONE';
+    releaseEarlyBootGuard160();
     if (!overlay) return;
     var el = overlay; overlay = null;
 
@@ -67092,11 +67241,18 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     else finalClean();
   }
 
-  function applyLiveGateMediaAndLayout157() {
+  function applyLiveGateMediaAndLayout157(forceRebuild) {
     if (!overlay) return;
     var cfg = getEffectiveConfig();
-    applyStageLayoutCss(overlay.querySelector('#k157Stage'), overlay.querySelector('#k157MediaPane'), overlay.querySelector('#k157PinPane'), overlay.querySelector('#k157Card'), cfg);
-    renderMediaPaneInto(overlay.querySelector('#k157MediaPane'), cfg, 'LIVE');
+    var mediaPane = overlay.querySelector('#k157MediaPane');
+    applyStageLayoutCss(overlay.querySelector('#k157Stage'), mediaPane, overlay.querySelector('#k157PinPane'), overlay.querySelector('#k157Card'), cfg);
+    var mediaOnlySig = JSON.stringify({ lm: cfg.layoutMode, sp: cfg.slotPreset, pr: cfg.primaryRatioPct, sg: cfg.slotGap, sl: cfg.slots });
+    if (!forceRebuild && mediaOnlySig === LAST_LIVE_MEDIA_SIG && mediaPane && mediaPane.children.length > 0) {
+      fitAllYouTubeFramesInside160(mediaPane);
+      return;
+    }
+    LAST_LIVE_MEDIA_SIG = mediaOnlySig;
+    renderMediaPaneInto(mediaPane, cfg, 'LIVE');
   }
 
   function ensureOverlayEl157() {
@@ -67520,6 +67676,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         else { mp.style.order = '1'; pp.style.order = '2'; }
       } else { mp.style.order = ''; pp.style.order = ''; }
       renderMediaPaneInto(mp, draft, 'PV');
+      requestAnimationFrame(function() { fitAllYouTubeFramesInside160(mp); });
     }
 
     function renderStudioUI() {
@@ -67770,7 +67927,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         else STORE.global = normalizeConfig(draft);
         try {
           await saveCloudGateConfig157();
-          applyLiveGateMediaAndLayout157();
+          applyLiveGateMediaAndLayout157(true);
           btn.textContent = '✅ Saved Live!';
           if (stStatus) { stStatus.style.color = '#6ee7b7'; stStatus.textContent = '✅ Saved to Cloud! Sabhi viewers ko ab yahi layout aur media dikhega.'; }
           setTimeout(function() { btn.disabled = false; btn.textContent = '💾 Save Live (All Viewers)'; }, 1200);
@@ -67800,10 +67957,29 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     var mb = ev.target && ev.target.closest ? ev.target.closest('[data-k157-mute="1"]') : null;
     if (!mb) return;
     ev.preventDefault(); ev.stopPropagation();
-    var vid = mb.parentElement ? mb.parentElement.querySelector('video') : null;
-    if (!vid) return;
-    vid.muted = !vid.muted;
-    mb.textContent = vid.muted ? '🔇 Unmute' : '🔊 Mute';
+    var box = mb.parentElement;
+    if (!box) return;
+    var vid = box.querySelector('video');
+    if (vid) {
+      vid.muted = !vid.muted;
+      mb.setAttribute('data-k157-muted', vid.muted ? '1' : '0');
+      mb.textContent = vid.muted ? '🔇 Unmute' : '🔊 Mute';
+      return;
+    }
+    var ytIfr = box.querySelector('iframe[data-k157-yt="1"]');
+    if (ytIfr && ytIfr.contentWindow) {
+      var curMuted = mb.getAttribute('data-k157-muted') !== '0';
+      if (curMuted) {
+        ytIfr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
+        ytIfr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [100] }), '*');
+        mb.setAttribute('data-k157-muted', '0');
+        mb.textContent = '🔊 Mute';
+      } else {
+        ytIfr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'mute', args: [] }), '*');
+        mb.setAttribute('data-k157-muted', '1');
+        mb.textContent = '🔇 Unmute';
+      }
+    }
   }, true);
 
   function syncGateWithAppState157() {
@@ -67855,304 +68031,11 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   }
 
   fetchCloudGateConfig157().then(function(updated) {
-    if (updated && gateMode !== 'DONE' && !studioOpen && overlay) applyLiveGateMediaAndLayout157();
+    if (updated && gateMode !== 'DONE' && !studioOpen && overlay) applyLiveGateMediaAndLayout157(false);
   });
 
   syncGateWithAppState157();
   if (gateMode !== 'DONE') pollTimer = setInterval(syncGateWithAppState157, 100);
-})();
-</script>
-<!-- ============================================================================
-     🚀 SURGICAL FIX PART 1 (v16.159): ZERO-FLASH DARK BOOT + NO VIDEO RELOAD
-     PASTE RIGHT BEFORE </head> IN live.html
-     ============================================================================ -->
-<style id="kritoEarlyBootGuardV16159">
-  html.k159-boot-dark, html.k159-boot-dark body { background: #090d18 !important; overflow: hidden !important; }
-  html.k159-boot-dark #app { opacity: 0 !important; pointer-events: none !important; }
-</style>
-<script>
-(function initKritoBootAndNoReloadGuardV16159() {
-  try {
-    var sp = new URLSearchParams(window.location.search || '');
-    if (sp.get('ba') === '1' || sp.has('ba_unit') || sp.has('unit_name')) return;
-    document.documentElement.classList.add('k159-boot-dark');
-    window._k159BootFailSafe = setTimeout(function() {
-      if (!document.getElementById('kritoGateOverlayV16157')) {
-        document.documentElement.classList.remove('k159-boot-dark');
-      }
-    }, 8000);
-
-    // Prevent video reload when Cloud Config is identical to LocalStorage cache
-    var origFetch = window.fetch;
-    if (typeof origFetch === 'function' && !origFetch._k159Wrapped) {
-      var LS_KEY = 'krito_gate_media_cfg_v16157';
-      function pickEffSig(storeObj, linkId) {
-        if (!storeObj || typeof storeObj !== 'object') return '';
-        var cfg = (storeObj.byLink && linkId && storeObj.byLink[linkId]) ? storeObj.byLink[linkId] : storeObj.global;
-        if (!cfg || typeof cfg !== 'object') return '';
-        var sl = Array.isArray(cfg.slots) ? cfg.slots.map(function(s) {
-          return {
-            t: s && s.type || '', src: s && s.src || '', fit: s && s.fit || '',
-            wm: s && s.widthPct || 100, hm: s && s.heightMode || '', hv: s && s.heightVal || 100,
-            r: s && s.radius || 0, o: s && s.opacity || 100, op: s && s.overlayPos || '',
-            b: s && s.badge || '', h: s && s.heading || '', st: s && s.subtext || '',
-            m: s && s.showMuteBtn !== false
-          };
-        }) : [];
-        return JSON.stringify({
-          lm: cfg.layoutMode || '', ps: cfg.pinSide || '', sp: cfg.slotPreset || '',
-          ms: cfg.mediaSplitPct || 64, pr: cfg.primaryRatioPct || 65,
-          sg: cfg.slotGap || 12, op: cfg.outerPad || 20, g: cfg.splitGap || 20,
-          bg: cfg.pageBg || '', sl: sl
-        });
-      }
-      var wrappedFetch = function(input, init) {
-        var urlStr = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
-        var method = String((init && init.method) || 'GET').toUpperCase();
-        if (method === 'GET' && urlStr.indexOf('gate_media_cfg_v1') !== -1) {
-          return origFetch.apply(this, arguments).then(function(res) {
-            if (!res || !res.ok) return res;
-            try {
-              var cachedRaw = localStorage.getItem(LS_KEY);
-              if (!cachedRaw) return res;
-              var cachedObj = JSON.parse(cachedRaw);
-              var curId = sp.get('id') || 'DEFAULT';
-              var cachedSig = pickEffSig(cachedObj, curId);
-              if (!cachedSig) return res;
-              return res.clone().json().then(function(doc) {
-                var cloudStr = doc && doc.fields && doc.fields.payloadJson && doc.fields.payloadJson.stringValue;
-                if (!cloudStr) return res;
-                var cloudObj = JSON.parse(cloudStr);
-                if (pickEffSig(cloudObj, curId) === cachedSig) {
-                  try { localStorage.setItem(LS_KEY, cloudStr); } catch (e) {}
-                  return new Response(JSON.stringify({ fields: {} }), {
-                    status: 200,
-                    headers: { 'Content-Type': 'application/json' }
-                  });
-                }
-                return res;
-              }).catch(function() { return res; });
-            } catch (e) { return res; }
-          });
-        }
-        return origFetch.apply(this, arguments);
-      };
-      wrappedFetch._k159Wrapped = true;
-      window.fetch = wrappedFetch;
-    }
-  } catch (e) {}
-})();
-</script>
-<!-- ============================================================================
-     🎬 SURGICAL FIX PART 2 (v16.159): CLEAN YOUTUBE (NO TITLE/PLAY/PAUSE) + MUTE ONLY
-     PASTE RIGHT BEFORE </body> IN live.html (NO NEED TO DELETE OLD CODE)
-     ============================================================================ -->
-<script>
-(function installCleanYouTubeAndMuteOnlyV16159() {
-  if (window._kritoV16159CleanMediaInstalled) return;
-  window._kritoV16159CleanMediaInstalled = true;
-
-  var css = [
-    '.k159-yt-wrap{position:relative !important;width:100% !important;height:100% !important;overflow:hidden !important;background:#090d18 !important;}',
-    '.k159-yt-ifr{position:absolute !important;top:50% !important;left:50% !important;transform:translate(-50%,-50%) !important;border:none !important;pointer-events:none !important;opacity:0;transition:opacity 0.55s ease;}',
-    '.k159-yt-ifr.is-ready{opacity:1 !important;}',
-    '.k159-yt-shield{position:absolute !important;inset:0 !important;z-index:4 !important;background:transparent !important;pointer-events:auto !important;}',
-    '#kritoGateOverlayV16157 video.k157-slot-media, #kritoGateStudioV16157 video.k157-slot-media{pointer-events:none !important;}',
-    '.k159-mute-btn{position:absolute !important;bottom:18px !important;left:18px !important;top:auto !important;right:auto !important;z-index:20 !important;background:rgba(15,23,42,0.8) !important;color:#f8fafc !important;border:1px solid rgba(255,255,255,0.28) !important;border-radius:99px !important;padding:7px 14px !important;font-size:12px !important;font-weight:800 !important;cursor:pointer !important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,0.42);pointer-events:auto !important;transition:background 0.18s ease,transform 0.14s ease;}',
-    '.k159-mute-btn.pos-tl{bottom:auto !important;top:16px !important;left:16px !important;}',
-    '.k159-mute-btn:hover{background:rgba(15,23,42,0.96) !important;transform:translateY(-1px);}'
-  ].join('\n');
-
-  var st = document.createElement('style');
-  st.id = 'kritoV16159CleanMediaCss';
-  st.textContent = css;
-  document.head.appendChild(st);
-
-  function releaseBootGuard() {
-    if (window._k159BootFailSafe) { clearTimeout(window._k159BootFailSafe); window._k159BootFailSafe = null; }
-    document.documentElement.classList.remove('k159-boot-dark');
-    var g = document.getElementById('kritoEarlyBootGuardV16159');
-    if (g) try { g.remove(); } catch (e) {}
-  }
-
-  function extractYtId(url) {
-    var m = String(url || '').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-    return (m && m[1]) ? m[1] : '';
-  }
-
-  function buildCleanYtUrl(ytId) {
-    var orig = (window.location && /^https?:/i.test(window.location.origin || '')) ? ('&origin=' + encodeURIComponent(window.location.origin)) : '';
-    return 'https://www.youtube.com/embed/' + ytId +
-      '?autoplay=1&mute=1&loop=1&playlist=' + ytId +
-      '&controls=0&disablekb=1&fs=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&cc_load_policy=0&enablejsapi=1' + orig;
-  }
-
-  function fitAllYtFrames(root) {
-    if (!root) return;
-    var wraps = root.querySelectorAll('.k159-yt-wrap');
-    for (var i = 0; i < wraps.length; i++) {
-      var wEl = wraps[i];
-      var ifr = wEl.querySelector('.k159-yt-ifr');
-      if (!ifr) continue;
-      var r = wEl.getBoundingClientRect();
-      var W = Math.max(r.width || 320, 100);
-      var H = Math.max(r.height || 180, 100);
-      var minH = Math.max(H * 1.28, H + 190);
-      var minW = Math.max(W * 1.18, minH * (16 / 9));
-      var finalH = Math.max(minH, minW * (9 / 16));
-      ifr.style.width = Math.ceil(minW) + 'px';
-      ifr.style.height = Math.ceil(finalH) + 'px';
-    }
-  }
-
-  function stopAllYtInside(root) {
-    if (!root) return;
-    var ifrs = root.querySelectorAll('iframe[data-k159-yt="1"]');
-    for (var i = 0; i < ifrs.length; i++) {
-      try {
-        if (ifrs[i].contentWindow) {
-          ifrs[i].contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'mute', args: [] }), '*');
-          ifrs[i].contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'stopVideo', args: [] }), '*');
-        }
-        ifrs[i].src = 'about:blank';
-      } catch (e) {}
-    }
-  }
-
-  function upgradeMediaInside(root) {
-    if (!root) return;
-
-    // 1. Upgrade YouTube iframes (Zero title/logo/play-pause, Mute/Unmute ONLY)
-    var iframes = root.querySelectorAll('iframe.k157-slot-media:not([data-k159-done="1"])');
-    for (var i = 0; i < iframes.length; i++) {
-      var oldIfr = iframes[i];
-      var ytId = extractYtId(oldIfr.getAttribute('src') || '');
-      if (!ytId) continue;
-
-      var slotBox = oldIfr.closest('.k157-slot-box') || oldIfr.parentElement;
-      var hasBottomCap = !!(slotBox && slotBox.querySelector('.k157-cap-overlay.pos-BOTTOM_LEFT'));
-
-      var wrap = document.createElement('div');
-      wrap.className = 'k159-yt-wrap';
-
-      var newIfr = document.createElement('iframe');
-      newIfr.className = 'k159-yt-ifr';
-      newIfr.setAttribute('data-k159-yt', '1');
-      newIfr.setAttribute('data-k159-done', '1');
-      newIfr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
-      newIfr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-      newIfr.setAttribute('tabindex', '-1');
-      newIfr.src = buildCleanYtUrl(ytId);
-
-      var shield = document.createElement('div');
-      shield.className = 'k159-yt-shield';
-
-      var mBtn = document.createElement('button');
-      mBtn.type = 'button';
-      mBtn.className = 'k159-mute-btn' + (hasBottomCap ? ' pos-tl' : '');
-      mBtn.setAttribute('data-k159-mute', '1');
-      mBtn.setAttribute('data-k159-muted', '1');
-      mBtn.textContent = '🔇 Unmute';
-
-      wrap.appendChild(newIfr);
-      wrap.appendChild(shield);
-      wrap.appendChild(mBtn);
-      oldIfr.replaceWith(wrap);
-
-      (function(ifr) {
-        var shown = false;
-        function reveal() { if (shown) return; shown = true; ifr.classList.add('is-ready'); }
-        ifr.addEventListener('load', function() {
-          try {
-            if (ifr.contentWindow) {
-              ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
-              ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'mute', args: [] }), '*');
-              ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
-            }
-          } catch (e) {}
-          setTimeout(reveal, 1200);
-        });
-        setTimeout(reveal, 2600);
-      })(newIfr);
-    }
-
-    // 2. Style MP4 <video> mute button cleanly & block click play/pause
-    var oldMuteBtns = root.querySelectorAll('button.k157-mute-btn:not(.k159-mute-btn)');
-    for (var j = 0; j < oldMuteBtns.length; j++) {
-      var b = oldMuteBtns[j];
-      var sb = b.closest('.k157-slot-box');
-      b.classList.add('k159-mute-btn');
-      if (sb && sb.querySelector('.k157-cap-overlay.pos-BOTTOM_LEFT')) b.classList.add('pos-tl');
-    }
-
-    fitAllYtFrames(root);
-  }
-
-  // Handle YouTube Mute/Unmute click cleanly
-  document.addEventListener('click', function(ev) {
-    var mb = ev.target && ev.target.closest ? ev.target.closest('[data-k159-mute="1"]') : null;
-    if (!mb) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    var wrap = mb.closest('.k159-yt-wrap');
-    var ifr = wrap ? wrap.querySelector('iframe[data-k159-yt="1"]') : null;
-    if (!ifr || !ifr.contentWindow) return;
-    var isMuted = mb.getAttribute('data-k159-muted') !== '0';
-    if (isMuted) {
-      ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
-      ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [100] }), '*');
-      ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
-      mb.setAttribute('data-k159-muted', '0');
-      mb.textContent = '🔊 Mute';
-    } else {
-      ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'mute', args: [] }), '*');
-      mb.setAttribute('data-k159-muted', '1');
-      mb.textContent = '🔇 Unmute';
-    }
-  }, true);
-
-  // Instant smooth reveal when YouTube starts playing
-  window.addEventListener('message', function(ev) {
-    if (!ev || !ev.data || typeof ev.data !== 'string') return;
-    if (ev.origin && ev.origin.indexOf('youtube') === -1) return;
-    try {
-      var msg = JSON.parse(ev.data);
-      if (msg && msg.event === 'infoDelivery' && msg.info && msg.info.playerState === 1) {
-        document.querySelectorAll('iframe[data-k159-yt="1"]:not(.is-ready)').forEach(function(ifr) {
-          if (ifr.contentWindow === ev.source) ifr.classList.add('is-ready');
-        });
-      }
-    } catch (e) {}
-  });
-
-  window.addEventListener('resize', function() {
-    fitAllYtFrames(document.getElementById('kritoGateOverlayV16157'));
-    fitAllYtFrames(document.getElementById('kritoGateStudioV16157'));
-  });
-
-  var obs = null;
-  function scanAndSync() {
-    var ov = document.getElementById('kritoGateOverlayV16157');
-    var stEl = document.getElementById('kritoGateStudioV16157');
-    if (ov) {
-      if (ov.classList.contains('is-exiting')) {
-        stopAllYtInside(ov);
-        releaseBootGuard();
-      } else {
-        upgradeMediaInside(ov);
-      }
-    } else {
-      releaseBootGuard();
-      if (!stEl && document.querySelector('#app .top-card') && obs) {
-        try { obs.disconnect(); } catch (e) {}
-      }
-    }
-    if (stEl) upgradeMediaInside(stEl);
-  }
-
-  obs = new MutationObserver(function() { scanAndSync(); });
-  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-  scanAndSync();
 })();
 </script>
 </body>
