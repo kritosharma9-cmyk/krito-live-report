@@ -6,8 +6,12 @@
 <title>KRITO — Live Sales & Operations Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.youtube.com" crossorigin>
+<link rel="preconnect" href="https://i.ytimg.com" crossorigin>
+<link rel="preconnect" href="https://s.ytimg.com" crossorigin>
+<link rel="dns-prefetch" href="https://googlevideo.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   *, *::before, *::after {
     box-sizing: border-box;
@@ -377,7 +381,7 @@ window._kritoV16107TillDateLyAvgHeaderYearInstalled = true;
 window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 </script>
 <!-- ============================================================================
-     🚀 KRITO ZERO-FLASH DARK BOOT GUARD (v16.160-LIVE)
+     🚀 KRITO ZERO-FLASH DARK BOOT + INSTANT POSTER PRELOAD (v16.161-LIVE)
      ============================================================================ -->
 <style id="kritoEarlyBootGuardV16160">
   html.k160-boot-dark, html.k160-boot-dark body { background: #090d18 !important; overflow: hidden !important; }
@@ -394,6 +398,25 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         document.documentElement.classList.remove('k160-boot-dark');
       }
     }, 8000);
+    // Preload real YouTube thumbnail (hqdefault.jpg) at 0ms before body scripts run
+    var raw = localStorage.getItem('krito_gate_media_cfg_v16157');
+    if (raw) {
+      var st = JSON.parse(raw);
+      var lk = sp.get('id') || 'DEFAULT';
+      var cfg = (st && st.byLink && st.byLink[lk]) ? st.byLink[lk] : (st && st.global);
+      if (cfg && Array.isArray(cfg.slots)) {
+        for (var i = 0; i < cfg.slots.length; i++) {
+          var sUrl = String((cfg.slots[i] && cfg.slots[i].src) || '');
+          var m = sUrl.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+          if (m && m[1]) {
+            var pl = document.createElement('link');
+            pl.rel = 'preload'; pl.as = 'image';
+            pl.href = 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg';
+            document.head.appendChild(pl);
+          }
+        }
+      }
+    }
   } catch (e) {}
 })();
 </script>
@@ -66576,7 +66599,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 })();
 </script>
 <!-- ============================================================================
-     🔐 SURGICAL LIVE LINK ADDON: FIREBASE-AUTH LOCKED MEDIA GATE & STUDIO (v16.160-LIVE)
+     🔐 SURGICAL LIVE LINK ADDON: FIREBASE-AUTH LOCKED MEDIA GATE & STUDIO (v16.161-LIVE)
      - Replace v16.156-LIVE right BEFORE </body> in live.html
      - Right-side Animated PIN Box + Left-side Multi-Format Media (Video/Image/GIF/Slideshow/Embed)
      - "⚙️ Edit" inside Party/Workspace Name box locked with Server-Verified Firebase Auth (ZERO hardcoded password)
@@ -66803,9 +66826,10 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     '.k157-mute-btn.pos-tl{bottom:auto;top:16px;left:16px;}',
     '.k157-mute-btn:hover{background:rgba(15,23,42,0.96);transform:translateY(-1px);}',
     '.k157-yt-crop-wrap{position:relative;width:100%;height:100%;overflow:hidden;background:#090d18;}',
-    '.k157-yt-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06);filter:brightness(0.82);opacity:1;transition:opacity 0.7s ease;pointer-events:none;z-index:1;}',
+    '.k157-yt-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.36);filter:brightness(0.92);opacity:1;transition:opacity 0.45s ease;pointer-events:none;z-index:1;}',
+    '.k157-yt-poster.is-hd{transform:scale(1.08);}',
     '.k157-yt-poster.is-hidden{opacity:0;}',
-    '.k157-yt-iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:none;pointer-events:none !important;opacity:0;transition:opacity 0.75s ease;z-index:2;}',
+    '.k157-yt-iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:none;pointer-events:none !important;opacity:0;transition:opacity 0.45s ease;z-index:2;}',
     '.k157-yt-iframe.is-ready{opacity:1;}',
     '.k157-yt-shield{position:absolute;inset:0;z-index:5;background:transparent;pointer-events:auto;}',
 
@@ -66999,7 +67023,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       ifr.classList.add('is-ready');
       var wrap = ifr.parentElement;
       var poster = wrap ? wrap.querySelector('.k157-yt-poster') : null;
-      if (poster) setTimeout(function() { poster.classList.add('is-hidden'); }, 650);
+      if (poster) setTimeout(function() { poster.classList.add('is-hidden'); }, 450);
     }, Math.max(0, Number(delayMs) || 0));
   }
 
@@ -67016,10 +67040,12 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     if (kind === 'EMBED') {
       var ytId = extractYouTubeId160(url);
       if (ytId) {
-        var posterSrc = slot.poster ? esc157(slot.poster) : ('https://i.ytimg.com/vi/' + ytId + '/maxresdefault.jpg');
-        var fallbackJs = "this.onerror=null;this.src='https://i.ytimg.com/vi/" + ytId + "/hqdefault.jpg';";
-        return '<div class="k157-yt-crop-wrap">' +
-          '<img class="k157-yt-poster" src="' + posterSrc + '" onerror="' + fallbackJs + '" alt="" decoding="async">' +
+        var hasCustomPoster = !!slot.poster;
+        var posterSrc = hasCustomPoster ? esc157(slot.poster) : ('https://i.ytimg.com/vi/' + ytId + '/hqdefault.jpg');
+        var onLoadGuard = "if(this.naturalWidth<=120){this.style.display='none';}";
+        var onErrGuard = "this.style.display='none';";
+        return '<div class="k157-yt-crop-wrap" data-k161-ytid="' + esc157(ytId) + '">' +
+          '<img class="k157-yt-poster' + (hasCustomPoster ? ' is-hd' : '') + '" src="' + posterSrc + '" fetchpriority="high" loading="eager" onload="' + onLoadGuard + '" onerror="' + onErrGuard + '" alt="" decoding="async">' +
           '<iframe class="k157-yt-iframe" data-k157-yt="1" src="' + esc157(toEmbedUrl(url)) + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>' +
           '<div class="k157-yt-shield"></div>' +
           (slot.showMuteBtn !== false ? '<button type="button" class="k157-mute-btn' + mutePosCls + '" data-k157-mute="1" data-k157-muted="1">🔇 Unmute</button>' : '') +
@@ -67111,18 +67137,34 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     var ytIfrs = paneEl.querySelectorAll('iframe[data-k157-yt="1"]');
     for (var yi = 0; yi < ytIfrs.length; yi++) {
       (function(ifr) {
-        ifr.addEventListener('load', function() {
-          try {
-            if (ifr.contentWindow) {
-              // Subscribe silently to playerState ONLY (never send playVideo — avoids triggering YouTube play/pause OSD!)
-              ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+        // Silently test if true HD sddefault.jpg exists (naturalWidth > 120) to upgrade poster without ever showing grey placeholder
+        var wrap = ifr.parentElement;
+        var ytId = wrap ? wrap.getAttribute('data-k161-ytid') : '';
+        var pImg = wrap ? wrap.querySelector('.k157-yt-poster:not(.is-hd)') : null;
+        if (ytId && pImg) {
+          var probe = new Image();
+          probe.onload = function() {
+            if (probe.naturalWidth > 320 && pImg && !pImg.classList.contains('is-hidden')) {
+              pImg.src = probe.src;
             }
+          };
+          probe.src = 'https://i.ytimg.com/vi/' + ytId + '/sddefault.jpg';
+        }
+        function pingListen() {
+          if (ifr._k160MsgSeen || !ifr.contentWindow) return;
+          try {
+            ifr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
           } catch (e) {}
-          // Safety reveal after YouTube's ~2.5s startup OSD has fully disappeared
-          revealYtIframeCleanly160(ifr, 4200);
+        }
+        ifr.addEventListener('load', function() {
+          pingListen();
+          setTimeout(pingListen, 150);
+          setTimeout(pingListen, 450);
+          setTimeout(pingListen, 900);
+          // Fast clean fallback if postMessage is slow/blocked
+          revealYtIframeCleanly160(ifr, 2200);
         });
-        // Hard safety fallback in case load event is delayed
-        setTimeout(function() { revealYtIframeCleanly160(ifr, 0); }, 6500);
+        setTimeout(function() { revealYtIframeCleanly160(ifr, 0); }, 3600);
       })(ytIfrs[yi]);
     }
 
@@ -67203,15 +67245,17 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     if (ev.origin && ev.origin.indexOf('youtube') === -1) return;
     try {
       var msg = JSON.parse(ev.data);
-      if (msg && msg.event === 'infoDelivery' && msg.info && msg.info.playerState === 1) {
-        document.querySelectorAll('iframe[data-k157-yt="1"]').forEach(function(ifr) {
-          if (ifr.contentWindow === ev.source && !ifr._k160PlaySeen) {
-            ifr._k160PlaySeen = true;
-            // Wait 2.9s after playback actually starts so YouTube's center play/pause icons have 100% faded out!
-            revealYtIframeCleanly160(ifr, 2900);
-          }
-        });
-      }
+      if (!msg || msg.event !== 'infoDelivery' || !msg.info) return;
+      document.querySelectorAll('iframe[data-k157-yt="1"]').forEach(function(ifr) {
+        if (ifr.contentWindow !== ev.source) return;
+        ifr._k160MsgSeen = true;
+        if (typeof msg.info.currentTime === 'number' && msg.info.currentTime >= 1.2) {
+          revealYtIframeCleanly160(ifr, 0);
+        } else if (msg.info.playerState === 1 && !ifr._k160PlaySeen) {
+          ifr._k160PlaySeen = true;
+          revealYtIframeCleanly160(ifr, 1100);
+        }
+      });
     } catch (e) {}
   }
   window.addEventListener('message', onYtPostMessage160);
