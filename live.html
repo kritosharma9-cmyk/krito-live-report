@@ -64025,276 +64025,6 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 })();
 </script>
 <!-- ============================================================================
-     💳 SURGICAL SOFTWARE ADDON ONLY: PAYMENT COLL TOTAL OS + OR/SOR + DAY 1-31 + MGR MAP (v16.149-IDX)
-     - Paste right AFTER v16.148 & BEFORE </body> in index.html
-     - 0% change to Tertiary, Stock, Sell In, Sell Out, Target, CN/DN, or Auto-Mail
-     ============================================================================ -->
-<script>
-(function installPaymentCollRichParserAndPushV16149Idx() {
-    if (window._kritoV16149IdxPayRichInstalled) return;
-    window._kritoV16149IdxPayRichInstalled = true;
-
-    function normUp(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
-    function stripBrand(s) {
-        return normUp(s)
-            .replace(/[-–—]?\s*\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)\s*$/g, '')
-            .replace(/\s+/g, ' ').trim();
-    }
-    function comp(s) { return stripBrand(s).replace(/[^A-Z0-9]/g, ''); }
-    function coreName(s) {
-        return stripBrand(s)
-            .replace(/\s+-\s*[A-Z]{2,15}\s*$/, '')
-            .replace(/\s+(PVT|PRIVATE|LTD|LIMITED|RETAIL|STORES?|ENTERPRISES|APPARELS|GARMENTS|FASHION|FASHIONS|COLLECTION|TRADERS)\b/g, '')
-            .replace(/[^A-Z0-9]/g, '');
-    }
-    function toNum(v) {
-        if (typeof v === 'number') return isNaN(v) ? 0 : v;
-        var n = parseFloat(String(v || '0').replace(/[₹,%\s]/g, ''));
-        return isNaN(n) ? 0 : n;
-    }
-    function canonBrand(b) {
-        var u = normUp(b);
-        if (!u) return 'ARROW';
-        if (u === 'FM' || u.indexOf('FLYING') !== -1) return 'FLYING MACHINE';
-        if (u === 'ARW' || u === 'ARROW') return 'ARROW';
-        if (u === 'BS' || u.indexOf('BEN') !== -1) return 'BENSHERMAN';
-        return u;
-    }
-
-    if (typeof window.readAndMapKritoSelectedSheet === 'function' && !window.readAndMapKritoSelectedSheet._v16149Idx) {
-        var origReadPT = window.readAndMapKritoSelectedSheet;
-        window.readAndMapKritoSelectedSheet = function() {
-            var res = origReadPT.apply(this, arguments);
-            try {
-                var st = window._kritoPTState;
-                if (!st || st.activeTab !== 'PAYMENT COLL' || !st.workbook || !st.selectedSheet) return res;
-                var ws = st.workbook.Sheets[st.selectedSheet];
-                if (!ws) return res;
-                var matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-                if (!matrix || matrix.length < 2) return res;
-
-                var hdrIdx = 0;
-                for (var r = 0; r < Math.min(12, matrix.length); r++) {
-                    var line = (matrix[r] || []).map(function(c) { return String(c || '').toUpperCase().trim(); }).join('|');
-                    if (line.indexOf('TARGET') !== -1 || line.indexOf('COLLECTION') !== -1 || line.indexOf('O/S') !== -1 || line.indexOf('TOTAL OS') !== -1 || line.indexOf('DOOR') !== -1) {
-                        hdrIdx = r;
-                        break;
-                    }
-                }
-
-                var headers = matrix[hdrIdx] || [];
-                var colParty = 0, colDoorType = -1, colMgr = -1, colOS = -1, col60 = -1, colTarget = -1, colColl = -1;
-                var dateCols = [];
-
-                headers.forEach(function(h, cIdx) {
-                    if (h instanceof Date && !isNaN(h)) {
-                        dateCols.push({ idx: cIdx, day: h.getDate() });
-                        return;
-                    }
-                    var hs = normUp(h).replace(/[`'"]/g, '').trim();
-                    var hsCompact = hs.replace(/[^A-Z0-9+]/g, '');
-                    if (!hs) return;
-                    if (hs === 'ROW LABELS' || hs === 'DOOR' || hs === 'DOOR NAME' || hs === 'PARTY NAME' || hs === 'PARTY' || hs === 'COMPANY NAME' || hs === 'CUSTOMER NAME') {
-                        colParty = cIdx;
-                    } else if (hs.indexOf('DOOR TYPE') !== -1 || hs === 'TYPE' || hs === 'CHANNEL') {
-                        colDoorType = cIdx;
-                    } else if (hs.indexOf('MANAGED BY') !== -1 || hs === 'MANAGER' || hs === 'CLUSTER') {
-                        colMgr = cIdx;
-                    } else if (hs === 'O/S' || hs === 'OS' || hs === 'TOTAL O/S' || hs === 'TOTAL OS' || hsCompact === 'TOTALOS' || hs.indexOf('OUTSTANDING') !== -1 || hs === 'TOTAL') {
-                        if (colOS === -1) colOS = cIdx;
-                    } else if (hs.indexOf('60+') !== -1) {
-                        col60 = cIdx;
-                    } else if (hs.indexOf('TARGET') !== -1) {
-                        colTarget = cIdx;
-                    } else if (hs.indexOf('COLLECTION') !== -1 || hs === 'COLL' || hs === 'TOTAL COLLECTION') {
-                        colColl = cIdx;
-                    } else if (/^\d{4}-\d{2}-\d{2}/.test(hs)) {
-                        var dObj = new Date(hs);
-                        if (!isNaN(dObj)) dateCols.push({ idx: cIdx, day: dObj.getDate() });
-                    }
-                });
-
-                var brand = (typeof window.getKritoSafeBrand === 'function') ? window.getKritoSafeBrand() : 'ARROW';
-                var extraByParty = {};
-
-                for (var ri = hdrIdx + 1; ri < matrix.length; ri++) {
-                    var row = matrix[ri];
-                    if (!row) continue;
-                    var rawParty = normUp(row[colParty]);
-                    if (!rawParty || rawParty === 'NAN' || rawParty.indexOf('TOTAL') !== -1 || rawParty.indexOf('ROW LABELS') !== -1) continue;
-
-                    var mappedName = rawParty;
-                    if (typeof window.mapKritoPartyName === 'function') {
-                        var mr = window.mapKritoPartyName(rawParty, brand);
-                        if (mr && mr.name) mappedName = mr.name;
-                    }
-                    var pk = normUp(mappedName);
-                    var osVal = colOS >= 0 ? toNum(row[colOS]) : 0;
-                    var p60Val = col60 >= 0 ? toNum(row[col60]) : 0;
-                    var tgtVal = colTarget >= 0 ? toNum(row[colTarget]) : 0;
-                    var colVal = colColl >= 0 ? toNum(row[colColl]) : 0;
-                    var dType = colDoorType >= 0 ? (normUp(row[colDoorType]) || 'OR') : 'OR';
-                    var mgrTxt = colMgr >= 0 ? String(row[colMgr] || '').trim() : '';
-
-                    if (!extraByParty[pk]) {
-                        extraByParty[pk] = { os: 0, plus60: 0, target: 0, coll: 0, doorType: dType, manager: mgrTxt, dayMap: {} };
-                    }
-                    extraByParty[pk].os += osVal;
-                    extraByParty[pk].plus60 += p60Val;
-                    extraByParty[pk].target += tgtVal;
-                    extraByParty[pk].coll += colVal;
-                    if (dType && dType !== 'OR') extraByParty[pk].doorType = dType;
-                    if (mgrTxt && !extraByParty[pk].manager) extraByParty[pk].manager = mgrTxt;
-
-                    for (var di = 0; di < dateCols.length; di++) {
-                        var dc = dateCols[di];
-                        var dv = toNum(row[dc.idx]);
-                        if (dv !== 0) {
-                            var dk = String(dc.day);
-                            extraByParty[pk].dayMap[dk] = Math.round((extraByParty[pk].dayMap[dk] || 0) + dv);
-                        }
-                    }
-                }
-
-                if (Array.isArray(st.mappedRows)) {
-                    for (var mi = 0; mi < st.mappedRows.length; mi++) {
-                        var item = st.mappedRows[mi];
-                        var ex = extraByParty[normUp(item.party)];
-                        if (!ex) continue;
-                        if ((!item.os || item.os === 0) && ex.os !== 0) item.os = ex.os;
-                        if (ex.doorType) item.doorType = ex.doorType;
-                        if (ex.manager && !item.manager) item.manager = ex.manager;
-                        item.dayMap = ex.dayMap;
-                    }
-                }
-            } catch (e) {
-                console.warn('[v16.149-IDX] Payment extra parse note:', e);
-            }
-            return res;
-        };
-        window.readAndMapKritoSelectedSheet._v16149Idx = true;
-    }
-
-    if (typeof window.buildLiveTertiarySnapshotJsonV160 === 'function' && !window.buildLiveTertiarySnapshotJsonV160._v16149Idx) {
-        var origBuild149 = window.buildLiveTertiarySnapshotJsonV160;
-        window.buildLiveTertiarySnapshotJsonV160 = function() {
-            var snap = origBuild149.apply(this, arguments);
-            try {
-                if (!snap || !snap.datasets || !snap.datasets.PAYMENT_COLL) return snap;
-
-                var payDB = {};
-                try { payDB = Object.assign({}, JSON.parse(localStorage.getItem('krito_payment_db_v1') || '{}')); } catch (e) {}
-                if (window.kritoPaymentDB && typeof window.kritoPaymentDB === 'object') {
-                    Object.keys(window.kritoPaymentDB).forEach(function(b) {
-                        if (Array.isArray(window.kritoPaymentDB[b]) && window.kritoPaymentDB[b].length > 0) payDB[b] = window.kritoPaymentDB[b];
-                    });
-                }
-
-                Object.keys(payDB).forEach(function(rawB) {
-                    var rows = payDB[rawB];
-                    if (!Array.isArray(rows) || rows.length === 0) return;
-                    var br = canonBrand(rawB);
-                    var bMap = snap.datasets.PAYMENT_COLL[br];
-                    if (!bMap || typeof bMap !== 'object') return;
-
-                    var coreMgrMap = {};
-                    function ingestMgrFromDs(dsType) {
-                        var bDs = snap.datasets[dsType] && snap.datasets[dsType][br];
-                        if (!bDs) return;
-                        Object.keys(bDs).forEach(function(pk) {
-                            var po = bDs[pk];
-                            if (!po || !Array.isArray(po.stores)) return;
-                            po.stores.forEach(function(s) {
-                                if (!s || !s.party || !s.manager || s.manager === 'Unassigned') return;
-                                var c1 = comp(s.party), c2 = coreName(s.party);
-                                if (c1 && !coreMgrMap[c1]) coreMgrMap[c1] = s.manager;
-                                if (c2 && c2.length >= 4 && !coreMgrMap[c2]) coreMgrMap[c2] = s.manager;
-                                if (Array.isArray(s.subStores)) {
-                                    s.subStores.forEach(function(su) {
-                                        if (!su || !su.store) return;
-                                        var uc = coreName(su.store);
-                                        if (uc && uc.length >= 4 && !coreMgrMap[uc]) coreMgrMap[uc] = su.manager || s.manager;
-                                    });
-                                }
-                            });
-                        });
-                    }
-                    ingestMgrFromDs('TERTIARY');
-                    ingestMgrFromDs('STOCK');
-
-                    var metaByPeriod = {};
-                    rows.forEach(function(r) {
-                        if (!r || typeof r !== 'object') return;
-                        var mk = String(r.monthKey || r.Month || r.MONTH || '').trim().toUpperCase();
-                        var pCp = comp(r.party || r.rawParty || '');
-                        if (!pCp) return;
-                        var keys = mk ? [mk] : Object.keys(bMap);
-                        var fyK = String(r.fyKey || r['Year 2'] || '').trim();
-                        if (fyK) keys.push('FULL_FY::' + fyK);
-
-                        keys.forEach(function(pk) {
-                            if (!metaByPeriod[pk]) metaByPeriod[pk] = { byParty: {}, dayTot: {} };
-                            var mp = metaByPeriod[pk].byParty;
-                            if (!mp[pCp]) mp[pCp] = { doorType: normUp(r.doorType || 'OR') || 'OR', manager: String(r.manager || '').trim(), dayMap: {} };
-                            if (r.doorType && normUp(r.doorType) !== 'OR') mp[pCp].doorType = normUp(r.doorType);
-                            if (r.manager && !mp[pCp].manager) mp[pCp].manager = String(r.manager).trim();
-                            if (r.dayMap && typeof r.dayMap === 'object') {
-                                Object.keys(r.dayMap).forEach(function(dk) {
-                                    var v = Math.round(toNum(r.dayMap[dk]));
-                                    if (v !== 0) {
-                                        mp[pCp].dayMap[dk] = (mp[pCp].dayMap[dk] || 0) + v;
-                                        metaByPeriod[pk].dayTot[dk] = (metaByPeriod[pk].dayTot[dk] || 0) + v;
-                                    }
-                                });
-                            }
-                        });
-                    });
-
-                    Object.keys(bMap).forEach(function(pk) {
-                        var po = bMap[pk];
-                        var pm = metaByPeriod[pk];
-                        if (!po || !Array.isArray(po.stores)) return;
-                        if (pm) po.payDaily = pm.dayTot;
-                        var mgrChanged = false;
-                        po.stores.forEach(function(st) {
-                            if (!st) return;
-                            var stCp = comp(st.party);
-                            var hit = pm ? pm.byParty[stCp] : null;
-                            if (hit) {
-                                if (!st.ptMeta) st.ptMeta = {};
-                                st.ptMeta.doorType = hit.doorType;
-                                if (Object.keys(hit.dayMap).length > 0) st.ptMeta.dayMap = hit.dayMap;
-                                if ((!st.manager || st.manager === 'Unassigned') && hit.manager) {
-                                    st.manager = hit.manager;
-                                    mgrChanged = true;
-                                }
-                            }
-                            if (!st.manager || st.manager === 'Unassigned') {
-                                var fm = coreMgrMap[stCp] || coreMgrMap[coreName(st.party)];
-                                if (fm) { st.manager = fm; mgrChanged = true; }
-                            }
-                        });
-                        if (mgrChanged) {
-                            var mAgg = {};
-                            po.stores.forEach(function(s) {
-                                var mk = s.manager || 'Unassigned';
-                                if (!mAgg[mk]) mAgg[mk] = { manager: mk, stores: 0, qty: 0, mrp: 0, net: 0, disc: 0, discPct: 0 };
-                                mAgg[mk].stores++; mAgg[mk].qty += s.qty || 0; mAgg[mk].mrp += s.mrp || 0; mAgg[mk].net += s.net || 0;
-                            });
-                            po.managers = Object.values(mAgg).sort(function(a, b) { return (b.net || b.mrp) - (a.net || a.mrp); });
-                        }
-                    });
-                });
-            } catch (e) {
-                console.warn('[v16.149-IDX] Snapshot payment meta enrich note:', e);
-            }
-            return snap;
-        };
-        window.buildLiveTertiarySnapshotJsonV160._v16149Idx = true;
-    }
-})();
-</script>
-<!-- ============================================================================
      💳 SURGICAL LIVE LINK ADDON — PART 1 OF 2: PAYMENT COLLECTION COMMAND CENTER (v16.149A)
      - Paste right AFTER v16.147 & BEFORE </body> in live.html
      - STRICTLY active ONLY on PAYMENT_COLL tab (0% change on any other tab!)
@@ -65984,6 +65714,470 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 
   if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
     applyRedBoxFontsAndBadges152();
+  }
+})();
+</script>
+<!-- ============================================================================
+     🛡️ SURGICAL LIVE LINK FIX ONLY: PAYMENT COLL CHARTS (% LABELS + ANTI-HIJACK) + FREEZE PANES (v16.153-LIVE)
+     - Paste right AFTER v16.152 & directly BEFORE </body> in live.html
+     - Also remove accidentally pasted v16.149-IDX block from live.html
+     - 1. Blocks v16.50/v16.52 from overwriting Payment Coll Chart 2, Chart 3 & Chart 5
+     - 2. Fixes percentage trend labels showing "₹" instead of "%" (e.g. 28.8%, 43.1%)
+     - 3. Adds Excel-like Freeze Panes (Column + Row Freeze, default Party Frozen) on Payment Calling Sheet
+     - 0% change to any other tab!
+     ============================================================================ -->
+<script>
+(function installPaymentChartAccuracyPctLabelsAndFreezePanesV16153() {
+  if (window._kritoV16153LivePayFixInstalled) return;
+  window._kritoV16153LivePayFixInstalled = true;
+
+  var P = window._kritoPayDashV16149;
+  if (!P) return;
+
+  var esc = P.esc, fmtI = P.fmtI, fmtS = P.fmtS, fmtPct = P.fmtPct;
+
+  // =========================================================================
+  // 1. FREEZE PANES CSS FOR PAYMENT COLL CALLING SHEET
+  // =========================================================================
+  var css = [
+    '#kpay149CallingSheetCard table{border-collapse:separate !important;border-spacing:0 !important;width:max-content !important;min-width:100% !important;}',
+    '#kpay149CallingSheetCard thead th{position:sticky !important;top:0 !important;background:#f8fafc !important;z-index:35 !important;}',
+    '#kpay149CallingSheetCard tbody tr.total-row td{background:#eef2ff !important;font-weight:800 !important;}',
+    '.kpay153-frz-th-btn{display:inline-flex;align-items:center;gap:2px;margin-left:5px;padding:1px 5px;border-radius:4px;border:1px solid #cbd5e1;background:#ffffff;color:#475569;font-size:9.5px;font-weight:800;cursor:pointer;vertical-align:middle;line-height:1.2;}',
+    '.kpay153-frz-th-btn:hover{background:#e0f2fe;border-color:#0284c7;color:#0369a1;}',
+    '.kpay153-frz-th-btn.is-primary{border-color:#10b981;background:#ecfdf5;color:#047857;}',
+    '.kpay153-frz-th-btn.is-frozen{background:#0284c7 !important;color:#ffffff !important;border-color:#0369a1 !important;}',
+    '.kpay153-frz-row-btn{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:3px;border-radius:4px;border:1px solid transparent;background:transparent;color:#94a3b8;font-size:9.5px;cursor:pointer;padding:0;vertical-align:middle;}',
+    '#kpay149CallingSheetCard tr:hover .kpay153-frz-row-btn{border-color:#cbd5e1;background:#f8fafc;color:#475569;}',
+    '.kpay153-frz-row-btn.is-frozen{background:#0284c7 !important;color:#ffffff !important;border-color:#0369a1 !important;}',
+    '.kpay153-frz-col{position:sticky !important;background:#ffffff !important;}',
+    '#kpay149CallingSheetCard thead th.kpay153-frz-col{background:#f1f5f9 !important;}',
+    '#kpay149CallingSheetCard tbody tr.total-row td.kpay153-frz-col{background:#e0e7ff !important;}',
+    '.kpay153-frz-col-edge{border-right:2px solid #0284c7 !important;box-shadow:3px 0 6px -2px rgba(2,132,199,0.28) !important;}',
+    'tr.kpay153-frz-row > td{position:sticky !important;background:#f0f9ff !important;}',
+    'tr.kpay153-frz-row-edge > td{border-bottom:2px solid #0284c7 !important;box-shadow:0 3px 6px -2px rgba(2,132,199,0.24) !important;}',
+    '.kpay153-frz-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;background:#e0f2fe;border:1px solid #38bdf8;color:#0369a1;font-size:11px;font-weight:800;white-space:nowrap;}',
+    '.kpay153-frz-badge button{background:#0284c7;color:#fff;border:none;border-radius:5px;padding:2px 7px;font-size:10px;font-weight:800;cursor:pointer;}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV16153PayFreezeCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  // =========================================================================
+  // 2. FIX CHART DATA LABELS PLUGIN: SHOW "%" ON ACH% LINES & CLEAN "₹" ON BARS
+  //    (Strictly applies ONLY to Payment Coll canvases: id starts with "kpay")
+  // =========================================================================
+  function isPctDataset153(ds) {
+    if (!ds) return false;
+    if (ds._kpayIsPct) return true;
+    if (ds.yAxisID === 'yP' || ds.yAxisID === 'yPct') return true;
+    var lbl = String(ds.label || '');
+    return lbl.indexOf('%') !== -1 || lbl.toUpperCase().indexOf('ACH') !== -1;
+  }
+
+  function drawCleanPaymentChartLabels153(chart) {
+    try {
+      var ctx = chart.ctx;
+      if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
+      var cType = (chart.config && chart.config.type) || '';
+      var isHoriz = (chart.options && chart.options.indexAxis === 'y');
+      var isPie = (cType === 'doughnut' || cType === 'pie');
+      var area = chart.chartArea || { left: 0, right: chart.width, top: 0, bottom: chart.height };
+
+      ctx.save();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+
+      for (var dIdx = 0; dIdx < chart.data.datasets.length; dIdx++) {
+        var meta = chart.getDatasetMeta(dIdx);
+        if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
+        var ds = chart.data.datasets[dIdx];
+        var vals = ds.data || [];
+        var isPct = isPctDataset153(ds);
+        var isLine = (meta.type === 'line' || ds.type === 'line');
+        var totalPts = meta.data.length;
+
+        if (isPie) {
+          var pieSum = 0;
+          for (var k = 0; k < vals.length; k++) pieSum += Math.abs(Number(vals[k]) || 0);
+          for (var pi = 0; pi < meta.data.length; pi++) {
+            var rv = Number(vals[pi]) || 0;
+            if (rv <= 0) continue;
+            var elP = meta.data[pi];
+            var sweep = Math.abs((elP.endAngle || 0) - (elP.startAngle || 0));
+            if (sweep < 0.25) continue;
+            var pos = (typeof elP.tooltipPosition === 'function') ? elP.tooltipPosition() : { x: elP.x, y: elP.y };
+            var mTxt = String(Math.round(rv));
+            var sTxt = pieSum > 0 ? (((rv / pieSum) * 100).toFixed(1) + '%') : '';
+            ctx.font = '700 11px Inter, Arial, sans-serif';
+            var pw = Math.max(ctx.measureText(mTxt).width, ctx.measureText(sTxt).width) + 12;
+            var ph = 26;
+            ctx.fillStyle = 'rgba(15,23,42,0.82)';
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(pos.x - pw / 2, pos.y - ph / 2, pw, ph, 5) : ctx.rect(pos.x - pw / 2, pos.y - ph / 2, pw, ph);
+            ctx.fill();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(mTxt, pos.x, pos.y - 5);
+            ctx.font = '600 9.5px Inter, Arial, sans-serif';
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(sTxt, pos.x, pos.y + 7);
+          }
+          continue;
+        }
+
+        // Skip dashed target pace line clutter on 31-day chart (keep tooltip only)
+        if (Array.isArray(ds.borderDash) && ds.borderDash.length > 0 && totalPts > 6) continue;
+
+        for (var i = 0; i < totalPts; i++) {
+          var raw = vals[i];
+          if (raw === null || raw === undefined) continue;
+          var num = Number(raw);
+          if (!isFinite(num) || num === 0) continue;
+
+          // On 31-day daily cumulative line, label only points where bar increased or last point
+          if (isLine && !isPct && totalPts > 10 && i < totalPts - 1) {
+            var nextN = Number(vals[i + 1]);
+            if (isFinite(nextN) && nextN === num) continue;
+          }
+
+          var el = meta.data[i];
+          if (!el || !isFinite(el.x) || !isFinite(el.y)) continue;
+
+          var txt = isPct ? (num.toFixed(1) + '%') : fmtS(num);
+          ctx.font = isPct ? '800 11px Inter, Arial, sans-serif' : '700 10.5px Inter, Arial, sans-serif';
+
+          if (isHoriz) {
+            ctx.textBaseline = 'middle';
+            var tw = ctx.measureText(txt).width;
+            if (el.x + tw + 10 > chart.width - 4) {
+              ctx.textAlign = 'right';
+              ctx.fillStyle = '#ffffff';
+              ctx.fillText(txt, el.x - 6, el.y);
+            } else {
+              ctx.textAlign = 'left';
+              ctx.fillStyle = '#0f172a';
+              ctx.fillText(txt, el.x + 6, el.y);
+            }
+          } else if (isPct) {
+            var padX = 5, pillH = 16;
+            var pillW = Math.ceil(ctx.measureText(txt).width) + padX * 2;
+            var py = Math.max(area.top + 8, el.y - 14);
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(el.x - pillW / 2, py - pillH / 2, pillW, pillH, 4) : ctx.rect(el.x - pillW / 2, py - pillH / 2, pillW, pillH);
+            ctx.fill();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#fde68a';
+            ctx.fillText(txt, el.x, py);
+          } else {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            var dy = Math.max(area.top + 10, el.y - 4);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText(txt, el.x, dy);
+          }
+        }
+      }
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  function patchChartLabelPluginForPayment153() {
+    if (typeof window.Chart === 'undefined') return false;
+    var p = null;
+    try { if (window.Chart.registry && window.Chart.registry.plugins) p = window.Chart.registry.plugins.get('kritoDataLabelsV1652'); } catch (e) {}
+    if (!p && window.Chart.plugins && typeof window.Chart.plugins.getAll === 'function') {
+      var all = window.Chart.plugins.getAll();
+      for (var i = 0; i < all.length; i++) if (all[i] && all[i].id === 'kritoDataLabelsV1652') { p = all[i]; break; }
+    }
+    if (!p || typeof p.afterDatasetsDraw !== 'function') return false;
+    if (!p.afterDatasetsDraw._v16153Pay) {
+      var prevDraw153 = p.afterDatasetsDraw;
+      p.afterDatasetsDraw = function(chart) {
+        var cid = (chart && chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+        if (cid.indexOf('kpay') === 0) {
+          drawCleanPaymentChartLabels153(chart);
+          return;
+        }
+        return prevDraw153.apply(this, arguments);
+      };
+      p.afterDatasetsDraw._v16153Pay = true;
+    }
+    return true;
+  }
+  patchChartLabelPluginForPayment153();
+  setTimeout(patchChartLabelPluginForPayment153, 500);
+
+  // =========================================================================
+  // 3. BLOCK v16.50 / v16.52 FROM HIJACKING PAYMENT COLL CHARTS (TITLES + DATA)
+  // =========================================================================
+  P.buildChartsSectionHtml = function(D) {
+    var dailyTitle = D.hasExactDays
+      ? '📈 1. Daily Collection Bars + Cumulative Trend vs Target Pace'
+      : '📈 1. Date-Slab Collection Bars + Cumulative Trend vs Target';
+    return '' +
+      '<div class="kpay149-charts-grid">' +
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">' + dailyTitle + '</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartDaily" data-title="' + esc(dailyTitle) + '">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap-lg"><canvas id="kpayChartDaily"></canvas></div>' +
+        '</div>' +
+
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">🗓️ 2. Monthly Recovery Trend — Target vs Collected &amp; Ach %</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartMonthly" data-title="Monthly Recovery Trend — Target vs Collected & Ach %">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap-lg"><canvas id="kpayChartMonthly"></canvas></div>' +
+        '</div>' +
+
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">👨‍💼 3. Cluster Recovery — Target vs Collected &amp; Ach %</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartMgr" data-title="Cluster Payment Recovery Performance">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap"><canvas id="kpayChartMgr"></canvas></div>' +
+        '</div>' +
+
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">🏷️ 4. Brand Recovery Comparison (ARROW • FM • BENSHERMAN)</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartBrand" data-title="Brand Payment Recovery Comparison">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap"><canvas id="kpayChartBrand"></canvas></div>' +
+        '</div>' +
+
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">🚨 5. High-Priority Pending Balance &amp; 60+ Overdue Doors</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartTopRisk" data-title="High-Priority Pending Balance & 60+ Overdue Doors">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap"><canvas id="kpayChartTopRisk"></canvas></div>' +
+        '</div>' +
+
+        '<div class="kpay149-chart-card">' +
+          '<div class="kpay149-card-head"><div class="kpay149-card-title">🍩 6. Recovery Health Mix (Door Status Breakdown)</div><button type="button" class="kpay149-exp-btn" data-kpay149-expchart="kpayChartMix" data-title="Recovery Health Mix">⛶ Expand</button></div>' +
+          '<div class="kpay149-chart-wrap"><canvas id="kpayChartMix"></canvas></div>' +
+        '</div>' +
+      '</div>';
+  };
+
+  // =========================================================================
+  // 4. EXCEL-LIKE FREEZE PANES ON PAYMENT COLL CALLING SHEET
+  //    (Default: Frozen up to "Party / Door Name" + Click any Column or Row ❄️)
+  // =========================================================================
+  var PAY_FROZEN_COL = 2; // 0=#, 1=Priority, 2=Party/Door Name (Default Frozen!)
+  var PAY_FROZEN_ROW = -1;
+  var PAY_USER_TOUCHED_COL = false;
+
+  function applyPaymentFreezePanes153() {
+    var card = document.getElementById('kpay149CallingSheetCard');
+    if (!card) return;
+    var table = card.querySelector('table');
+    if (!table) return;
+    var thead = table.querySelector('thead');
+    var theadRow = thead ? thead.querySelector('tr') : null;
+    var tbody = table.querySelector('tbody');
+    if (!theadRow || !tbody) return;
+
+    var ths = Array.from(theadRow.children);
+    var bodyRows = Array.from(tbody.children).filter(function(r) { return r.tagName === 'TR'; });
+    var totalRow = bodyRows.find(function(r) { return r.classList.contains('total-row'); }) || null;
+    var dataRows = bodyRows.filter(function(r) { return !r.classList.contains('total-row'); });
+
+    // Mount column ❄️ buttons once
+    for (var c = 0; c < ths.length; c++) {
+      var th = ths[c];
+      if (!th.getAttribute('data-pay-orig-th')) th.setAttribute('data-pay-orig-th', (th.textContent || '').trim());
+      var origLbl = th.getAttribute('data-pay-orig-th') || '';
+      var isPartyCol = (c === 2);
+      var btn = th.querySelector('.kpay153-frz-th-btn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'kpay153-frz-th-btn' + (isPartyCol ? ' is-primary' : '');
+        btn.setAttribute('data-kpay153-fcol', String(c));
+        th.appendChild(btn);
+      }
+      var isFrz = (PAY_FROZEN_COL === c);
+      btn.classList.toggle('is-frozen', isFrz);
+      btn.textContent = isPartyCol ? (isFrz ? '❄️ Frozen' : '❄️ Freeze') : '❄️';
+      btn.title = isFrz ? ('Unfreeze ' + origLbl) : ('Freeze columns up to ' + origLbl);
+    }
+
+    // Mount row ❄️ buttons on data rows
+    for (var r = 0; r < dataRows.length; r++) {
+      var numTd = dataRows[r].children[0];
+      if (!numTd) continue;
+      if (!numTd.querySelector('.kpay153-frz-row-btn')) {
+        var rBtn = document.createElement('button');
+        rBtn.type = 'button';
+        rBtn.className = 'kpay153-frz-row-btn';
+        rBtn.setAttribute('data-kpay153-frow', String(r));
+        rBtn.textContent = '❄️';
+        rBtn.title = 'Freeze top rows up to Row ' + (r + 1);
+        numTd.appendChild(rBtn);
+      }
+      var rb = numTd.querySelector('.kpay153-frz-row-btn');
+      if (rb) rb.classList.toggle('is-frozen', r === PAY_FROZEN_ROW);
+    }
+
+    // Reset previous sticky styles cleanly
+    for (var ci = 0; ci < ths.length; ci++) {
+      ths[ci].classList.remove('kpay153-frz-col', 'kpay153-frz-col-edge');
+      ths[ci].style.left = '';
+      ths[ci].style.zIndex = '35';
+    }
+    for (var br = 0; br < bodyRows.length; br++) {
+      var tr = bodyRows[br];
+      tr.classList.remove('kpay153-frz-row', 'kpay153-frz-row-edge');
+      for (var j = 0; j < tr.children.length; j++) {
+        tr.children[j].classList.remove('kpay153-frz-col', 'kpay153-frz-col-edge');
+        tr.children[j].style.left = '';
+        tr.children[j].style.top = '';
+        tr.children[j].style.zIndex = '';
+      }
+    }
+
+    if (PAY_FROZEN_COL >= ths.length) PAY_FROZEN_COL = ths.length - 1;
+    var effRow = Math.min(PAY_FROZEN_ROW, dataRows.length - 1);
+
+    // Apply Column Freeze (sticky left offsets)
+    if (PAY_FROZEN_COL >= 0) {
+      var lefts = [], cumL = 0;
+      for (var k = 0; k <= PAY_FROZEN_COL; k++) {
+        lefts.push(cumL);
+        cumL += ths[k].getBoundingClientRect().width;
+      }
+      for (var hc = 0; hc <= PAY_FROZEN_COL; hc++) {
+        ths[hc].classList.add('kpay153-frz-col');
+        if (hc === PAY_FROZEN_COL) ths[hc].classList.add('kpay153-frz-col-edge');
+        ths[hc].style.left = lefts[hc] + 'px';
+        ths[hc].style.zIndex = '55';
+      }
+      for (var ri = 0; ri < bodyRows.length; ri++) {
+        var rowEl = bodyRows[ri];
+        for (var bc = 0; bc <= PAY_FROZEN_COL && bc < rowEl.children.length; bc++) {
+          var td = rowEl.children[bc];
+          td.classList.add('kpay153-frz-col');
+          if (bc === PAY_FROZEN_COL) td.classList.add('kpay153-frz-col-edge');
+          td.style.left = lefts[bc] + 'px';
+          td.style.zIndex = '20';
+        }
+      }
+    }
+
+    // Keep Σ TOTAL row sticky right below <thead>, and freeze top data rows below it if chosen
+    var theadH = thead ? thead.getBoundingClientRect().height : 34;
+    var cumTop = theadH;
+    if (totalRow) {
+      totalRow.classList.add('kpay153-frz-row');
+      if (effRow < 0) totalRow.classList.add('kpay153-frz-row-edge');
+      for (var tc = 0; tc < totalRow.children.length; tc++) {
+        totalRow.children[tc].style.top = cumTop + 'px';
+        totalRow.children[tc].style.zIndex = (PAY_FROZEN_COL >= 0 && tc <= PAY_FROZEN_COL) ? '48' : '32';
+      }
+      cumTop += totalRow.getBoundingClientRect().height;
+    }
+    if (effRow >= 0) {
+      for (var fr = 0; fr <= effRow; fr++) {
+        var fTr = dataRows[fr];
+        fTr.classList.add('kpay153-frz-row');
+        if (fr === effRow) fTr.classList.add('kpay153-frz-row-edge');
+        for (var fc = 0; fc < fTr.children.length; fc++) {
+          fTr.children[fc].style.top = cumTop + 'px';
+          fTr.children[fc].style.zIndex = (PAY_FROZEN_COL >= 0 && fc <= PAY_FROZEN_COL) ? '44' : '28';
+        }
+        cumTop += fTr.getBoundingClientRect().height;
+      }
+    }
+
+    // Status Pill in Calling Sheet Header
+    var headBar = card.querySelector('.kpay149-card-head');
+    if (headBar) {
+      var oldB = document.getElementById('kpay153FreezeStatusPill');
+      if (PAY_FROZEN_COL < 0 && effRow < 0) {
+        if (oldB) oldB.remove();
+      } else {
+        var parts = [];
+        if (PAY_FROZEN_COL >= 0 && ths[PAY_FROZEN_COL]) parts.push('Col: ' + (ths[PAY_FROZEN_COL].getAttribute('data-pay-orig-th') || '').replace(/\(Click.*\)/i, '').trim());
+        if (effRow >= 0) parts.push('Rows: 1–' + (effRow + 1));
+        if (!oldB) {
+          oldB = document.createElement('span');
+          oldB.id = 'kpay153FreezeStatusPill';
+          oldB.className = 'kpay153-frz-badge';
+          var titleBox = headBar.firstElementChild;
+          if (titleBox) titleBox.appendChild(oldB);
+        }
+        oldB.innerHTML = '<span>❄️ ' + esc(parts.join(' | ')) + '</span><button type="button" data-kpay153-unfreeze="1">✖ Unfreeze</button>';
+      }
+    }
+  }
+
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var fCol = t.closest('[data-kpay153-fcol]');
+    if (fCol) {
+      ev.preventDefault(); ev.stopPropagation();
+      var ci = parseInt(fCol.getAttribute('data-kpay153-fcol') || '-1', 10);
+      PAY_USER_TOUCHED_COL = true;
+      PAY_FROZEN_COL = (PAY_FROZEN_COL === ci) ? -1 : ci;
+      applyPaymentFreezePanes153();
+      return;
+    }
+
+    var fRow = t.closest('[data-kpay153-frow]');
+    if (fRow) {
+      ev.preventDefault(); ev.stopPropagation();
+      var ri = parseInt(fRow.getAttribute('data-kpay153-frow') || '-1', 10);
+      PAY_FROZEN_ROW = (PAY_FROZEN_ROW === ri) ? -1 : ri;
+      applyPaymentFreezePanes153();
+      return;
+    }
+
+    if (t.closest('[data-kpay153-unfreeze="1"]')) {
+      ev.preventDefault(); ev.stopPropagation();
+      PAY_USER_TOUCHED_COL = true;
+      PAY_FROZEN_COL = -1;
+      PAY_FROZEN_ROW = -1;
+      applyPaymentFreezePanes153();
+      return;
+    }
+
+    if (t.closest('#kritoPayCollDashRootV16149')) {
+      setTimeout(applyPaymentFreezePanes153, 35);
+    }
+  }, true);
+
+  document.addEventListener('change', function(ev) {
+    if (ev.target && (ev.target.id === 'kpay149MgrSel' || ev.target.id === 'kpay149SortSel')) {
+      setTimeout(applyPaymentFreezePanes153, 35);
+    }
+  }, true);
+
+  document.addEventListener('input', function(ev) {
+    if (ev.target && ev.target.id === 'kpay149SearchInp') {
+      setTimeout(applyPaymentFreezePanes153, 220);
+    }
+  }, true);
+
+  window.addEventListener('resize', function() {
+    if (P.isPaymentModeActive && P.isPaymentModeActive()) {
+      applyPaymentFreezePanes153();
+    }
+  });
+
+  // Apply cleanly after every renderApp
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16153Live) {
+    var origRender153 = window.renderApp;
+    window.renderApp = renderApp = function() {
+      var res = origRender153.apply(this, arguments);
+      if (P.isPaymentModeActive && P.isPaymentModeActive()) {
+        patchChartLabelPluginForPayment153();
+        requestAnimationFrame(applyPaymentFreezePanes153);
+      }
+      return res;
+    };
+    window.renderApp._v16153Live = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && P.isPaymentModeActive && P.isPaymentModeActive()) {
+    patchChartLabelPluginForPayment153();
+    if (typeof window.renderApp === 'function') window.renderApp();
   }
 })();
 </script>
