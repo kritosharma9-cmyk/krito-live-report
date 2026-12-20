@@ -66181,5 +66181,161 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   }
 })();
 </script>
+<!-- ============================================================================
+     ❄️ SURGICAL FREEZE PANES FIX ONLY FOR PAYMENT COLL CALLING SHEET (v16.154-LIVE)
+     - Paste right AFTER v16.153-LIVE & directly BEFORE </body> in live.html (no delete needed)
+     - Fixes: (1) Frozen column headers staying locked above scrolling headers (z-index 105 vs 80),
+       (2) Neutralizes v16.39 tfoot hijack inside Payment Coll so THEAD is Row 1 & Σ TOTAL is Row 2,
+       (3) Pixel-exact left & top freeze offsets on scroll, filter, sort & Full Screen
+     - 0% change to any other tab!
+     ============================================================================ -->
+<script>
+(function fixPaymentCollFreezePanesZIndexAndTopTotalV16154() {
+  if (window._kritoV16154PayFreezeFixInstalled) return;
+  window._kritoV16154PayFreezeFixInstalled = true;
+
+  var css = [
+    /* 1. Neutralize v16.39 / v16.40 tfoot top-total hijack STRICTLY inside Payment Coll dashboard ONLY */
+    '#kritoPayCollDashRootV16149 table > tfoot.krito-top-total-tfoot-v1639{display:none !important;}',
+    '#kritoPayCollDashRootV16149 table.krito-has-top-total-v1639 > thead{display:table-header-group !important;}',
+    '#kritoPayCollDashRootV16149 table.krito-has-top-total-v1639 > tbody > tr.total-row.krito-bottom-tot-hidden-v1639{display:table-row !important;}',
+
+    /* 2. Calling Sheet Table: Crisp Excel Sticky Z-Index Stack */
+    '#kpay149CallingSheetCard table{border-collapse:separate !important;border-spacing:0 !important;width:max-content !important;min-width:100% !important;}',
+    '#kpay149CallingSheetCard th, #kpay149CallingSheetCard td{background-clip:padding-box !important;}',
+
+    /* Layer A: Non-frozen THEAD header cells -> Row 1 at top: 0px, z-index 80 */
+    '#kpay149CallingSheetCard table > thead > tr > th{position:sticky !important;top:0px !important;z-index:80 !important;background:#f8fafc !important;border-bottom:2px solid #cbd5e1 !important;}',
+
+    /* Layer B: FROZEN CORNER THEAD header cells -> ALWAYS ABOVE scrolling headers! z-index 105 */
+    '#kpay149CallingSheetCard table > thead > tr > th.kpay153-frz-col{position:sticky !important;top:0px !important;z-index:105 !important;background:#f1f5f9 !important;}',
+    '#kpay149CallingSheetCard table > thead > tr > th.kpay153-frz-col-edge{border-right:2.5px solid #0284c7 !important;box-shadow:4px 0 8px -3px rgba(2,132,199,0.35) !important;}',
+
+    /* Layer C: Non-frozen Σ TOTAL row -> Sticky Row 2 right below THEAD, z-index 60 */
+    '#kpay149CallingSheetCard table > tbody > tr.total-row > td{position:sticky !important;z-index:60 !important;background:#eef2ff !important;color:#1e1b4b !important;font-weight:800 !important;border-top:1px solid #c7d2fe !important;border-bottom:2px solid #4f46e5 !important;}',
+
+    /* Layer D: FROZEN CORNER Σ TOTAL row + left columns -> z-index 75 */
+    '#kpay149CallingSheetCard table > tbody > tr.total-row > td.kpay153-frz-col{position:sticky !important;z-index:75 !important;background:#e0e7ff !important;}',
+    '#kpay149CallingSheetCard table > tbody > tr.total-row > td.kpay153-frz-col-edge{border-right:2.5px solid #0284c7 !important;box-shadow:4px 0 8px -3px rgba(2,132,199,0.35) !important;}',
+
+    /* Layer E: Frozen Left Columns on normal data rows -> z-index 30 */
+    '#kpay149CallingSheetCard table > tbody > tr:not(.total-row) > td.kpay153-frz-col{position:sticky !important;z-index:30 !important;background:#ffffff !important;}',
+    '#kpay149CallingSheetCard table > tbody > tr:not(.total-row) > td.kpay153-frz-col-edge{border-right:2.5px solid #0284c7 !important;box-shadow:4px 0 8px -3px rgba(2,132,199,0.32) !important;}',
+
+    /* Layer F: User-Frozen Top Data Rows -> z-index 40 (scrolling) / 50 (frozen corner) */
+    '#kpay149CallingSheetCard table > tbody > tr:not(.total-row).kpay153-frz-row > td{position:sticky !important;z-index:40 !important;background:#f0f9ff !important;}',
+    '#kpay149CallingSheetCard table > tbody > tr:not(.total-row).kpay153-frz-row > td.kpay153-frz-col{position:sticky !important;z-index:50 !important;background:#e0f2fe !important;}',
+    '#kpay149CallingSheetCard table > tbody > tr:not(.total-row).kpay153-frz-row-edge > td{border-bottom:2px solid #0284c7 !important;box-shadow:0 3px 6px -2px rgba(2,132,199,0.28) !important;}',
+
+    /* Manager Summary table inside Payment Coll: clean sticky THEAD */
+    '#kritoPayCollDashRootV16149 .kpay149-card:not(#kpay149CallingSheetCard) table > thead > tr > th{position:sticky !important;top:0px !important;z-index:25 !important;background:#f8fafc !important;}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV16154PayFreezeFixCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  function recalcExactPaymentFreezeOffsets154() {
+    var card = document.getElementById('kpay149CallingSheetCard');
+    if (!card) return;
+    var table = card.querySelector('table');
+    if (!table) return;
+    var thead = table.querySelector('thead');
+    var theadRow = thead ? thead.querySelector('tr') : null;
+    var tbody = table.querySelector('tbody');
+    if (!theadRow || !tbody) return;
+
+    var ths = Array.from(theadRow.children);
+    var bodyRows = Array.from(tbody.children).filter(function(r) { return r.tagName === 'TR'; });
+    var totalRow = bodyRows.find(function(r) { return r.classList.contains('total-row'); }) || null;
+    var dataRows = bodyRows.filter(function(r) { return !r.classList.contains('total-row'); });
+
+    var maxFrzCol = -1;
+    for (var c = 0; c < ths.length; c++) {
+      if (ths[c].classList.contains('kpay153-frz-col')) maxFrzCol = c;
+    }
+
+    if (maxFrzCol >= 0) {
+      var lefts = [];
+      var cumL = 0;
+      for (var k = 0; k <= maxFrzCol; k++) {
+        lefts.push(cumL);
+        cumL += Math.round(ths[k].getBoundingClientRect().width);
+      }
+      for (var hc = 0; hc <= maxFrzCol; hc++) {
+        ths[hc].style.left = lefts[hc] + 'px';
+      }
+      for (var ri = 0; ri < bodyRows.length; ri++) {
+        var rowEl = bodyRows[ri];
+        for (var bc = 0; bc <= maxFrzCol && bc < rowEl.children.length; bc++) {
+          rowEl.children[bc].style.left = lefts[bc] + 'px';
+        }
+      }
+    }
+
+    var cumTop = Math.round(theadRow.getBoundingClientRect().height || 34);
+    if (totalRow) {
+      for (var tc = 0; tc < totalRow.children.length; tc++) {
+        totalRow.children[tc].style.top = cumTop + 'px';
+      }
+      cumTop += Math.round(totalRow.getBoundingClientRect().height || 34);
+    }
+    for (var dr = 0; dr < dataRows.length; dr++) {
+      var dTr = dataRows[dr];
+      if (!dTr.classList.contains('kpay153-frz-row')) continue;
+      for (var dc = 0; dc < dTr.children.length; dc++) {
+        dTr.children[dc].style.top = cumTop + 'px';
+      }
+      cumTop += Math.round(dTr.getBoundingClientRect().height || 32);
+    }
+  }
+
+  function scheduleRecalc154() {
+    requestAnimationFrame(function() {
+      recalcExactPaymentFreezeOffsets154();
+      setTimeout(recalcExactPaymentFreezeOffsets154, 60);
+    });
+  }
+
+  /* Capture phase so it always runs right after v16.153 freeze button clicks */
+  document.addEventListener('click', function(ev) {
+    if (ev.target && ev.target.closest && ev.target.closest('#kritoPayCollDashRootV16149')) {
+      scheduleRecalc154();
+    }
+  }, true);
+
+  document.addEventListener('change', function(ev) {
+    if (ev.target && (ev.target.id === 'kpay149MgrSel' || ev.target.id === 'kpay149SortSel')) {
+      scheduleRecalc154();
+    }
+  }, true);
+
+  document.addEventListener('input', function(ev) {
+    if (ev.target && ev.target.id === 'kpay149SearchInp') {
+      setTimeout(recalcExactPaymentFreezeOffsets154, 240);
+    }
+  }, true);
+
+  window.addEventListener('resize', scheduleRecalc154);
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16154Pay) {
+    var origRender154 = window.renderApp;
+    window.renderApp = renderApp = function() {
+      var res = origRender154.apply(this, arguments);
+      var P = window._kritoPayDashV16149;
+      if (P && P.isPaymentModeActive && P.isPaymentModeActive()) {
+        scheduleRecalc154();
+      }
+      return res;
+    };
+    window.renderApp._v16154Pay = true;
+  }
+
+  if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+    scheduleRecalc154();
+  }
+})();
+</script>
 </body>
 </html>
