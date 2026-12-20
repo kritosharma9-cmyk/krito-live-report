@@ -66509,5 +66509,575 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   }
 })();
 </script>
+<!-- ============================================================================
+     🔐 SURGICAL LIVE LINK ADDON: SMOOTH LOADING + ANIMATED PIN GATE (v16.156-LIVE)
+     - Paste right AFTER v16.155-LIVE & directly BEFORE </body> in live.html
+     - Unified dark-glass loading progress -> smooth morph into animated PIN card
+     - Wrong PIN: red shake + real gravity-drop bouncing dots (no ugly alert!)
+     - Correct PIN: merge-to-emerald checkmark + "Welcome back" -> full self-cleanup (0% lag!)
+     - 0% change to BA Portal, Tertiary, Payment Coll, Freeze Panes, or Telemetry
+     ============================================================================ -->
+<script>
+(function installSmoothLoadingAndAnimatedPinGateV16156() {
+  if (window._kritoV16156GateInstalled) return;
+  window._kritoV16156GateInstalled = true;
+
+  var sp156 = new URLSearchParams(window.location.search || '');
+  if (sp156.get('ba') === '1' || sp156.has('ba_unit') || sp156.has('unit_name')) return;
+
+  var css = [
+    '@keyframes k156FadeIn{from{opacity:0;transform:translate3d(0,12px,0) scale(0.98);}to{opacity:1;transform:translate3d(0,0,0) scale(1);}}',
+    '@keyframes k156Shimmer{0%{transform:translate3d(-100%,0,0);}100%{transform:translate3d(260%,0,0);}}',
+    '@keyframes k156Spin{to{transform:rotate(360deg);}}',
+    '@keyframes k156Shake{0%,100%{transform:translate3d(0,0,0);}18%{transform:translate3d(-7px,0,0);}36%{transform:translate3d(7px,0,0);}54%{transform:translate3d(-5px,0,0);}72%{transform:translate3d(4px,0,0);}88%{transform:translate3d(-2px,0,0);}}',
+    '@keyframes k156DotPop{0%{transform:scale(0.55);opacity:0.4;}100%{transform:scale(1);opacity:1;}}',
+    '@keyframes k156CheckPop{0%{transform:scale(0.35);opacity:0;}65%{transform:scale(1.14);opacity:1;}100%{transform:scale(1);opacity:1;}}',
+    '@keyframes k156Caret{0%,49%{opacity:1;}50%,100%{opacity:0;}}',
+    '@keyframes k156SlideUpTxt{from{opacity:0;transform:translate3d(0,10px,0);}to{opacity:1;transform:translate3d(0,0,0);}}',
+
+    '#kritoGateOverlayV16156{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 20% 20%,rgba(30,41,59,0.96) 0%,rgba(9,13,24,0.98) 70%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:opacity 0.34s cubic-bezier(0.22,1,0.36,1),transform 0.34s cubic-bezier(0.22,1,0.36,1);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}',
+    '#kritoGateOverlayV16156.is-exiting{opacity:0;transform:scale(1.025);pointer-events:none;}',
+
+    '.k156-card{position:relative;width:100%;max-width:400px;background:linear-gradient(160deg,#111827 0%,#0b1120 100%);border:1px solid rgba(148,163,184,0.22);border-radius:20px;padding:28px 26px 26px;box-shadow:0 28px 65px rgba(0,0,0,0.6),0 0 0 1px rgba(255,255,255,0.04) inset;color:#f8fafc;animation:k156FadeIn 0.38s cubic-bezier(0.22,1,0.36,1) both;overflow:visible;}',
+    '.k156-brand-row{display:flex;align-items:center;gap:11px;margin-bottom:20px;}',
+    '.k156-logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#4f46e5 0%,#10b981 100%);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;box-shadow:0 6px 18px rgba(79,70,229,0.38);flex-shrink:0;}',
+    '.k156-title{font-size:16px;font-weight:800;letter-spacing:-0.015em;color:#f8fafc;line-height:1.2;}',
+    '.k156-sub{font-size:11.5px;color:#94a3b8;font-weight:500;margin-top:2px;}',
+
+    '.k156-load-box{display:flex;flex-direction:column;gap:12px;padding:6px 0 2px;}',
+    '.k156-load-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#cbd5e1;}',
+    '.k156-track{position:relative;width:100%;height:7px;border-radius:99px;background:rgba(148,163,184,0.18);overflow:hidden;}',
+    '.k156-fill{position:relative;height:100%;width:18%;border-radius:99px;background:linear-gradient(90deg,#6366f1 0%,#10b981 100%);transition:width 0.28s cubic-bezier(0.22,1,0.36,1);overflow:hidden;}',
+    '.k156-fill::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.55),transparent);animation:k156Shimmer 1.25s linear infinite;}',
+    '.k156-load-hint{font-size:11px;color:#64748b;font-weight:600;display:flex;align-items:center;gap:6px;}',
+    '.k156-mini-spin{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,0.28);border-top-color:#ffffff;animation:k156Spin 0.7s linear infinite;display:inline-block;flex-shrink:0;}',
+
+    '.k156-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}',
+    '.k156-lbl{font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:0.03em;text-transform:uppercase;}',
+    '.k156-readonly{height:44px;border-radius:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(148,163,184,0.2);padding:0 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e2e8f0;font-size:13px;font-weight:700;}',
+    '.k156-readonly-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35);font-weight:800;}',
+
+    '.k156-pin-shell{position:relative;height:48px;border-radius:11px;background:#090f1d;border:1.5px solid rgba(148,163,184,0.28);display:flex;align-items:center;padding:0 44px 0 14px;transition:border-color 0.2s ease,box-shadow 0.2s ease;overflow:visible;}',
+    '.k156-pin-shell.is-focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,0.22);}',
+    '.k156-pin-shell.is-error{border-color:#ef4444 !important;box-shadow:0 0 0 3px rgba(239,68,68,0.22) !important;animation:k156Shake 0.42s ease-in-out;}',
+    '.k156-pin-shell.is-success{border-color:#10b981 !important;box-shadow:0 0 0 3px rgba(16,185,129,0.24) !important;}',
+
+    '.k156-real-inp{position:absolute;inset:0;width:100%;height:100%;padding:0 44px 0 14px;background:transparent;border:none;outline:none;color:transparent;caret-color:transparent;font-size:15px;font-weight:700;letter-spacing:0.18em;z-index:3;}',
+    '.k156-real-inp.is-visible{color:#f8fafc;caret-color:#818cf8;letter-spacing:0.12em;}',
+
+    '.k156-dots-layer{position:relative;display:flex;align-items:center;gap:8px;height:100%;width:100%;pointer-events:none;z-index:2;overflow:hidden;}',
+    '.k156-placeholder{color:#475569;font-size:13px;font-weight:600;letter-spacing:0;}',
+    '.k156-dot{width:8.5px;height:8.5px;border-radius:50%;background:#f8fafc;display:inline-block;flex-shrink:0;animation:k156DotPop 0.16s ease-out both;transition:transform 0.28s cubic-bezier(0.22,1,0.36,1),opacity 0.24s ease;}',
+    '.k156-peek{color:#f8fafc;font-size:15px;font-weight:800;line-height:1;width:9px;text-align:center;flex-shrink:0;}',
+    '.k156-caret{width:1.8px;height:18px;background:#818cf8;border-radius:2px;animation:k156Caret 1s infinite;flex-shrink:0;}',
+
+    '.k156-check-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4;}',
+    '.k156-check-circle{width:28px;height:28px;border-radius:50%;background:#10b981;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;box-shadow:0 4px 14px rgba(16,185,129,0.5);animation:k156CheckPop 0.34s cubic-bezier(0.22,1,0.36,1) both;}',
+
+    '.k156-eye-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:none;background:transparent;color:#94a3b8;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;z-index:5;transition:color 0.15s,background 0.15s;}',
+    '.k156-eye-btn:hover{color:#f8fafc;background:rgba(255,255,255,0.08);}',
+
+    '.k156-err-msg{min-height:18px;font-size:11.5px;font-weight:700;color:#f87171;margin:-6px 0 10px;opacity:0;transform:translate3d(0,-4px,0);transition:opacity 0.2s ease,transform 0.2s ease;}',
+    '.k156-err-msg.is-show{opacity:1;transform:translate3d(0,0,0);}',
+
+    '.k156-submit-btn{position:relative;width:100%;height:46px;border:none;border-radius:11px;background:linear-gradient(135deg,#f8fafc 0%,#e2e8f0 100%);color:#0f172a;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden;transition:background 0.22s ease,color 0.22s ease,transform 0.12s ease;}',
+    '.k156-submit-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 22px rgba(255,255,255,0.14);}',
+    '.k156-submit-btn:active:not(:disabled){transform:translateY(0);}',
+    '.k156-submit-btn.is-verifying{background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);cursor:wait;}',
+    '.k156-submit-btn.is-welcome{background:linear-gradient(135deg,#059669 0%,#10b981 100%);color:#ffffff;}',
+    '.k156-btn-lbl{display:inline-flex;align-items:center;gap:7px;animation:k156SlideUpTxt 0.24s cubic-bezier(0.22,1,0.36,1) both;}',
+
+    '.k156-gravity-dot{position:fixed;width:8.5px;height:8.5px;border-radius:50%;background:#fca5a5;pointer-events:none;z-index:2147483050;will-change:transform,opacity;}'
+  ].join('\n');
+
+  var stEl = document.createElement('style');
+  stEl.id = 'kritoV16156GateCss';
+  stEl.textContent = css;
+  document.head.appendChild(stEl);
+
+  var overlay = null;
+  var pollTimer = null;
+  var peekTimer = null;
+  var gateMode = '';
+  var pinVal = '';
+  var peekIndex = -1;
+  var showPlain = false;
+  var isBusy = false;
+  var activeTitleCache = 'KRITO Live Report';
+
+  function esc156(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function destroyGateCompletely156(animateFade) {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (peekTimer) { clearTimeout(peekTimer); peekTimer = null; }
+    gateMode = 'DONE';
+    if (!overlay) return;
+    var el = overlay;
+    overlay = null;
+
+    function finalClean() {
+      try { el.remove(); } catch (e) {}
+      var cssNode = document.getElementById('kritoV16156GateCss');
+      if (cssNode) try { cssNode.remove(); } catch (e) {}
+    }
+
+    if (animateFade) {
+      el.classList.add('is-exiting');
+      setTimeout(finalClean, 360);
+    } else {
+      finalClean();
+    }
+  }
+
+  function ensureOverlayEl156() {
+    if (overlay && document.body.contains(overlay)) return overlay;
+    overlay = document.createElement('div');
+    overlay.id = 'kritoGateOverlayV16156';
+    overlay.innerHTML =
+      '<div class="k156-card" id="k156Card">' +
+        '<div class="k156-brand-row">' +
+          '<div class="k156-logo">K</div>' +
+          '<div>' +
+            '<div class="k156-title" id="k156HeadTitle">KRITO Live Tracker</div>' +
+            '<div class="k156-sub" id="k156HeadSub">Preparing your live dashboard...</div>' +
+          '</div>' +
+        '</div>' +
+        '<div id="k156Body"></div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  function renderLoadingView156(statusText, pctNum) {
+    ensureOverlayEl156();
+    var body = document.getElementById('k156Body');
+    var sub = document.getElementById('k156HeadSub');
+    if (sub) sub.textContent = 'Syncing encrypted live report data';
+
+    if (gateMode !== 'LOADING') {
+      gateMode = 'LOADING';
+      if (body) {
+        body.innerHTML =
+          '<div class="k156-load-box">' +
+            '<div class="k156-load-row"><span id="k156LoadTxt">Loading Live Report...</span><span id="k156LoadPct" style="color:#6ee7b7;">20%</span></div>' +
+            '<div class="k156-track"><div class="k156-fill" id="k156LoadFill" style="width:20%;"></div></div>' +
+            '<div class="k156-load-hint"><span class="k156-mini-spin" style="border-top-color:#818cf8;"></span><span>Fast-loading multi-year data shards...</span></div>' +
+          '</div>';
+      }
+    }
+
+    var tEl = document.getElementById('k156LoadTxt');
+    var pEl = document.getElementById('k156LoadPct');
+    var fEl = document.getElementById('k156LoadFill');
+    var pct = Math.max(15, Math.min(99, Math.round(pctNum || 22)));
+    if (tEl && statusText) tEl.textContent = statusText;
+    if (pEl) pEl.textContent = pct + '%';
+    if (fEl) fEl.style.width = pct + '%';
+  }
+
+  function renderDotsInsidePinShell156() {
+    var layer = document.getElementById('k156DotsLayer');
+    var realInp = document.getElementById('k156PinInput');
+    if (!layer || !realInp) return;
+
+    if (showPlain) {
+      realInp.classList.add('is-visible');
+      layer.style.visibility = 'hidden';
+      return;
+    }
+
+    realInp.classList.remove('is-visible');
+    layer.style.visibility = 'visible';
+
+    var focused = (document.activeElement === realInp);
+    if (!pinVal) {
+      layer.innerHTML = focused
+        ? '<span class="k156-caret"></span><span class="k156-placeholder">Enter Access PIN</span>'
+        : '<span class="k156-placeholder">Enter Access PIN</span>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < pinVal.length; i++) {
+      if (i === peekIndex) {
+        html += '<span class="k156-peek">' + esc156(pinVal.charAt(i)) + '</span>';
+      } else {
+        html += '<span class="k156-dot" data-didx="' + i + '"></span>';
+      }
+    }
+    if (focused && !isBusy) html += '<span class="k156-caret"></span>';
+    layer.innerHTML = html;
+  }
+
+  function setGateBtnState156(mode) {
+    var btn = document.getElementById('k156SubmitBtn');
+    if (!btn) return;
+    btn.classList.remove('is-verifying', 'is-welcome');
+    if (mode === 'VERIFY') {
+      btn.disabled = true;
+      btn.classList.add('is-verifying');
+      btn.innerHTML = '<span class="k156-btn-lbl"><span class="k156-mini-spin"></span><span>Verifying...</span></span>';
+    } else if (mode === 'WELCOME') {
+      btn.disabled = true;
+      btn.classList.add('is-welcome');
+      btn.innerHTML = '<span class="k156-btn-lbl"><span>✓</span><span>Welcome back</span></span>';
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = '<span class="k156-btn-lbl"><span>🔓</span><span>Unlock Report</span></span>';
+    }
+  }
+
+  function runWrongPinGravityDrop156() {
+    var shell = document.getElementById('k156PinShell');
+    var layer = document.getElementById('k156DotsLayer');
+    var btn = document.getElementById('k156SubmitBtn');
+    var errEl = document.getElementById('k156ErrMsg');
+    if (!shell || !layer) return;
+
+    var dotEls = Array.from(layer.querySelectorAll('.k156-dot, .k156-peek'));
+    var shellRect = shell.getBoundingClientRect();
+    var btnRect = btn ? btn.getBoundingClientRect() : { top: shellRect.bottom + 30 };
+    var floorY = btnRect.top - 5;
+
+    var particles = [];
+    var count = dotEls.length > 0 ? dotEls.length : Math.min(Math.max(pinVal.length, 4), 10);
+
+    for (var i = 0; i < count; i++) {
+      var rect = dotEls[i] ? dotEls[i].getBoundingClientRect() : { left: shellRect.left + 18 + i * 16, top: shellRect.top + 19 };
+      var pEl = document.createElement('div');
+      pEl.className = 'k156-gravity-dot';
+      pEl.style.left = Math.round(rect.left) + 'px';
+      pEl.style.top = Math.round(rect.top) + 'px';
+      document.body.appendChild(pEl);
+      particles.push({
+        el: pEl,
+        x: 0,
+        y: 0,
+        startY: rect.top,
+        vx: (Math.random() - 0.5) * 3.4,
+        vy: -(1.2 + Math.random() * 2.2),
+        bounced: false,
+        alpha: 1
+      });
+    }
+
+    pinVal = '';
+    peekIndex = -1;
+    var realInp = document.getElementById('k156PinInput');
+    if (realInp) realInp.value = '';
+    renderDotsInsidePinShell156();
+
+    shell.classList.remove('is-error');
+    void shell.offsetWidth;
+    shell.classList.add('is-error');
+    if (errEl) {
+      errEl.textContent = 'Incorrect PIN. Please try again.';
+      errEl.classList.add('is-show');
+    }
+
+    var startMs = performance.now();
+    function step(now) {
+      var elapsed = now - startMs;
+      var alive = false;
+      for (var j = 0; j < particles.length; j++) {
+        var pt = particles[j];
+        pt.vy += 0.78;
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+
+        if (!pt.bounced && (pt.startY + pt.y) >= floorY) {
+          pt.y = floorY - pt.startY;
+          pt.vy = -Math.abs(pt.vy) * 0.42;
+          pt.vx *= 1.35;
+          pt.bounced = true;
+        }
+        if (elapsed > 360) {
+          pt.alpha = Math.max(0, 1 - (elapsed - 360) / 420);
+        }
+        if (pt.alpha > 0.02 && elapsed < 860) {
+          alive = true;
+          pt.el.style.transform = 'translate3d(' + pt.x.toFixed(1) + 'px,' + pt.y.toFixed(1) + 'px,0)';
+          pt.el.style.opacity = pt.alpha.toFixed(2);
+        } else {
+          pt.el.remove();
+        }
+      }
+      if (alive) {
+        requestAnimationFrame(step);
+      } else {
+        for (var k = 0; k < particles.length; k++) try { particles[k].el.remove(); } catch (e) {}
+      }
+    }
+    requestAnimationFrame(step);
+
+    setTimeout(function() {
+      isBusy = false;
+      setGateBtnState156('IDLE');
+      if (shell) shell.classList.remove('is-error');
+      var rInp = document.getElementById('k156PinInput');
+      if (rInp) rInp.focus();
+      renderDotsInsidePinShell156();
+    }, 480);
+  }
+
+  function runSuccessMorphAndUnlock156(enteredPin) {
+    var shell = document.getElementById('k156PinShell');
+    var layer = document.getElementById('k156DotsLayer');
+    var errEl = document.getElementById('k156ErrMsg');
+    if (errEl) errEl.classList.remove('is-show');
+
+    if (shell) {
+      shell.classList.remove('is-error');
+      shell.classList.add('is-success');
+    }
+
+    if (layer && !showPlain) {
+      var sRect = shell.getBoundingClientRect();
+      var cx = sRect.left + sRect.width / 2;
+      var dots = layer.querySelectorAll('.k156-dot, .k156-peek');
+      for (var i = 0; i < dots.length; i++) {
+        var r = dots[i].getBoundingClientRect();
+        var dx = cx - (r.left + r.width / 2);
+        dots[i].style.transform = 'translate3d(' + dx.toFixed(1) + 'px,0,0) scale(0.35)';
+        dots[i].style.opacity = '0';
+      }
+    } else if (document.getElementById('k156PinInput')) {
+      document.getElementById('k156PinInput').style.opacity = '0';
+    }
+
+    setTimeout(function() {
+      if (shell && !shell.querySelector('.k156-check-wrap')) {
+        var cw = document.createElement('div');
+        cw.className = 'k156-check-wrap';
+        cw.innerHTML = '<div class="k156-check-circle">✓</div>';
+        shell.appendChild(cw);
+      }
+      setGateBtnState156('WELCOME');
+    }, 200);
+
+    setTimeout(function() {
+      var nativeInp = document.getElementById('viewerPinInp');
+      if (nativeInp) nativeInp.value = enteredPin;
+
+      if (typeof window._kritoOrigVerifyPin156 === 'function') {
+        try { window._kritoOrigVerifyPin156(); } catch (e) {}
+      } else {
+        if (typeof PIN_UNLOCKED !== 'undefined') PIN_UNLOCKED = true;
+        if (typeof window.renderApp === 'function') window.renderApp();
+      }
+
+      requestAnimationFrame(function() {
+        destroyGateCompletely156(true);
+      });
+    }, 640);
+  }
+
+  function handlePinSubmit156() {
+    if (isBusy || gateMode !== 'PIN') return;
+    if (typeof ACTIVE_LINK === 'undefined' || !ACTIVE_LINK || !ACTIVE_LINK.pin) return;
+
+    var entered = String(pinVal || '').trim();
+    if (!entered) {
+      var shell = document.getElementById('k156PinShell');
+      var errEl = document.getElementById('k156ErrMsg');
+      if (shell) { shell.classList.remove('is-error'); void shell.offsetWidth; shell.classList.add('is-error'); }
+      if (errEl) { errEl.textContent = 'Please enter your Access PIN.'; errEl.classList.add('is-show'); }
+      var ri = document.getElementById('k156PinInput');
+      if (ri) ri.focus();
+      return;
+    }
+
+    isBusy = true;
+    peekIndex = -1;
+    renderDotsInsidePinShell156();
+    setGateBtnState156('VERIFY');
+
+    var isMatch = (entered === String(ACTIVE_LINK.pin).trim());
+
+    setTimeout(function() {
+      if (isMatch) {
+        runSuccessMorphAndUnlock156(entered);
+      } else {
+        var nativeInp = document.getElementById('viewerPinInp');
+        if (nativeInp) nativeInp.value = entered;
+        if (typeof window._kritoOrigVerifyPin156 === 'function') {
+          var prevAlert = window.alert;
+          window.alert = function() {};
+          try { window._kritoOrigVerifyPin156(); } catch (e) {}
+          window.alert = prevAlert;
+        }
+        runWrongPinGravityDrop156();
+      }
+    }, 280);
+  }
+
+  function renderPinGateView156(reportTitle) {
+    ensureOverlayEl156();
+    activeTitleCache = reportTitle || activeTitleCache;
+    var tEl = document.getElementById('k156HeadTitle');
+    var sEl = document.getElementById('k156HeadSub');
+    if (tEl) tEl.textContent = 'Secure Report Access';
+    if (sEl) sEl.textContent = 'Enter your Access PIN to unlock live dashboard';
+
+    if (gateMode === 'PIN') {
+      var roVal = document.getElementById('k156ReportNameVal');
+      if (roVal) roVal.textContent = activeTitleCache;
+      return;
+    }
+
+    gateMode = 'PIN';
+    pinVal = '';
+    peekIndex = -1;
+    showPlain = false;
+    isBusy = false;
+
+    var body = document.getElementById('k156Body');
+    if (!body) return;
+
+    body.innerHTML =
+      '<div class="k156-field">' +
+        '<div class="k156-lbl">Report / Workspace</div>' +
+        '<div class="k156-readonly">' +
+          '<span id="k156ReportNameVal" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc156(activeTitleCache) + '</span>' +
+          '<span class="k156-readonly-tag">LIVE</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="k156-field">' +
+        '<div class="k156-lbl">Access PIN</div>' +
+        '<div class="k156-pin-shell" id="k156PinShell">' +
+          '<input type="password" id="k156PinInput" class="k156-real-inp" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="20">' +
+          '<div class="k156-dots-layer" id="k156DotsLayer"><span class="k156-placeholder">Enter Access PIN</span></div>' +
+          '<button type="button" id="k156EyeBtn" class="k156-eye-btn" title="Show / Hide PIN">👁️</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="k156-err-msg" id="k156ErrMsg"></div>' +
+      '<button type="button" id="k156SubmitBtn" class="k156-submit-btn"><span class="k156-btn-lbl"><span>🔓</span><span>Unlock Report</span></span></button>';
+
+    var inp = document.getElementById('k156PinInput');
+    var shell = document.getElementById('k156PinShell');
+    var eye = document.getElementById('k156EyeBtn');
+    var submit = document.getElementById('k156SubmitBtn');
+
+    if (inp) {
+      inp.addEventListener('focus', function() {
+        if (shell) shell.classList.add('is-focus');
+        renderDotsInsidePinShell156();
+      });
+      inp.addEventListener('blur', function() {
+        if (shell) shell.classList.remove('is-focus');
+        renderDotsInsidePinShell156();
+      });
+      inp.addEventListener('input', function() {
+        if (isBusy) { inp.value = pinVal; return; }
+        var nextV = String(inp.value || '');
+        var grew = nextV.length > pinVal.length;
+        pinVal = nextV;
+        var errEl = document.getElementById('k156ErrMsg');
+        if (errEl) errEl.classList.remove('is-show');
+        if (shell) shell.classList.remove('is-error');
+
+        if (peekTimer) { clearTimeout(peekTimer); peekTimer = null; }
+        if (grew && !showPlain) {
+          peekIndex = pinVal.length - 1;
+          renderDotsInsidePinShell156();
+          peekTimer = setTimeout(function() {
+            peekIndex = -1;
+            renderDotsInsidePinShell156();
+          }, 220);
+        } else {
+          peekIndex = -1;
+          renderDotsInsidePinShell156();
+        }
+      });
+      inp.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          handlePinSubmit156();
+        }
+      });
+      setTimeout(function() { try { inp.focus(); } catch (e) {} }, 60);
+    }
+
+    if (eye) {
+      eye.addEventListener('click', function(ev) {
+        ev.preventDefault();
+        showPlain = !showPlain;
+        if (inp) inp.type = showPlain ? 'text' : 'password';
+        eye.textContent = showPlain ? '🙈' : '👁️';
+        peekIndex = -1;
+        renderDotsInsidePinShell156();
+        if (inp) inp.focus();
+      });
+    }
+
+    if (submit) {
+      submit.addEventListener('click', function(ev) {
+        ev.preventDefault();
+        handlePinSubmit156();
+      });
+    }
+  }
+
+  function syncGateWithAppState156() {
+    if (gateMode === 'DONE') return;
+
+    var app = document.getElementById('app');
+    if (!app) return;
+
+    if (app.querySelector('.top-card')) {
+      if (gateMode === 'LOADING') {
+        renderLoadingView156('Dashboard Ready!', 100);
+        setTimeout(function() { destroyGateCompletely156(true); }, 180);
+      } else {
+        destroyGateCompletely156(true);
+      }
+      return;
+    }
+
+    if (document.getElementById('viewerPinInp') && typeof ACTIVE_LINK !== 'undefined' && ACTIVE_LINK && ACTIVE_LINK.pin && !(typeof PIN_UNLOCKED !== 'undefined' && PIN_UNLOCKED)) {
+      renderPinGateView156(ACTIVE_LINK.title || 'KRITO Live Report');
+      return;
+    }
+
+    var lockEl = app.querySelector('.lock-screen');
+    var txt = lockEl ? String(lockEl.textContent || '') : '';
+    if (txt.indexOf('Invalid Link') !== -1 || txt.indexOf('Access Disabled') !== -1 || txt.indexOf('Link Expired') !== -1 || txt.indexOf('Unable to Load') !== -1) {
+      destroyGateCompletely156(false);
+      return;
+    }
+
+    var m = txt.match(/\((\d+)\s*\/\s*(\d+)/);
+    if (m) {
+      var done = parseInt(m[1], 10) || 0;
+      var total = Math.max(1, parseInt(m[2], 10) || 1);
+      var pct = Math.min(96, Math.round(18 + (done / total) * 78));
+      renderLoadingView156('Loading Live Data (' + done + ' / ' + total + ')', pct);
+    } else {
+      renderLoadingView156('Connecting to Live Report...', 24);
+    }
+  }
+
+  if (typeof window.verifyPin === 'function' && !window._kritoOrigVerifyPin156) {
+    window._kritoOrigVerifyPin156 = window.verifyPin;
+  }
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16156Gate) {
+    var origRender156 = window.renderApp;
+    window.renderApp = renderApp = function() {
+      var res = origRender156.apply(this, arguments);
+      if (gateMode !== 'DONE') syncGateWithAppState156();
+      return res;
+    };
+    window.renderApp._v16156Gate = true;
+  }
+
+  syncGateWithAppState156();
+  if (gateMode !== 'DONE') {
+    pollTimer = setInterval(syncGateWithAppState156, 100);
+  }
+})();
+</script>
 </body>
 </html>
