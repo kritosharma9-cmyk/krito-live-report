@@ -381,7 +381,7 @@ window._kritoV16107TillDateLyAvgHeaderYearInstalled = true;
 window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 </script>
 <!-- ============================================================================
-     🚀 KRITO ZERO-FLASH DARK BOOT + INSTANT POSTER PRELOAD (v16.162-LIVE)
+     🚀 KRITO ZERO-FLASH DARK BOOT + INSTANT POSTER PRELOAD (v16.164-LIVE)
      ============================================================================ -->
 <style id="kritoEarlyBootGuardV16160">
   html.k160-boot-dark, html.k160-boot-dark body { background: #090d18 !important; overflow: hidden !important; }
@@ -407,7 +407,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       if (cfg && Array.isArray(cfg.slots)) {
         for (var i = 0; i < cfg.slots.length; i++) {
           var sUrl = String((cfg.slots[i] && cfg.slots[i].src) || '');
-          var m = sUrl.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+          var m = sUrl.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
           if (m && m[1]) {
             var pl = document.createElement('link');
             pl.rel = 'preload'; pl.as = 'image';
@@ -66599,7 +66599,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 })();
 </script>
 <!-- ============================================================================
-     🔐 SURGICAL LIVE LINK ADDON: FIREBASE-AUTH LOCKED MEDIA GATE & STUDIO (v16.162-LIVE)
+     🔐 SURGICAL LIVE LINK ADDON: FIREBASE-AUTH LOCKED MEDIA GATE & STUDIO (v16.164-LIVE)
      - Replace v16.156-LIVE right BEFORE </body> in live.html
      - Right-side Animated PIN Box + Left-side Multi-Format Media (Video/Image/GIF/Slideshow/Embed)
      - "⚙️ Edit" inside Party/Workspace Name box locked with Server-Verified Firebase Auth (ZERO hardcoded password)
@@ -66625,6 +66625,268 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   var FS_DOC = 'gate_media_cfg_v1';
   var LS_CFG_KEY = 'krito_gate_media_cfg_v16157';
   var LS_EMAIL_KEY = 'krito_gate_admin_email_v16158';
+  var LS_GH_KEY = 'krito_gh_media_cfg_v16164';
+  var LOCAL_PREVIEW_BY_PATH = {};
+
+  function detectGitHubDefaultsFromLocation164() {
+    var owner = '', repo = '';
+    try {
+      var host = String(window.location.hostname || '').trim();
+      var mHost = host.match(/^([a-z0-9-]+)\.github\.io$/i);
+      if (mHost && mHost[1]) {
+        owner = mHost[1];
+        var parts = String(window.location.pathname || '').split('/').filter(Boolean);
+        if (parts.length > 0 && parts[0].indexOf('.') === -1) repo = parts[0];
+        else repo = host;
+      }
+    } catch (e) {}
+    return { owner: owner, repo: repo, branch: 'main', folder: 'gate_media', token: '' };
+  }
+
+  function loadGhCfg164() {
+    var defs = detectGitHubDefaultsFromLocation164();
+    try {
+      var saved = JSON.parse(localStorage.getItem(LS_GH_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        return {
+          owner: String(saved.owner || defs.owner || '').trim(),
+          repo: String(saved.repo || defs.repo || '').trim(),
+          branch: String(saved.branch || defs.branch || 'main').trim() || 'main',
+          folder: String(saved.folder !== undefined ? saved.folder : defs.folder).replace(/^\/+|\/+$/g, '').trim(),
+          token: String(saved.token || '').trim()
+        };
+      }
+    } catch (e) {}
+    return defs;
+  }
+
+  function saveGhCfg164(cfg) {
+    var clean = {
+      owner: String((cfg && cfg.owner) || '').trim(),
+      repo: String((cfg && cfg.repo) || '').trim(),
+      branch: String((cfg && cfg.branch) || 'main').trim() || 'main',
+      folder: String((cfg && cfg.folder !== undefined) ? cfg.folder : 'gate_media').replace(/^\/+|\/+$/g, '').trim(),
+      token: String((cfg && cfg.token) || '').trim()
+    };
+    try { localStorage.setItem(LS_GH_KEY, JSON.stringify(clean)); } catch (e) {}
+    return clean;
+  }
+
+  function isGhReady164(cfg) {
+    var c = cfg || loadGhCfg164();
+    return !!(c.owner && c.repo && c.token);
+  }
+
+  function encodeGhPath164(path) {
+    return String(path || '').replace(/^\/+/, '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  }
+
+  function isSafeMediaExt164(path) {
+    return /\.(mp4|webm|mov|m4v|ogv|ogg|jpg|jpeg|png|webp|avif|gif|svg|bmp)$/i.test(String(path || '').trim());
+  }
+
+  function sanitizeGhFilename164(origName, mimeType) {
+    var raw = String(origName || '').trim();
+    var dot = raw.lastIndexOf('.');
+    var base = dot > 0 ? raw.slice(0, dot) : (raw || 'media');
+    var ext = dot > 0 ? raw.slice(dot).toLowerCase().replace(/[^a-z0-9.]/g, '') : '';
+    if (!ext || !isSafeMediaExt164('a' + ext)) {
+      var mt = String(mimeType || '').toLowerCase();
+      if (mt.indexOf('mp4') !== -1) ext = '.mp4';
+      else if (mt.indexOf('webm') !== -1) ext = '.webm';
+      else if (mt.indexOf('quicktime') !== -1) ext = '.mov';
+      else if (mt.indexOf('gif') !== -1) ext = '.gif';
+      else if (mt.indexOf('png') !== -1) ext = '.png';
+      else if (mt.indexOf('webp') !== -1) ext = '.webp';
+      else if (mt.indexOf('video/') === 0) ext = '.mp4';
+      else ext = '.jpg';
+    }
+    base = base.toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 38) || 'media';
+    return base + '_' + Date.now().toString(36) + ext;
+  }
+
+  function resolveGitHubRepoPath164(rawUrl, ghCfg) {
+    var c = ghCfg || loadGhCfg164();
+    var u = String(rawUrl || '').trim().split(/[?#]/)[0].trim();
+    if (!u) return '';
+    if (u.indexOf('./') === 0) {
+      var rel = u.slice(2).replace(/^\/+/, '');
+      return isSafeMediaExt164(rel) ? rel : '';
+    }
+    if (/^[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*$/i.test(u) && u.indexOf('://') === -1) {
+      return isSafeMediaExt164(u) ? u : '';
+    }
+    if (c.owner && c.repo) {
+      var rawPrefix = 'https://raw.githubusercontent.com/' + c.owner + '/' + c.repo + '/';
+      if (u.toLowerCase().indexOf(rawPrefix.toLowerCase()) === 0) {
+        var rest = u.slice(rawPrefix.length);
+        var slIdx = rest.indexOf('/');
+        if (slIdx !== -1) {
+          var p1 = decodeURIComponent(rest.slice(slIdx + 1));
+          return isSafeMediaExt164(p1) ? p1 : '';
+        }
+      }
+      var pagesPrefix = 'https://' + c.owner + '.github.io/' + c.repo + '/';
+      if (u.toLowerCase().indexOf(pagesPrefix.toLowerCase()) === 0) {
+        var p2 = decodeURIComponent(u.slice(pagesPrefix.length));
+        return isSafeMediaExt164(p2) ? p2 : '';
+      }
+    }
+    return '';
+  }
+
+  function fileToBase64Pure164(file) {
+    return new Promise(function(resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function() {
+        var res = String(fr.result || '');
+        var idx = res.indexOf(',');
+        if (idx === -1) reject(new Error('File base64 encoding failed.'));
+        else resolve(res.slice(idx + 1));
+      };
+      fr.onerror = function() { reject(new Error('Local file read error.')); };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function fmtBytes164(bytes) {
+    var b = Number(bytes) || 0;
+    if (b >= 1048576) return (b / 1048576).toFixed(2) + ' MB';
+    if (b >= 1024) return Math.round(b / 1024) + ' KB';
+    return b + ' B';
+  }
+
+  async function ghTestConnection164(cfg) {
+    var c = cfg || loadGhCfg164();
+    if (!c.owner || !c.repo || !c.token) throw new Error('Owner, Repo aur GitHub Token teeno zaroori hain.');
+    var url = 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo);
+    var res = await fetch(url, {
+      headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + c.token }
+    });
+    var data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      var msg = (data && data.message) ? data.message : ('HTTP ' + res.status);
+      if (res.status === 401) throw new Error('Invalid GitHub Token (401). Naya token check karein.');
+      if (res.status === 404) throw new Error('Repo nahi mila (404). Owner/Repo name ya Token repo access check karein.');
+      throw new Error('GitHub Error: ' + msg);
+    }
+    if (data && data.permissions && data.permissions.push === false) {
+      throw new Error('Is Token ko Write/Push permission nahi hai. Contents: Read & Write select karein.');
+    }
+    return { defaultBranch: (data && data.default_branch) ? data.default_branch : (c.branch || 'main'), fullName: data && data.full_name };
+  }
+
+  async function ghUploadFile164(file, cfg) {
+    var c = cfg || loadGhCfg164();
+    if (!isGhReady164(c)) throw new Error('Pehle 🐙 GitHub Setup mein apna Token save karein.');
+    if (file.size > 48 * 1024 * 1024) {
+      throw new Error('File 48 MB se badi hai (' + fmtBytes164(file.size) + '). GitHub upload ke liye 25 MB ke andar compress karein.');
+    }
+    var fname = sanitizeGhFilename164(file.name, file.type);
+    var repoPath = c.folder ? (c.folder + '/' + fname) : fname;
+    var b64 = await fileToBase64Pure164(file);
+    var apiUrl = 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo) + '/contents/' + encodeGhPath164(repoPath);
+    var res = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + c.token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: 'KRITO Studio upload: ' + repoPath,
+        content: b64,
+        branch: c.branch || 'main'
+      })
+    });
+    var data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      var msg = (data && data.message) ? data.message : ('HTTP ' + res.status);
+      if (res.status === 401 || res.status === 403) throw new Error('GitHub Permission Error (' + res.status + '): Token mein Contents: Read & Write check karein.');
+      if (res.status === 404) throw new Error('Repo ya Branch "' + (c.branch || 'main') + '" nahi mila (404). 🐙 GitHub Setup check karein.');
+      throw new Error('GitHub Upload Failed: ' + msg);
+    }
+    return {
+      repoPath: repoPath,
+      relUrl: './' + repoPath,
+      sha: (data && data.content && data.content.sha) ? data.content.sha : '',
+      size: file.size
+    };
+  }
+
+  async function ghDeleteFile164(repoPath, knownSha, cfg) {
+    var c = cfg || loadGhCfg164();
+    if (!isGhReady164(c)) throw new Error('Pehle 🐙 GitHub Setup mein apna Token save karein.');
+    var cleanPath = String(repoPath || '').replace(/^\/+/, '').trim();
+    if (!cleanPath || !isSafeMediaExt164(cleanPath)) {
+      throw new Error('Safety Lock: Sirf media files (.mp4/.webm/.jpg/.png/.gif/.webp) hi GitHub se delete ki ja sakti hain.');
+    }
+    var apiUrl = 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo) + '/contents/' + encodeGhPath164(cleanPath);
+    var sha = String(knownSha || '').trim();
+    if (!sha) {
+      var getRes = await fetch(apiUrl + '?ref=' + encodeURIComponent(c.branch || 'main') + '&_t=' + Date.now(), {
+        headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + c.token }
+      });
+      if (getRes.status === 404) return { alreadyDeleted: true, repoPath: cleanPath };
+      var getData = null;
+      try { getData = await getRes.json(); } catch (e) {}
+      if (!getRes.ok || !getData || !getData.sha) {
+        throw new Error('GitHub file info fetch failed (' + getRes.status + '): ' + ((getData && getData.message) || 'Unknown'));
+      }
+      sha = getData.sha;
+    }
+    var delRes = await fetch(apiUrl, {
+      method: 'DELETE',
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + c.token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: 'KRITO Studio delete: ' + cleanPath,
+        sha: sha,
+        branch: c.branch || 'main'
+      })
+    });
+    if (delRes.status === 404) return { alreadyDeleted: true, repoPath: cleanPath };
+    var delData = null;
+    try { delData = await delRes.json(); } catch (e) {}
+    if (!delRes.ok) {
+      throw new Error('GitHub Delete Failed (' + delRes.status + '): ' + ((delData && delData.message) || 'Check token permissions'));
+    }
+    return { alreadyDeleted: false, repoPath: cleanPath };
+  }
+
+  async function ghListMediaFiles164(cfg) {
+    var c = cfg || loadGhCfg164();
+    if (!isGhReady164(c)) throw new Error('Pehle 🐙 GitHub Setup mein apna Token save karein.');
+    var folderPath = c.folder ? encodeGhPath164(c.folder) : '';
+    var apiUrl = 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo) + '/contents' + (folderPath ? ('/' + folderPath) : '') + '?ref=' + encodeURIComponent(c.branch || 'main') + '&_t=' + Date.now();
+    var res = await fetch(apiUrl, {
+      headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + c.token }
+    });
+    if (res.status === 404) return [];
+    var data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      throw new Error('GitHub List Failed (' + res.status + '): ' + ((data && data.message) || 'Check config'));
+    }
+    if (!Array.isArray(data)) return [];
+    return data.filter(function(item) {
+      return item && item.type === 'file' && isSafeMediaExt164(item.name);
+    }).map(function(item) {
+      return {
+        name: item.name,
+        path: item.path,
+        relUrl: './' + item.path,
+        sha: item.sha,
+        size: item.size || 0,
+        isVideo: /\.(mp4|webm|mov|m4v|ogv|ogg)$/i.test(item.name)
+      };
+    }).sort(function(a, b) { return b.name.localeCompare(a.name); });
+  }
   function hasValidAdminSession157() {
     var s = window._kritoFbAdminSession;
     return !!(s && s.idToken && Date.now() < s.expiresAtMs);
@@ -66985,6 +67247,9 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     '.k157-yt-iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:none;pointer-events:none !important;opacity:0;transition:opacity 0.45s ease;z-index:2;}',
     '.k157-yt-iframe.is-ready{opacity:1;}',
     '.k157-yt-shield{position:absolute;inset:0;z-index:5;background:transparent;pointer-events:auto;}',
+    '.k157-ig-wrap{position:relative;width:100%;height:100%;background:#090d18;display:flex;align-items:center;justify-content:center;overflow:hidden;}',
+    '.k157-ig-iframe{width:100%;height:100%;border:none;background:#090d18;display:block;pointer-events:auto;}',
+    '.k157-embed-warn{padding:18px;text-align:center;color:#fde68a;font-size:12px;font-weight:700;line-height:1.5;max-width:340px;}',
 
     '.k157-cap-overlay{position:absolute;z-index:4;padding:18px 20px;max-width:90%;pointer-events:none;display:flex;flex-direction:column;gap:6px;}',
     '.k157-cap-overlay.pos-BOTTOM_LEFT{left:0;bottom:0;right:0;max-width:100%;background:linear-gradient(0deg,rgba(2,6,23,0.82) 0%,rgba(2,6,23,0.35) 60%,transparent 100%);}',
@@ -67092,6 +67357,12 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     '.k157-rz-e:hover,.k157-rz-w:hover{background:rgba(56,189,248,0.42);}',
     '.k157-rz-s:hover,.k157-rz-n:hover{background:rgba(56,189,248,0.42);}',
     '.k157-pv-interacting iframe,.k157-pv-interacting video{pointer-events:none !important;}',
+    '.k157-gh-panel{background:rgba(15,23,42,0.85);border:1px solid rgba(52,211,153,0.38);border-radius:9px;padding:8px;display:flex;flex-direction:column;gap:6px;margin-top:4px;}',
+    '.k157-gh-list{max-height:155px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;}',
+    '.k157-gh-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:7px;background:#0b1120;border:1px solid #334155;font-size:10.5px;}',
+    '.k157-gh-item.is-used{border-color:#10b981;background:rgba(6,78,59,0.28);}',
+    '.k157-gh-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;color:#e2e8f0;font-weight:700;}',
+    '#kritoGhSetupModalV16164{position:fixed;inset:0;z-index:2147483300;background:rgba(2,6,23,0.84);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}',
 
     '@media (max-width:860px){' +
       '.k157-stage.mode-split{flex-direction:column !important;overflow-y:auto !important;}' +
@@ -67143,26 +67414,74 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return String(raw || '').split(/\r?\n/).map(function(x) { return x.trim(); }).filter(Boolean);
   }
 
+  function normalizeMediaUrl163(rawUrl) {
+    var u = String(rawUrl || '').trim();
+    if (!u) return '';
+    // If full <iframe ... src="..."> HTML snippet was pasted, extract src automatically
+    var ifrSrc = u.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+    if (ifrSrc && ifrSrc[1]) {
+      u = ifrSrc[1].replace(/&amp;/g, '&').trim();
+    }
+    u = u.replace(/^iframe:/i, '').trim();
+    // Convert GitHub blob URL -> raw.githubusercontent.com so direct videos/images play
+    var ghBlob = u.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/blob\/(.+)$/i);
+    if (ghBlob) {
+      return 'https://raw.githubusercontent.com/' + ghBlob[1] + '/' + ghBlob[2] + '/' + ghBlob[3];
+    }
+    // Convert Dropbox share URL -> raw=1 direct media stream
+    if (/^https?:\/\/(?:www\.)?dropbox\.com\//i.test(u)) {
+      if (/[?&]dl=[01]/i.test(u)) u = u.replace(/([?&])dl=[01]/i, '$1raw=1');
+      else if (!/[?&]raw=1/i.test(u)) u += (u.indexOf('?') === -1 ? '?raw=1' : '&raw=1');
+      return u;
+    }
+    return u;
+  }
+
+  function extractInstagramInfo163(rawUrl) {
+    var u = normalizeMediaUrl163(rawUrl);
+    if (!/(?:instagram\.com|instagr\.am)\//i.test(u)) return null;
+    if (/instagram\.com\/share\//i.test(u)) {
+      return { isShareShortlink: true, rawUrl: u, embedUrl: '' };
+    }
+    var m = u.match(/(?:instagram\.com|instagr\.am)\/(?:[A-Za-z0-9._-]+\/)?(reel|reels|p|tv)\/([A-Za-z0-9_-]{5,})/i);
+    if (m && m[2]) {
+      var kind = String(m[1] || 'reel').toLowerCase();
+      if (kind === 'reels') kind = 'reel';
+      return {
+        isShareShortlink: false,
+        kind: kind,
+        code: m[2],
+        embedUrl: 'https://www.instagram.com/' + kind + '/' + m[2] + '/embed/'
+      };
+    }
+    return { isShareShortlink: false, kind: 'other', code: '', embedUrl: u };
+  }
+
   function detectSingleMediaKind(url, forcedType) {
-    var u = String(url || '').trim();
-    if (!u) return 'TEXT';
+    var raw = String(url || '').trim();
+    if (!raw) return 'TEXT';
     if (forcedType && forcedType !== 'AUTO' && forcedType !== 'SLIDESHOW') return forcedType;
+    var wasIframeTag = /<iframe[^>]+src=/i.test(raw) || /^iframe:/i.test(raw);
+    var u = normalizeMediaUrl163(raw);
     var low = u.toLowerCase();
-    if (low.indexOf('data:video/') === 0 || /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(low)) return 'VIDEO';
+    if (low.indexOf('data:video/') === 0 || /\.(mp4|webm|mov|m4v|ogv|ogg)(\?|#|$)/i.test(low) || /res\.cloudinary\.com\/[^\/]+\/video\/upload\//i.test(low)) return 'VIDEO';
     if (low.indexOf('data:image/') === 0 || /\.(jpg|jpeg|png|webp|avif|gif|svg|bmp)(\?|#|$)/i.test(low)) return 'IMAGE';
-    if (/(youtube\.com|youtu\.be|vimeo\.com|canva\.com|docs\.google\.com|drive\.google\.com\/file)/i.test(low) || low.indexOf('iframe:') === 0) return 'EMBED';
+    if (wasIframeTag) return 'EMBED';
+    if (/(youtube\.com|youtu\.be|youtube-nocookie\.com|instagram\.com|instagr\.am|facebook\.com|fb\.watch|vimeo\.com|dailymotion\.com|dai\.ly|streamable\.com|loom\.com|tiktok\.com|canva\.com|docs\.google\.com|drive\.google\.com|wistia\.com|wistia\.net|twitch\.tv|linkedin\.com\/embed)/i.test(low)) return 'EMBED';
+    if (/\/(?:embed|player)\//i.test(low)) return 'EMBED';
     if (low.indexOf('blob:') === 0) return (forcedType === 'VIDEO') ? 'VIDEO' : 'IMAGE';
     return 'IMAGE';
   }
 
   function extractYouTubeId160(rawUrl) {
-    var u = String(rawUrl || '').trim().replace(/^iframe:/i, '').trim();
-    var yt1 = u.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    var u = normalizeMediaUrl163(rawUrl);
+    var yt1 = u.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
     return (yt1 && yt1[1]) ? yt1[1] : '';
   }
 
   function toEmbedUrl(rawUrl) {
-    var u = String(rawUrl || '').trim().replace(/^iframe:/i, '').trim();
+    var u = normalizeMediaUrl163(rawUrl);
+    // 1. YouTube
     var ytId = extractYouTubeId160(u);
     if (ytId) {
       var origParam = (window.location && /^https?:/i.test(window.location.origin || '')) ? ('&origin=' + encodeURIComponent(window.location.origin)) : '';
@@ -67170,10 +67489,34 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         '?autoplay=1&mute=1&loop=1&playlist=' + ytId +
         '&controls=0&disablekb=1&fs=0&modestbranding=1&iv_load_policy=3&rel=0&playsinline=1&cc_load_policy=0&enablejsapi=1' + origParam;
     }
-    var vm = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-    if (vm && vm[1]) return 'https://player.vimeo.com/video/' + vm[1] + '?autoplay=1&muted=1&loop=1&background=1';
-    var gd = u.match(/drive\.google\.com\/file\/d\/([^\/]+)/);
+    // 2. Instagram Reels / Posts / TV
+    var ig = extractInstagramInfo163(u);
+    if (ig && ig.embedUrl) return ig.embedUrl;
+    // 3. Facebook Videos / Reels / Watch
+    if (/(?:facebook\.com|fb\.watch)\//i.test(u) && u.indexOf('facebook.com/plugins/video.php') === -1) {
+      return 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(u) + '&show_text=false&autoplay=true&mute=true';
+    }
+    // 4. Vimeo (supports optional privacy hash)
+    var vm = u.match(/vimeo\.com\/(?:video\/|channels\/[^\/]+\/)?(\d+)(?:\/([a-z0-9]+))?/i);
+    if (vm && vm[1]) {
+      return 'https://player.vimeo.com/video/' + vm[1] + '?autoplay=1&muted=1&loop=1&background=1' + (vm[2] ? ('&h=' + vm[2]) : '');
+    }
+    // 5. Google Drive (file/d/ID or open?id=ID or uc?id=ID)
+    var gd = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,})/i);
     if (gd && gd[1]) return 'https://drive.google.com/file/d/' + gd[1] + '/preview';
+    // 6. Dailymotion
+    var dm = u.match(/(?:dailymotion\.com\/(?:video|embed\/video)\/|dai\.ly\/)([A-Za-z0-9]+)/i);
+    if (dm && dm[1]) return 'https://www.dailymotion.com/embed/video/' + dm[1] + '?autoplay=1&mute=1&loop=1&controls=0';
+    // 7. Streamable
+    var stm = u.match(/streamable\.com\/(?:e\/)?([A-Za-z0-9]+)/i);
+    if (stm && stm[1]) return 'https://streamable.com/e/' + stm[1] + '?autoplay=1&muted=1&loop=1';
+    // 8. Loom
+    var lm = u.match(/loom\.com\/(?:share|embed)\/([A-Za-z0-9]+)/i);
+    if (lm && lm[1]) return 'https://www.loom.com/embed/' + lm[1] + '?hide_owner=true&hide_share=true&hide_title=true&hideEmbedTopBar=true';
+    // 9. TikTok
+    var tt = u.match(/tiktok\.com\/@[^\/]+\/video\/(\d+)/i);
+    if (tt && tt[1]) return 'https://www.tiktok.com/embed/v2/' + tt[1];
+    // 10. Canva
     if (u.indexOf('canva.com/design/') !== -1 && u.indexOf('?embed') === -1) return u.split('?')[0].replace(/\/(edit|view)$/, '') + '/view?embed';
     return u;
   }
@@ -67209,18 +67552,20 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     }, Math.max(0, Number(delayMs) || 0));
   }
 
-  function buildSingleMediaTagHtml(url, slot, forcedKind) {
+  function buildSingleMediaTagHtml(url, slot, forcedKind, scopeTag) {
+    var cleanUrl = normalizeMediaUrl163(url);
+    var renderUrl = (scopeTag === 'PV' && LOCAL_PREVIEW_BY_PATH[cleanUrl]) ? LOCAL_PREVIEW_BY_PATH[cleanUrl] : cleanUrl;
     var kind = detectSingleMediaKind(url, forcedKind || slot.type);
     var fitCss = 'object-fit:' + (slot.fit || 'cover') + ';pointer-events:none;';
     var hasBottomCaption = (slot.overlayPos === 'BOTTOM_LEFT' && (slot.badge || slot.heading || slot.subtext));
     var mutePosCls = hasBottomCaption ? ' pos-tl' : '';
     if (kind === 'VIDEO') {
       var posterAttr = slot.poster ? (' poster="' + esc157(slot.poster) + '"') : '';
-      return '<video class="k157-slot-media" src="' + esc157(url) + '"' + posterAttr + ' autoplay muted loop playsinline preload="metadata" style="' + fitCss + '"></video>' +
+      return '<video class="k157-slot-media" src="' + esc157(renderUrl) + '"' + posterAttr + ' autoplay muted loop playsinline preload="metadata" style="' + fitCss + '"></video>' +
         (slot.showMuteBtn !== false ? '<button type="button" class="k157-mute-btn' + mutePosCls + '" data-k157-mute="1" data-k157-muted="1">🔇 Unmute</button>' : '');
     }
     if (kind === 'EMBED') {
-      var ytId = extractYouTubeId160(url);
+      var ytId = extractYouTubeId160(cleanUrl);
       if (ytId) {
         var hasCustomPoster = !!slot.poster;
         var posterSrc = hasCustomPoster ? esc157(slot.poster) : ('https://i.ytimg.com/vi/' + ytId + '/hqdefault.jpg');
@@ -67228,14 +67573,23 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         var onErrGuard = "this.style.display='none';";
         return '<div class="k157-yt-crop-wrap" data-k161-ytid="' + esc157(ytId) + '">' +
           '<img class="k157-yt-poster' + (hasCustomPoster ? ' is-hd' : '') + '" src="' + posterSrc + '" fetchpriority="high" loading="eager" onload="' + onLoadGuard + '" onerror="' + onErrGuard + '" alt="" decoding="async">' +
-          '<iframe class="k157-yt-iframe" data-k157-yt="1" src="' + esc157(toEmbedUrl(url)) + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>' +
+          '<iframe class="k157-yt-iframe" data-k157-yt="1" src="' + esc157(toEmbedUrl(cleanUrl)) + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>' +
           '<div class="k157-yt-shield"></div>' +
           (slot.showMuteBtn !== false ? '<button type="button" class="k157-mute-btn' + mutePosCls + '" data-k157-mute="1" data-k157-muted="1">🔇 Unmute</button>' : '') +
         '</div>';
       }
-      return '<iframe class="k157-slot-media" src="' + esc157(toEmbedUrl(url)) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="eager" style="border:none;"></iframe>';
+      var igInfo = extractInstagramInfo163(cleanUrl);
+      if (igInfo) {
+        if (igInfo.isShareShortlink) {
+          return '<div class="k157-ig-wrap"><div class="k157-embed-warn">⚠️ Instagram <b>/share/</b> short link direct embed nahi hota.<br><br>Is link ko browser mein open karein aur address bar se <b>instagram.com/reel/CODE/</b> wala link copy karke paste karein.</div></div>';
+        }
+        return '<div class="k157-ig-wrap">' +
+          '<iframe class="k157-ig-iframe" src="' + esc157(igInfo.embedUrl) + '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin" scrolling="no" frameborder="0"></iframe>' +
+        '</div>';
+      }
+      return '<iframe class="k157-slot-media" src="' + esc157(toEmbedUrl(cleanUrl)) + '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin" style="border:none;pointer-events:auto;"></iframe>';
     }
-    return '<img class="k157-slot-media" src="' + esc157(url) + '" alt="KRITO Showcase" decoding="async" loading="eager" style="' + fitCss + '">';
+    return '<img class="k157-slot-media" src="' + esc157(renderUrl) + '" alt="KRITO Showcase" decoding="async" loading="eager" style="' + fitCss + '">';
   }
 
   function buildCaptionHtml(slot) {
@@ -67264,7 +67618,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       inner = buildCaptionHtml(Object.assign({}, slot, { overlayPos: slot.overlayPos === 'HIDDEN' ? 'CENTER' : slot.overlayPos }));
     } else if (urls.length > 1 || slot.type === 'SLIDESHOW') {
       var slides = urls.map(function(u, idx) {
-        return '<div class="k157-slide-item' + (idx === 0 ? ' is-on' : '') + '" data-sidx="' + idx + '">' + buildSingleMediaTagHtml(u, slot, 'AUTO') + '</div>';
+        return '<div class="k157-slide-item' + (idx === 0 ? ' is-on' : '') + '" data-sidx="' + idx + '">' + buildSingleMediaTagHtml(u, slot, 'AUTO', scopeTag) + '</div>';
       }).join('');
       var dots = urls.length > 1 ? (
         '<div class="k157-slide-dots">' + urls.map(function(_, idx) {
@@ -67273,7 +67627,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       ) : '';
       inner = '<div class="k157-slideshow-host" data-k157-slide-sec="' + Math.max(2, Number(slot.slideSec) || 4) + '" style="position:relative;width:100%;height:100%;">' + slides + dots + '</div>' + buildCaptionHtml(slot);
     } else {
-      inner = buildSingleMediaTagHtml(urls[0], slot, slot.type) + buildCaptionHtml(slot);
+      inner = buildSingleMediaTagHtml(urls[0], slot, slot.type, scopeTag) + buildCaptionHtml(slot);
     }
 
     var isPv = (scopeTag === 'PV');
@@ -67931,6 +68285,93 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     img.src = url;
   }
 
+  function openGitHubSetupModal164(onSavedCb) {
+    var old = document.getElementById('kritoGhSetupModalV16164');
+    if (old) old.remove();
+    var cfg = loadGhCfg164();
+    var wrap = document.createElement('div');
+    wrap.id = 'kritoGhSetupModalV16164';
+    wrap.innerHTML =
+      '<div class="k157-auth-card" style="max-width:440px;">' +
+        '<div style="font-size:15px;font-weight:900;display:flex;align-items:center;gap:8px;"><span>🐙</span><span>GitHub Auto-Upload &amp; Delete Setup</span></div>' +
+        '<div style="font-size:11px;color:#94a3b8;margin:4px 0 12px;line-height:1.45;">Ek baar GitHub Token save kar dein (sirf aapke browser mein safe rahega — live.html mein nahi jayega). Uske baad Video/Image direct GitHub par upload &amp; delete hongi!</div>' +
+        '<div class="k157-st-row" style="margin-bottom:8px;">' +
+          '<div><div class="k157-st-lbl">GitHub Username (Owner)</div><input type="text" id="k164GhOwner" class="k157-st-inp" value="' + esc157(cfg.owner) + '" placeholder="e.g. abhishek123"></div>' +
+          '<div><div class="k157-st-lbl">Repository Name</div><input type="text" id="k164GhRepo" class="k157-st-inp" value="' + esc157(cfg.repo) + '" placeholder="e.g. krito-live-report"></div>' +
+        '</div>' +
+        '<div class="k157-st-row" style="margin-bottom:8px;">' +
+          '<div><div class="k157-st-lbl">Branch</div><input type="text" id="k164GhBranch" class="k157-st-inp" value="' + esc157(cfg.branch || 'main') + '" placeholder="main"></div>' +
+          '<div><div class="k157-st-lbl">Media Folder</div><input type="text" id="k164GhFolder" class="k157-st-inp" value="' + esc157(cfg.folder) + '" placeholder="gate_media"></div>' +
+        '</div>' +
+        '<div style="margin-bottom:8px;">' +
+          '<div class="k157-st-lbl"><span>GitHub Personal Access Token (PAT)</span><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline;font-size:10px;">Create Token ↗</a></div>' +
+          '<div style="position:relative;">' +
+            '<input type="password" id="k164GhToken" class="k157-st-inp" style="padding-right:36px;" value="' + esc157(cfg.token) + '" placeholder="github_pat_... ya ghp_...">' +
+            '<button type="button" id="k164GhEye" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:#94a3b8;cursor:pointer;font-size:14px;">👁️</button>' +
+          '</div>' +
+          '<div style="font-size:10px;color:#94a3b8;margin-top:4px;">Token banate waqt Repository permission mein <b>Contents → Read and write</b> select karein.</div>' +
+        '</div>' +
+        '<div id="k164GhMsg" style="min-height:18px;font-size:11px;font-weight:700;color:#6ee7b7;margin-bottom:10px;"></div>' +
+        '<div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;">' +
+          (cfg.token ? '<button type="button" id="k164GhClear" class="k157-st-btn" style="background:#7f1d1d;color:#fecaca;padding:6px 10px;font-size:11px;">Disconnect</button>' : '<span></span>') +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" id="k164GhCancel" class="k157-st-btn" style="background:#334155;color:#e2e8f0;">Cancel</button>' +
+            '<button type="button" id="k164GhSave" class="k157-st-btn" style="background:#059669;color:#ffffff;">✅ Test &amp; Connect GitHub</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+
+    var oInp = document.getElementById('k164GhOwner');
+    var rInp = document.getElementById('k164GhRepo');
+    var bInp = document.getElementById('k164GhBranch');
+    var fInp = document.getElementById('k164GhFolder');
+    var tInp = document.getElementById('k164GhToken');
+    var eyeB = document.getElementById('k164GhEye');
+    var msgEl = document.getElementById('k164GhMsg');
+    var saveB = document.getElementById('k164GhSave');
+    var clrB = document.getElementById('k164GhClear');
+
+    eyeB.onclick = function() { tInp.type = (tInp.type === 'password') ? 'text' : 'password'; eyeB.textContent = (tInp.type === 'text') ? '🙈' : '👁️'; };
+    document.getElementById('k164GhCancel').onclick = function() { wrap.remove(); };
+    wrap.addEventListener('click', function(ev) { if (ev.target === wrap) wrap.remove(); });
+    if (clrB) clrB.onclick = function() {
+      saveGhCfg164({ owner: oInp.value, repo: rInp.value, branch: bInp.value, folder: fInp.value, token: '' });
+      wrap.remove();
+      if (typeof onSavedCb === 'function') onSavedCb(false);
+    };
+
+    saveB.onclick = async function() {
+      var rawOwner = String(oInp.value || '').trim();
+      var rawRepo = String(rInp.value || '').trim();
+      // Auto-parse if full GitHub URL was pasted into Repo box
+      var urlM = rawRepo.match(/github\.com\/([^\/]+)\/([^\/\s?#]+)/i);
+      if (urlM) { rawOwner = urlM[1]; rawRepo = urlM[2].replace(/\.git$/i, ''); oInp.value = rawOwner; rInp.value = rawRepo; }
+      var candidate = {
+        owner: rawOwner,
+        repo: rawRepo,
+        branch: String(bInp.value || 'main').trim() || 'main',
+        folder: String(fInp.value || '').replace(/^\/+|\/+$/g, '').trim(),
+        token: String(tInp.value || '').trim()
+      };
+      saveB.disabled = true; saveB.textContent = '⏳ Testing...';
+      msgEl.style.color = '#93c5fd'; msgEl.textContent = '⏳ GitHub repo & write access verify ho raha hai...';
+      try {
+        var info = await ghTestConnection164(candidate);
+        if (info && info.defaultBranch && !bInp.value.trim()) candidate.branch = info.defaultBranch;
+        saveGhCfg164(candidate);
+        msgEl.style.color = '#6ee7b7'; msgEl.textContent = '✅ Connected to ' + (info.fullName || (candidate.owner + '/' + candidate.repo)) + '!';
+        setTimeout(function() {
+          wrap.remove();
+          if (typeof onSavedCb === 'function') onSavedCb(true);
+        }, 450);
+      } catch (err) {
+        saveB.disabled = false; saveB.textContent = '✅ Test & Connect GitHub';
+        msgEl.style.color = '#f87171'; msgEl.textContent = '❌ ' + (err && err.message ? err.message : err);
+      }
+    };
+  }
+
   function openFullScreenMediaStudio157() {
     studioOpen = true;
     var old = document.getElementById('kritoGateStudioV16157');
@@ -67942,6 +68383,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     draft = normalizeConfig(draft);
     var activeSlot = 0, previewDevice = 'DESKTOP';
     var showGridLines = true, hidePinInPreview = false;
+    var ghPanelOpen = false, ghFilesList = [], ghFilesLoading = false, ghFilesErr = '', ghBusy = false;
 
     var stWrap = document.createElement('div');
     stWrap.id = 'kritoGateStudioV16157';
@@ -68318,6 +68760,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
             '<button type="button" class="k157-st-preset" data-k157-preset="FULLBG">Full BG + Right PIN</button>' +
             '<button type="button" class="k157-st-preset" data-k157-preset="BENTO3">3-Slot Bento</button>' +
             '<button type="button" class="k157-st-preset" data-k157-preset="MANUAL_FULL" style="border-color:#10b981;color:#6ee7b7;">🎛️ Manual Grid</button>' +
+            '<button type="button" id="k157StGhSetup" class="k157-st-btn" style="background:' + (isGhReady164() ? '#065f46;color:#6ee7b7;border:1px solid #34d399;' : '#334155;color:#fde68a;border:1px solid #f59e0b;') + '">' + (isGhReady164() ? '🐙 GitHub Ready' : '🐙 GitHub Setup') + '</button>' +
             '<button type="button" id="k157StReset" class="k157-st-btn" style="background:#334155;color:#e2e8f0;">↺ Reset</button>' +
             '<button type="button" id="k157StSave" class="k157-st-btn" style="background:#059669;color:#ffffff;">💾 Save Live (All Viewers)</button>' +
             '<button type="button" id="k157StLock" class="k157-st-btn" style="background:#475569;color:#f8fafc;">🔒 Lock</button>' +
@@ -68377,18 +68820,43 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
             '<div class="k157-st-sec">' +
               '<div class="k157-st-sec-t"><span>🎬 3. Slot ' + (activeSlot + 1) + ' Media &amp; Custom Size</span></div>' +
               '<div class="k157-st-row">' +
-                '<div><div class="k157-st-lbl">Media Format</div><select id="k157S_type" class="k157-st-sel"><option value="AUTO"' + (sl.type === 'AUTO' ? ' selected' : '') + '>✨ Auto-Detect (Any Format)</option><option value="VIDEO"' + (sl.type === 'VIDEO' ? ' selected' : '') + '>🎬 Video (.mp4/.webm/.mov)</option><option value="IMAGE"' + (sl.type === 'IMAGE' ? ' selected' : '') + '>🖼️ Image / GIF (.jpg/.png/.webp/.gif)</option><option value="SLIDESHOW"' + (sl.type === 'SLIDESHOW' ? ' selected' : '') + '>🎞️ Multi-Media Slideshow</option><option value="EMBED"' + (sl.type === 'EMBED' ? ' selected' : '') + '>🌐 YouTube / Vimeo / Canva / Embed</option><option value="TEXT"' + (sl.type === 'TEXT' ? ' selected' : '') + '>📢 Brand / Notice Card Only</option></select></div>' +
+                '<div><div class="k157-st-lbl">Media Format</div><select id="k157S_type" class="k157-st-sel"><option value="AUTO"' + (sl.type === 'AUTO' ? ' selected' : '') + '>✨ Auto-Detect (Any Format)</option><option value="VIDEO"' + (sl.type === 'VIDEO' ? ' selected' : '') + '>🎬 Video (.mp4/.webm/.mov)</option><option value="IMAGE"' + (sl.type === 'IMAGE' ? ' selected' : '') + '>🖼️ Image / GIF (.jpg/.png/.webp/.gif)</option><option value="SLIDESHOW"' + (sl.type === 'SLIDESHOW' ? ' selected' : '') + '>🎞️ Multi-Media Slideshow</option><option value="EMBED"' + (sl.type === 'EMBED' ? ' selected' : '') + '>🌐 YouTube / Instagram / Facebook / Vimeo / Drive / Embed</option><option value="TEXT"' + (sl.type === 'TEXT' ? ' selected' : '') + '>📢 Brand / Notice Card Only</option></select></div>' +
                 '<div><div class="k157-st-lbl">Fit Inside Box</div><select id="k157S_fit" class="k157-st-sel"><option value="cover"' + (sl.fit === 'cover' ? ' selected' : '') + '>Cover (Fill Full Box)</option><option value="contain"' + (sl.fit === 'contain' ? ' selected' : '') + '>Contain (No Crop)</option><option value="fill"' + (sl.fit === 'fill' ? ' selected' : '') + '>Stretch Fill</option></select></div>' +
               '</div>' +
               '<div>' +
                 '<div class="k157-st-lbl"><span>File Path / URL (1 per line for Slideshow)</span></div>' +
-                '<textarea id="k157S_src" class="k157-st-ta" rows="3" placeholder="./intro.mp4  OR  ./banner.gif  OR  https://...  OR  YouTube/Canva link">' + esc157(sl.src) + '</textarea>' +
-                '<div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;">' +
-                  '<label class="k157-st-btn" style="background:#2563eb;color:#fff;padding:5px 9px;font-size:10.5px;">📁 Upload Image / GIF<input type="file" id="k157S_imgPick" accept="image/*" style="display:none;"></label>' +
-                  '<label class="k157-st-btn" style="background:#7c3aed;color:#fff;padding:5px 9px;font-size:10.5px;">🎬 Preview Local Video<input type="file" id="k157S_vidPick" accept="video/*" style="display:none;"></label>' +
+                '<textarea id="k157S_src" class="k157-st-ta" rows="3" placeholder="./intro.mp4  |  Instagram Reel/Post  |  YouTube  |  Facebook  |  Vimeo  |  Dropbox  |  Drive  |  Canva">' + esc157(sl.src) + '</textarea>' +
+                '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;">' +
+                  '<label class="k157-st-btn" style="background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;padding:5px 10px;font-size:10.5px;cursor:pointer;">🚀 Upload Video / Image to GitHub<input type="file" id="k157S_ghUploadPick" accept="video/*,image/*" style="display:none;"></label>' +
+                  '<button type="button" id="k157S_ghDelSlot" class="k157-st-btn" style="background:#991b1b;color:#fee2e2;padding:5px 9px;font-size:10.5px;" title="Current Slot ki media file ko direct GitHub repo se delete karein">🗑️ Delete from GitHub</button>' +
+                  '<button type="button" id="k157S_ghMgrToggle" class="k157-st-btn" style="background:#1e293b;color:#93c5fd;border:1px solid #475569;padding:5px 9px;font-size:10.5px;">🗂️ GitHub Files</button>' +
                   '<button type="button" id="k157S_clearSrc" class="k157-st-btn" style="background:#334155;color:#cbd5e1;padding:5px 8px;font-size:10.5px;">Clear</button>' +
                 '</div>' +
-                '<div style="font-size:10px;color:#94a3b8;margin-top:4px;">💡 Tip: For permanent Video (.mp4), upload it in your GitHub repo beside live.html &amp; enter <b>./video.mp4</b></div>' +
+                (ghPanelOpen ? (
+                  '<div class="k157-gh-panel">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                      '<span style="font-size:10.5px;font-weight:900;color:#6ee7b7;">🗂️ GitHub Repo Media (' + esc157(loadGhCfg164().folder || 'root') + ')</span>' +
+                      '<div style="display:flex;gap:5px;">' +
+                        '<button type="button" id="k157S_ghRefresh" class="k157-st-preset" style="font-size:10px;padding:2px 7px;">🔄 Refresh</button>' +
+                        '<button type="button" id="k157S_ghCfgSmall" class="k157-st-preset" style="font-size:10px;padding:2px 7px;">⚙️ Config</button>' +
+                      '</div>' +
+                    '</div>' +
+                    (ghFilesLoading ? '<div style="font-size:10.5px;color:#93c5fd;padding:4px;">⏳ Loading files from GitHub...</div>' :
+                     ghFilesErr ? '<div style="font-size:10.5px;color:#f87171;padding:4px;">❌ ' + esc157(ghFilesErr) + '</div>' :
+                     ghFilesList.length === 0 ? '<div style="font-size:10.5px;color:#94a3b8;padding:4px;">Abhi koi file uploaded nahi hai. Upar "🚀 Upload Video / Image to GitHub" se upload karein.</div>' :
+                     '<div class="k157-gh-list">' + ghFilesList.map(function(fi, idx) {
+                       var isUsed = parseUrlsList(sl.src).indexOf(fi.relUrl) !== -1;
+                       return '<div class="k157-gh-item' + (isUsed ? ' is-used' : '') + '">' +
+                         '<span class="k157-gh-name" title="' + esc157(fi.path) + '">' + (fi.isVideo ? '🎬 ' : '🖼️ ') + esc157(fi.name) + ' <span style="color:#64748b;font-weight:600;">(' + fmtBytes164(fi.size) + ')</span></span>' +
+                         '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+                           '<button type="button" class="k157-st-preset" data-k164-ghuse="' + idx + '" style="padding:2px 7px;font-size:10px;background:' + (isUsed ? '#059669;border-color:#34d399;color:#fff;' : '#1e293b;') + '">' + (isUsed ? '✓ In Slot' : 'Use') + '</button>' +
+                           '<button type="button" class="k157-st-preset" data-k164-ghdel="' + idx + '" style="padding:2px 7px;font-size:10px;background:#7f1d1d;border-color:#ef4444;color:#fecaca;" title="Delete permanently from GitHub">🗑️</button>' +
+                         '</div>' +
+                       '</div>';
+                     }).join('') + '</div>') +
+                  '</div>'
+                ) : '') +
+                '<div style="font-size:10px;color:#94a3b8;margin-top:4px;">💡 Direct Upload &amp; Delete via GitHub API • Also supports <b>Instagram</b>, <b>YouTube</b>, <b>Facebook</b>, <b>Vimeo</b>, <b>Dropbox</b>, <b>Drive</b> &amp; <b>Canva</b></div>' +
               '</div>' +
               '<div class="k157-st-row">' +
                 '<div><div class="k157-st-lbl"><span>Box Width %</span><b id="k157SV_widthPct">' + sl.widthPct + '%</b></div><input type="range" id="k157S_widthPct" class="k157-st-rng" min="25" max="100" value="' + sl.widthPct + '"></div>' +
@@ -68618,41 +69086,193 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       var muteChk = document.getElementById('k157S_showMuteBtn');
       if (muteChk) muteChk.onchange = function() { sl.showMuteBtn = !!this.checked; updateLivePreviewOnly(); };
 
-      var clearBtn = document.getElementById('k157S_clearSrc');
-      if (clearBtn) clearBtn.onclick = function() { sl.src = ''; renderStudioUI(); };
-
-      var imgPick = document.getElementById('k157S_imgPick');
-      if (imgPick) imgPick.onchange = function() {
-        var f = this.files && this.files[0]; if (!f) return;
-        if (stStatus) stStatus.textContent = '⏳ Optimizing image for fast Cloud Save...';
-        compressLocalImageToDataUrl(f, 1280, 0.82, function(err, dataUrl) {
-          if (err || !dataUrl) { if (stStatus) { stStatus.style.color = '#f87171'; stStatus.textContent = '❌ ' + (err || 'Error'); } return; }
-          if (dataUrl.length > 780000) { if (stStatus) { stStatus.style.color = '#fbbf24'; stStatus.textContent = '⚠️ File large hai. GitHub repo mein upload karke ./' + f.name + ' daalein.'; } return; }
-          sl.src = sl.type === 'SLIDESHOW' && sl.src.trim() ? (sl.src.trim() + '\n' + dataUrl) : dataUrl;
-          if (sl.type === 'TEXT') sl.type = 'IMAGE';
-          renderStudioUI();
-          var st2 = document.getElementById('k157StStatus');
-          if (st2) { st2.style.color = '#6ee7b7'; st2.textContent = '✅ Image ready! Click "💾 Save Live (All Viewers)" to publish.'; }
+      var ghSetupBtn = document.getElementById('k157StGhSetup');
+      if (ghSetupBtn) ghSetupBtn.onclick = function() {
+        openGitHubSetupModal164(function(connected) {
+          if (connected && ghPanelOpen) refreshGhFilesList164();
+          else renderStudioUI();
         });
       };
 
-      var vidPick = document.getElementById('k157S_vidPick');
-      if (vidPick) vidPick.onchange = function() {
-        var f = this.files && this.files[0]; if (!f) return;
-        var bUrl = URL.createObjectURL(f); ACTIVE_BLOB_URLS.push(bUrl);
-        sl.src = bUrl; sl.type = 'VIDEO';
+      async function refreshGhFilesList164() {
+        if (!isGhReady164()) {
+          ghFilesList = []; ghFilesErr = 'GitHub connected nahi hai. Upar "🐙 GitHub Setup" click karein.'; ghFilesLoading = false;
+          renderStudioUI();
+          return;
+        }
+        ghFilesLoading = true; ghFilesErr = '';
         renderStudioUI();
-        var st2 = document.getElementById('k157StStatus');
-        if (st2) { st2.style.color = '#fde68a'; st2.textContent = '🎬 Local preview active! Sabhi viewers ke liye "' + f.name + '" GitHub repo mein upload karke ./' + f.name + ' daalein.'; }
+        try {
+          ghFilesList = await ghListMediaFiles164();
+          ghFilesLoading = false;
+          renderStudioUI();
+        } catch (err) {
+          ghFilesLoading = false;
+          ghFilesErr = (err && err.message) ? err.message : String(err);
+          renderStudioUI();
+        }
+      }
+
+      async function performGhUploadFile164(file) {
+        if (!file || ghBusy) return;
+        if (!isGhReady164()) {
+          openGitHubSetupModal164(function(ok) {
+            if (ok) performGhUploadFile164(file);
+          });
+          return;
+        }
+        ghBusy = true;
+        var stElNow = document.getElementById('k157StStatus');
+        if (stElNow) { stElNow.style.color = '#93c5fd'; stElNow.textContent = '⏳ Uploading "' + file.name + '" (' + fmtBytes164(file.size) + ') directly to GitHub...'; }
+        try {
+          var uploaded = await ghUploadFile164(file);
+          var prevBlob = URL.createObjectURL(file);
+          ACTIVE_BLOB_URLS.push(prevBlob);
+          LOCAL_PREVIEW_BY_PATH[uploaded.relUrl] = prevBlob;
+
+          var curSlot = draft.slots[activeSlot];
+          if (curSlot) {
+            if (curSlot.type === 'SLIDESHOW' && String(curSlot.src || '').trim()) {
+              curSlot.src = String(curSlot.src).trim() + '\n' + uploaded.relUrl;
+            } else {
+              curSlot.src = uploaded.relUrl;
+              curSlot.type = (String(file.type || '').toLowerCase().indexOf('video/') === 0 || /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name)) ? 'VIDEO' : 'IMAGE';
+            }
+          }
+          ghBusy = false;
+          if (ghPanelOpen) {
+            try { ghFilesList = await ghListMediaFiles164(); } catch (e) {}
+          }
+          renderStudioUI();
+          var st2 = document.getElementById('k157StStatus');
+          if (st2) { st2.style.color = '#6ee7b7'; st2.textContent = '✅ GitHub par upload ho gaya: ' + uploaded.relUrl + ' — Ab "💾 Save Live (All Viewers)" click karein!'; }
+        } catch (err) {
+          ghBusy = false;
+          var stErr = document.getElementById('k157StStatus');
+          if (stErr) { stErr.style.color = '#f87171'; stErr.textContent = '❌ ' + (err && err.message ? err.message : err); }
+        }
+      }
+
+      async function performGhDeletePath164(repoPath, knownSha) {
+        if (!repoPath || ghBusy) return;
+        if (!isGhReady164()) {
+          openGitHubSetupModal164(function(ok) {
+            if (ok) performGhDeletePath164(repoPath, knownSha);
+          });
+          return;
+        }
+        if (!confirm('Kya aap "' + repoPath + '" ko GitHub repo se PERMANENTLY delete karna chahte hain?')) return;
+        ghBusy = true;
+        var stElNow = document.getElementById('k157StStatus');
+        if (stElNow) { stElNow.style.color = '#fbbf24'; stElNow.textContent = '⏳ Deleting "' + repoPath + '" from GitHub...'; }
+        try {
+          await ghDeleteFile164(repoPath, knownSha);
+          var relTarget = './' + repoPath;
+          delete LOCAL_PREVIEW_BY_PATH[relTarget];
+          // Remove deleted file URL from all slots in draft
+          draft.slots.forEach(function(sItem) {
+            var lines = parseUrlsList(sItem.src).filter(function(u) {
+              return resolveGitHubRepoPath164(u) !== repoPath && u !== relTarget;
+            });
+            sItem.src = lines.join('\n');
+          });
+          // Also auto-sync to Cloud if admin session is active & no blob: exists
+          var cloudSynced = false;
+          var anyBlobLeft = draft.slots.some(function(s) { return String(s.src || '').indexOf('blob:') !== -1; });
+          if (hasValidAdminSession157() && !anyBlobLeft) {
+            try {
+              if (editScope === 'LINK') STORE.byLink[lk] = normalizeConfig(draft);
+              else STORE.global = normalizeConfig(draft);
+              await saveCloudGateConfig157();
+              applyLiveGateMediaAndLayout157(true);
+              cloudSynced = true;
+            } catch (e) {}
+          }
+          ghBusy = false;
+          if (ghPanelOpen) {
+            try { ghFilesList = await ghListMediaFiles164(); } catch (e) {}
+          }
+          renderStudioUI();
+          var st2 = document.getElementById('k157StStatus');
+          if (st2) {
+            st2.style.color = '#6ee7b7';
+            st2.textContent = '🗑️ "' + repoPath + '" GitHub se permanently delete ho gaya!' + (cloudSynced ? ' (Live config bhi auto-update ho gaya)' : ' Ab "💾 Save Live" dabayein.');
+          }
+        } catch (err) {
+          ghBusy = false;
+          var stErr = document.getElementById('k157StStatus');
+          if (stErr) { stErr.style.color = '#f87171'; stErr.textContent = '❌ ' + (err && err.message ? err.message : err); }
+        }
+      }
+
+      var clearBtn = document.getElementById('k157S_clearSrc');
+      if (clearBtn) clearBtn.onclick = function() { sl.src = ''; renderStudioUI(); };
+
+      var ghUploadPick = document.getElementById('k157S_ghUploadPick');
+      if (ghUploadPick) ghUploadPick.onchange = function() {
+        var f = this.files && this.files[0];
+        this.value = '';
+        if (f) performGhUploadFile164(f);
       };
+
+      var ghDelSlotBtn = document.getElementById('k157S_ghDelSlot');
+      if (ghDelSlotBtn) ghDelSlotBtn.onclick = function() {
+        var urls = parseUrlsList(sl.src);
+        var ghPaths = urls.map(function(u) { return resolveGitHubRepoPath164(u); }).filter(Boolean);
+        if (ghPaths.length === 0) {
+          if (stStatus) { stStatus.style.color = '#fbbf24'; stStatus.textContent = '⚠️ Is Slot mein koi GitHub repo media file (e.g. ./gate_media/...) nahi hai. External link hatane ke liye "Clear" dabayein.'; }
+          return;
+        }
+        performGhDeletePath164(ghPaths[0], '');
+      };
+
+      var ghMgrToggle = document.getElementById('k157S_ghMgrToggle');
+      if (ghMgrToggle) ghMgrToggle.onclick = function() {
+        ghPanelOpen = !ghPanelOpen;
+        if (ghPanelOpen) refreshGhFilesList164();
+        else renderStudioUI();
+      };
+
+      var ghRefreshBtn = document.getElementById('k157S_ghRefresh');
+      if (ghRefreshBtn) ghRefreshBtn.onclick = function() { refreshGhFilesList164(); };
+
+      var ghCfgSmall = document.getElementById('k157S_ghCfgSmall');
+      if (ghCfgSmall) ghCfgSmall.onclick = function() {
+        openGitHubSetupModal164(function(ok) { if (ok) refreshGhFilesList164(); else renderStudioUI(); });
+      };
+
+      stWrap.querySelectorAll('[data-k164-ghuse]').forEach(function(b) {
+        b.onclick = function() {
+          var fi = ghFilesList[parseInt(this.getAttribute('data-k164-ghuse') || '0', 10)];
+          if (!fi) return;
+          if (sl.type === 'SLIDESHOW' && String(sl.src || '').trim()) {
+            if (parseUrlsList(sl.src).indexOf(fi.relUrl) === -1) sl.src = String(sl.src).trim() + '\n' + fi.relUrl;
+          } else {
+            sl.src = fi.relUrl;
+            sl.type = fi.isVideo ? 'VIDEO' : 'IMAGE';
+          }
+          renderStudioUI();
+          var st2 = document.getElementById('k157StStatus');
+          if (st2) { st2.style.color = '#6ee7b7'; st2.textContent = '✅ "' + fi.name + '" Slot ' + (activeSlot + 1) + ' mein lag gaya! "💾 Save Live" dabayein.'; }
+        };
+      });
+
+      stWrap.querySelectorAll('[data-k164-ghdel]').forEach(function(b) {
+        b.onclick = function() {
+          var fi = ghFilesList[parseInt(this.getAttribute('data-k164-ghdel') || '0', 10)];
+          if (!fi) return;
+          performGhDeletePath164(fi.path, fi.sha);
+        };
+      });
 
       document.getElementById('k157StReset').onclick = function() { draft = makeDefaultConfig(); activeSlot = 0; hidePinInPreview = false; renderStudioUI(); };
 
       document.getElementById('k157StSave').onclick = async function() {
         var btn = this;
-        var hasBlob = draft.slots.some(function(s) { return String(s.src || '').indexOf('blob:') !== -1; });
-        if (hasBlob) {
-          if (stStatus) { stStatus.style.color = '#fbbf24'; stStatus.textContent = '⚠️ Save se pehle local blob: ko GitHub path (e.g. ./intro.mp4) ya HTTPS URL se replace karein!'; }
+        var blobSlotNums = [];
+        draft.slots.forEach(function(s, i) { if (String(s.src || '').indexOf('blob:') !== -1) blobSlotNums.push('Slot ' + (i + 1)); });
+        if (blobSlotNums.length > 0) {
+          if (stStatus) { stStatus.style.color = '#fbbf24'; stStatus.textContent = '⚠️ ' + blobSlotNums.join(', ') + ' mein purana local blob: hai — Clear dabayein ya "🚀 Upload Video / Image to GitHub" use karein!'; }
           return;
         }
         if (!hasValidAdminSession157()) { promptFirebaseAdminLogin157(function() { btn.click(); }); return; }
