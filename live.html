@@ -69942,5 +69942,1201 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   }, 1200);
 })();
 </script>
+<!-- ============================================================================
+     📈 SURGICAL ADDON: CATEGORY SALE ANALYTICS 5TH GRAPH (v16.167-LIVE)
+     - Paste right AFTER v16.166 & directly BEFORE </body> in live.html
+     - Full-width 5th Graph between Graphs 1-4 and Detailed Breakdown Table
+     - Default = Month Wise (top default filters 100% untouched!)
+     - Supports: FY Wise | Half Yearly | Quarter Wise | Month Wise | Date Wise
+     - Auto-syncs with Brand, Type, Party, Units, All Items, Report Mode & Till Date
+     - Includes Value (₹) / Qty (Pcs) toggle + Full-Screen Expand
+     ============================================================================ -->
+<script>
+(function installCatModalFifthTrendGraphV16167() {
+  if (window._kritoCatFifthGraphV16167Installed) return;
+  window._kritoCatFifthGraphV16167Installed = true;
+
+  var MON_NUM_167 = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var SHORT_MON_167 = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MON_UP_167 = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  var FIN_HALVES_167 = [
+    { id: 'H1', label: 'H1 (Apr–Sep)', months: ['APR','MAY','JUN','JUL','AUG','SEP'] },
+    { id: 'H2', label: 'H2 (Oct–Mar)', months: ['OCT','NOV','DEC','JAN','FEB','MAR'] }
+  ];
+  var FIN_QTRS_167 = [
+    { id: 'Q1', label: 'Q1 (Apr–Jun)', months: ['APR','MAY','JUN'] },
+    { id: 'Q2', label: 'Q2 (Jul–Sep)', months: ['JUL','AUG','SEP'] },
+    { id: 'Q3', label: 'Q3 (Oct–Dec)', months: ['OCT','NOV','DEC'] },
+    { id: 'Q4', label: 'Q4 (Jan–Mar)', months: ['JAN','FEB','MAR'] }
+  ];
+  var SEA_HALVES_167 = [
+    { id: 'H1', label: 'H1 (Mar–Aug)', months: ['MAR','APR','MAY','JUN','JUL','AUG'] },
+    { id: 'H2', label: 'H2 (Sep–Feb)', months: ['SEP','OCT','NOV','DEC','JAN','FEB'] }
+  ];
+  var SEA_QTRS_167 = [
+    { id: 'Q1', label: 'Q1 (Feb–Apr)', months: ['FEB','MAR','APR'] },
+    { id: 'Q2', label: 'Q2 (May–Jul)', months: ['MAY','JUN','JUL'] },
+    { id: 'Q3', label: 'Q3 (Aug–Oct)', months: ['AUG','SEP','OCT'] },
+    { id: 'Q4', label: 'Q4 (Nov–Jan)', months: ['NOV','DEC','JAN'] }
+  ];
+
+  if (!document.getElementById('kritoCatFifthGraphCssV16167')) {
+    var st = document.createElement('style');
+    st.id = 'kritoCatFifthGraphCssV16167';
+    st.textContent = [
+      '#k167FifthGraphCard{background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(15,23,42,0.05);}',
+      '.k167-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}',
+      '.k167-title-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}',
+      '.k167-title{font-size:13px;font-weight:900;color:#1e293b;}',
+      '.k167-sub-pill{font-size:10.5px;font-weight:800;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;padding:2px 8px;border-radius:99px;white-space:nowrap;}',
+      '.k167-ctrl-wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}',
+      '.k167-pill-grp{display:inline-flex;align-items:center;background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:8px;padding:2px;gap:2px;flex-wrap:wrap;}',
+      '.k167-pill{border:none;background:transparent;color:#475569;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}',
+      '.k167-pill:hover{background:#e2e8f0;color:#0f172a;}',
+      '.k167-pill.is-on{background:linear-gradient(135deg,#4f46e5,#6366f1);color:#ffffff;box-shadow:0 2px 6px rgba(79,70,229,0.32);}',
+      '.k167-pill.is-metric-on{background:linear-gradient(135deg,#059669,#10b981);color:#ffffff;box-shadow:0 2px 6px rgba(16,185,129,0.3);}',
+      '.k167-date-sel{padding:4px 8px;border-radius:7px;border:1.5px solid #6366f1;background:#eef2ff;color:#312e81;font-size:11px;font-weight:800;cursor:pointer;}',
+      '.k167-canvas-wrap{position:relative;width:100%;height:265px;}',
+      '.k167-canvas-wrap canvas{display:block !important;transform:none !important;will-change:auto !important;}',
+      '.k167-empty{height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;font-weight:700;text-align:center;padding:12px;}',
+      '#k167ExpModalRoot{position:fixed;inset:0;z-index:100120;background:rgba(15,23,42,0.82);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;}',
+      '#k167ExpModalRoot.is-open{display:flex;}',
+      '.k167-exp-card{width:96vw;height:90vh;background:#ffffff;border-radius:14px;border:2px solid #4f46e5;box-shadow:0 24px 60px rgba(0,0,0,0.45);display:flex;flex-direction:column;overflow:hidden;}',
+      '.k167-exp-head{background:linear-gradient(135deg,#0f172a,#1e1b4b);color:#ffffff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}',
+      '.k167-exp-body{flex:1;padding:16px;min-height:0;display:flex;flex-direction:column;}',
+      '.k167-exp-canvas-wrap{position:relative;flex:1;width:100%;min-height:0;}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  var expRoot = document.getElementById('k167ExpModalRoot');
+  if (!expRoot) {
+    expRoot = document.createElement('div');
+    expRoot.id = 'k167ExpModalRoot';
+    document.body.appendChild(expRoot);
+  }
+
+  var S167 = {
+    party: '',
+    brand: 'ARROW',
+    dataType: 'TERTIARY',
+    groupHeader: '',
+    selectedItems: [],
+    selectedUnits: [],
+    reportMode: 'FINANCIAL',
+    selectedFys: [],
+    selectedHalves: [],
+    selectedQuarters: [],
+    selectedMonths: [],
+    tillDate: true,
+    chartMode: 'MONTH',     // 'FY' | 'HALF' | 'QTR' | 'MONTH' (Default) | 'DATE'
+    metric: 'VAL',          // 'VAL' | 'QTY'
+    dateMonthOverride: ''
+  };
+
+  var CHART_167 = null;
+  var EXP_CHART_167 = null;
+  var LAST_SPEC_167 = null;
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function esc(s) {
+    return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+  }
+  function normUp(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function stripBrand(s) {
+    return normUp(s).replace(/[-–—]?\s*\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)\s*$/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function comp(s) { return stripBrand(s).replace(/[^A-Z0-9]/g, ''); }
+  function fmtQ(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtShortI(v) {
+    var n = Number(v) || 0, a = Math.abs(n), sg = n < 0 ? '-' : '';
+    if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(2) + 'Cr';
+    if (a >= 100000) return sg + '₹' + (a / 100000).toFixed(2) + 'L';
+    if (a >= 1000) return sg + '₹' + (a / 1000).toFixed(1) + 'k';
+    return sg + '₹' + Math.round(a);
+  }
+  function parseMon(pk) {
+    var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
+    return (m && MON_NUM_167[m[1]]) ? { mon3: m[1], monNum: MON_NUM_167[m[1]], year: parseInt(m[2], 10) } : null;
+  }
+  function daysInMon(y, m1) { return new Date(y, m1, 0).getDate(); }
+  function monToFy(pk) {
+    var p = parseMon(pk); if (!p) return '';
+    var sy = p.monNum <= 3 ? (p.year - 1) : p.year;
+    return sy + '-' + pad2((sy + 1) % 100);
+  }
+  function shiftMon(pk, dy) { var p = parseMon(pk); return p ? (p.mon3 + '-' + (p.year + dy)) : ''; }
+  function fyStart(fy) { var m = String(fy || '').match(/^(\d{4})-(\d{2})$/); return m ? parseInt(m[1], 10) : 0; }
+
+  function getTillDateSpec167() {
+    var now = new Date();
+    var ny = now.getFullYear(), nm = now.getMonth() + 1, nd = now.getDate();
+    var totalD = daysInMon(ny, nm);
+    var cutDay = Math.max(1, Math.min(nd - 1, totalD));
+    return {
+      year: ny,
+      monNum: nm,
+      cutDay: cutDay,
+      curMonKey: (MON_UP_167[nm] || 'DEC') + '-' + ny,
+      shortTag: cutDay + ' ' + (SHORT_MON_167[nm] || 'Dec')
+    };
+  }
+
+  function getBrandDs167(typeKey, brandName) {
+    try {
+      if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return {};
+      var ds = LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[typeKey];
+      if (ds && ds[brandName]) return ds[brandName];
+      if (typeKey === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[brandName]) return LIVE_PAYLOAD.brands[brandName];
+    } catch (e) {}
+    return {};
+  }
+
+  function getAvailableFysForDs167(ds) {
+    var fySet = new Set();
+    Object.keys(ds || {}).forEach(function(pk) {
+      if (pk.indexOf('FULL_FY::') === 0) {
+        var f = pk.slice(9);
+        if (fyStart(f)) fySet.add(f);
+      } else if (parseMon(pk)) {
+        fySet.add(monToFy(pk));
+      }
+    });
+    return Array.from(fySet).sort(function(a, b) { return fyStart(b) - fyStart(a); });
+  }
+
+  function sortMonthsChronoAsc167(arr) {
+    return arr.slice().sort(function(a, b) {
+      var pa = parseMon(a), pb = parseMon(b);
+      if (pa && pb) return (pa.year * 100 + pa.monNum) - (pb.year * 100 + pb.monNum);
+      return a.localeCompare(b);
+    });
+  }
+
+  function getMonthsForFyHalfQtr167(fy, reportMode, selHalves, selQtrs) {
+    var sy = fyStart(fy);
+    if (!sy) return [];
+    if (reportMode === 'SEASON') {
+      var fullS = [
+        'FEB-' + sy, 'MAR-' + sy, 'APR-' + sy, 'MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy,
+        'AUG-' + sy, 'SEP-' + sy, 'OCT-' + sy, 'NOV-' + sy, 'DEC-' + sy, 'JAN-' + (sy + 1), 'FEB-' + (sy + 1)
+      ];
+      var hList = [];
+      if (selHalves.indexOf('H1') !== -1) hList = hList.concat(['MAR-' + sy, 'APR-' + sy, 'MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy, 'AUG-' + sy]);
+      if (selHalves.indexOf('H2') !== -1) hList = hList.concat(['SEP-' + sy, 'OCT-' + sy, 'NOV-' + sy, 'DEC-' + sy, 'JAN-' + (sy + 1), 'FEB-' + (sy + 1)]);
+      var qList = [];
+      if (selQtrs.indexOf('Q1') !== -1) qList = qList.concat(['FEB-' + sy, 'MAR-' + sy, 'APR-' + sy]);
+      if (selQtrs.indexOf('Q2') !== -1) qList = qList.concat(['MAY-' + sy, 'JUN-' + sy, 'JUL-' + sy]);
+      if (selQtrs.indexOf('Q3') !== -1) qList = qList.concat(['AUG-' + sy, 'SEP-' + sy, 'OCT-' + sy]);
+      if (selQtrs.indexOf('Q4') !== -1) qList = qList.concat(['NOV-' + sy, 'DEC-' + sy, 'JAN-' + (sy + 1)]);
+      if (selHalves.length > 0 && selQtrs.length > 0) {
+        var hs = new Set(hList);
+        var inter = qList.filter(function(m) { return hs.has(m); });
+        return inter.length > 0 ? inter : qList;
+      }
+      if (selQtrs.length > 0) return qList;
+      if (selHalves.length > 0) return hList;
+      return fullS.slice(0, 12);
+    }
+    var fMap = {
+      APR: 'APR-' + sy, MAY: 'MAY-' + sy, JUN: 'JUN-' + sy,
+      JUL: 'JUL-' + sy, AUG: 'AUG-' + sy, SEP: 'SEP-' + sy,
+      OCT: 'OCT-' + sy, NOV: 'NOV-' + sy, DEC: 'DEC-' + sy,
+      JAN: 'JAN-' + (sy + 1), FEB: 'FEB-' + (sy + 1), MAR: 'MAR-' + (sy + 1)
+    };
+    var fAll = ['APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN','FEB','MAR'];
+    var allowH = null, allowQ = null;
+    if (selHalves.length > 0) {
+      allowH = new Set();
+      FIN_HALVES_167.forEach(function(h) { if (selHalves.indexOf(h.id) !== -1) h.months.forEach(function(m) { allowH.add(m); }); });
+    }
+    if (selQtrs.length > 0) {
+      allowQ = new Set();
+      FIN_QTRS_167.forEach(function(q) { if (selQtrs.indexOf(q.id) !== -1) q.months.forEach(function(m) { allowQ.add(m); }); });
+    }
+    var picked = fAll.filter(function(m) {
+      if (allowH && allowQ) return allowH.has(m) && allowQ.has(m);
+      if (allowQ) return allowQ.has(m);
+      if (allowH) return allowH.has(m);
+      return true;
+    });
+    if (picked.length === 0 && allowQ) picked = fAll.filter(function(m) { return allowQ.has(m); });
+    return picked.map(function(m) { return fMap[m]; });
+  }
+
+  function isFutureMonth167(pk, tdSpec) {
+    var pm = parseMon(pk);
+    if (!pm) return false;
+    return (pm.year > tdSpec.year) || (pm.year === tdSpec.year && pm.monNum > tdSpec.monNum);
+  }
+
+  function monthPosInCycle167(mon3, reportMode) {
+    var ord = (reportMode === 'SEASON')
+      ? ['FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN']
+      : ['APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN','FEB','MAR'];
+    return ord.indexOf(mon3);
+  }
+
+  function getCutDayForMonth167(pk, tillOn, dataType, tdSpec) {
+    if (!tillOn || dataType === 'STOCK') return 0;
+    var pm = parseMon(pk);
+    if (!pm) return 0;
+    if (pm.year === tdSpec.year && pm.monNum === tdSpec.monNum) return tdSpec.cutDay;
+    return 0;
+  }
+
+  function getExactActuals167(pObj, partyName, unitSet) {
+    var o = { qty: 0, net: 0 };
+    if (!pObj || !Array.isArray(pObj.stores)) return o;
+    var pUp = normUp(partyName), pCp = comp(partyName);
+    var hasUnits = !!(unitSet && unitSet.size > 0);
+    for (var s = 0; s < pObj.stores.length; s++) {
+      var st = pObj.stores[s];
+      if (!st || !st.party) continue;
+      if (normUp(st.party) !== pUp && comp(st.party) !== pCp) continue;
+      if (hasUnits) {
+        var subs = (Array.isArray(st.subStores) && st.subStores.length > 0)
+          ? st.subStores
+          : [{ store: st.party, qty: st.qty, net: st.net }];
+        for (var j = 0; j < subs.length; j++) {
+          var su = subs[j];
+          if (su && (unitSet.has(normUp(su.store)) || unitSet.has(comp(su.store)))) {
+            o.qty += Number(su.qty) || 0;
+            o.net += Number(su.net) || 0;
+          }
+        }
+      } else {
+        o.qty += Number(st.qty) || 0;
+        o.net += Number(st.net) || 0;
+      }
+    }
+    return o;
+  }
+
+  function getItemFilterScale167(pObj, grpHdr, itemSet, partyName, unitSet) {
+    if (!itemSet || itemSet.size === 0 || !grpHdr || !pObj) return null;
+    var pUp = normUp(partyName), pCp = comp(partyName);
+    var hasUnits = !!(unitSet && unitSet.size > 0);
+    var fullAct = getExactActuals167(pObj, partyName, unitSet);
+    var selQ = 0, selN = 0, rawTotQ = 0, rawTotN = 0;
+
+    if (hasUnits && Array.isArray(pObj.stores)) {
+      var foundU = false;
+      for (var s = 0; s < pObj.stores.length; s++) {
+        var st = pObj.stores[s];
+        if (!st || (normUp(st.party) !== pUp && comp(st.party) !== pCp)) continue;
+        var subs = Array.isArray(st.subStores) ? st.subStores : [];
+        for (var u = 0; u < subs.length; u++) {
+          var su = subs[u];
+          if (!su || (!unitSet.has(normUp(su.store)) && !unitSet.has(comp(su.store)))) continue;
+          if (su.attrs) {
+            var aKey = Object.keys(su.attrs).find(function(k) { return normUp(k) === normUp(grpHdr); });
+            if (aKey && su.attrs[aKey]) {
+              foundU = true;
+              var mp = su.attrs[aKey];
+              var uSumQ = 0, uSelQ = 0;
+              Object.keys(mp).forEach(function(vn) {
+                var q = Number(mp[vn]) || 0;
+                if (q <= 0) return;
+                uSumQ += q;
+                if (itemSet.has(normUp(vn))) uSelQ += q;
+              });
+              selQ += uSelQ;
+              if (uSumQ > 0) selN += (Number(su.net) || 0) * (uSelQ / uSumQ);
+            }
+          }
+        }
+      }
+      if (foundU) return { qty: selQ, net: selN, usedExact: true };
+    }
+
+    if (!hasUnits && pObj.cube && Array.isArray(pObj.cube.h) && Array.isArray(pObj.cube.r)) {
+      var ci = -1;
+      for (var h = 0; h < pObj.cube.h.length; h++) {
+        if (normUp(pObj.cube.h[h]) === normUp(grpHdr)) { ci = h; break; }
+      }
+      if (ci !== -1) {
+        var vDict = pObj.cube.v[ci] || [];
+        var pDict = pObj.cube.p || [];
+        var off = 1 + pObj.cube.h.length;
+        for (var r = 0; r < pObj.cube.r.length; r++) {
+          var tup = pObj.cube.r[r];
+          var pn = pDict[tup[0]] || '';
+          if (normUp(pn) !== pUp && comp(pn) !== pCp) continue;
+          var vn = vDict[tup[1 + ci]];
+          var q = Number(tup[off]) || 0;
+          var n = Number(tup[off + 1]) || 0;
+          rawTotQ += q; rawTotN += n;
+          if (vn !== undefined && itemSet.has(normUp(vn))) {
+            selQ += q; selN += n;
+          }
+        }
+        if (rawTotQ > 0 || rawTotN > 0) {
+          var netVal = (fullAct.net > 0 && rawTotN > 0) ? (selN * (fullAct.net / rawTotN)) : selN;
+          return { qty: selQ, net: netVal, usedExact: true };
+        }
+      }
+    }
+
+    if (!hasUnits && pObj.attributes) {
+      var ak2 = Object.keys(pObj.attributes).find(function(k) { return normUp(k) === normUp(grpHdr); });
+      var aObj = ak2 ? pObj.attributes[ak2] : null;
+      if (aObj && aObj.byStore) {
+        var sk = Object.keys(aObj.byStore).find(function(k) { return normUp(k) === pUp || comp(k) === pCp; });
+        if (sk && aObj.byStore[sk]) {
+          var bm = aObj.byStore[sk];
+          Object.keys(bm).forEach(function(vn) {
+            var q = Number(bm[vn]) || 0;
+            if (q <= 0) return;
+            rawTotQ += q;
+            if (itemSet.has(normUp(vn))) selQ += q;
+          });
+          if (rawTotQ > 0) {
+            return { qty: selQ, net: fullAct.net * (selQ / rawTotQ), usedExact: true };
+          }
+        }
+      }
+    }
+    return { qty: 0, net: 0, usedExact: true };
+  }
+
+  function getDailyMapForMonth167(pk, pObj, partyName, unitSet) {
+    var out = { byDay: {}, hasDaily: false };
+    if (!pObj) return out;
+    var p = parseMon(pk);
+    if (!p) return out;
+    var ym = p.year + '-' + pad2(p.monNum) + '-';
+    var pUp = normUp(partyName), pCp = comp(partyName);
+    var hasUnits = !!(unitSet && unitSet.size > 0);
+
+    if (hasUnits && pObj.unitDaily && Array.isArray(pObj.unitDaily.u) && Array.isArray(pObj.unitDaily.r)) {
+      var uList = pObj.unitDaily.u, uRows = pObj.unitDaily.r;
+      var matchedU = new Set();
+      for (var ui = 0; ui < uList.length; ui++) {
+        var pts = String(uList[ui] || '').split('||');
+        var uP = pts[0] || '', uN = pts[1] || pts[0] || '';
+        if (normUp(uP) !== pUp && comp(uP) !== pCp) continue;
+        if (unitSet.has(normUp(uN)) || unitSet.has(comp(uN))) matchedU.add(ui);
+      }
+      for (var ri = 0; ri < uRows.length; ri++) {
+        var dr = uRows[ri], iso = String(dr[0] || '');
+        if (iso.indexOf(ym) !== 0 || iso.length < 10) continue;
+        var dd = parseInt(iso.slice(8, 10), 10);
+        if (dd < 1 || dd > 31) continue;
+        out.hasDaily = true;
+        var ents = Array.isArray(dr[2]) ? dr[2] : [];
+        for (var j = 0; j < ents.length; j++) {
+          var t = ents[j];
+          if (!matchedU.has(t[0])) continue;
+          if (!out.byDay[dd]) out.byDay[dd] = { qty: 0, net: 0 };
+          out.byDay[dd].qty += Number(t[1]) || 0;
+          out.byDay[dd].net += Number(t[2]) || 0;
+        }
+      }
+      if (out.hasDaily) return out;
+    }
+
+    if (!hasUnits && pObj.daily && Array.isArray(pObj.daily.r)) {
+      var pDict = pObj.daily.p || [], dRows = pObj.daily.r;
+      var matchedP = new Set();
+      for (var pi = 0; pi < pDict.length; pi++) {
+        if (normUp(pDict[pi]) === pUp || comp(pDict[pi]) === pCp) matchedP.add(pi);
+      }
+      for (var di = 0; di < dRows.length; di++) {
+        var r = dRows[di], dIso = String(r[0] || '');
+        if (dIso.indexOf(ym) !== 0 || dIso.length < 10) continue;
+        var dayN = parseInt(dIso.slice(8, 10), 10);
+        if (dayN < 1 || dayN > 31) continue;
+        out.hasDaily = true;
+        var pEnts = Array.isArray(r[6]) ? r[6] : [];
+        for (var e = 0; e < pEnts.length; e++) {
+          var pe = pEnts[e];
+          if (!matchedP.has(pe[0])) continue;
+          if (!out.byDay[dayN]) out.byDay[dayN] = { qty: 0, net: 0 };
+          out.byDay[dayN].qty += Number(pe[2]) || 0;
+          out.byDay[dayN].net += Number(pe[3]) || 0;
+        }
+      }
+    }
+    return out;
+  }
+
+  function getMonthTotalForFilter167(pk, pObj, maxDay, partyName, unitSet, grpHdr, itemSet, dataType) {
+    if (!pObj) return { qty: 0, net: 0 };
+    var full = getExactActuals167(pObj, partyName, unitSet);
+    var baseQ = full.qty, baseN = full.net;
+
+    if (itemSet && itemSet.size > 0 && grpHdr) {
+      var itm = getItemFilterScale167(pObj, grpHdr, itemSet, partyName, unitSet);
+      if (itm && itm.usedExact) {
+        baseQ = itm.qty;
+        baseN = itm.net;
+      }
+    }
+
+    if (maxDay > 0 && maxDay < 31 && dataType !== 'STOCK') {
+      var dInfo = getDailyMapForMonth167(pk, pObj, partyName, unitSet);
+      if (dInfo.hasDaily) {
+        var tillQ = 0, tillN = 0;
+        for (var d = 1; d <= maxDay; d++) {
+          if (dInfo.byDay[d]) {
+            tillQ += dInfo.byDay[d].qty;
+            tillN += dInfo.byDay[d].net;
+          }
+        }
+        if (itemSet && itemSet.size > 0 && grpHdr) {
+          var qRatio = full.qty > 0 ? (tillQ / full.qty) : 0;
+          var nRatio = full.net > 0 ? (tillN / full.net) : 0;
+          return { qty: baseQ * qRatio, net: baseN * nRatio };
+        }
+        return { qty: tillQ, net: tillN };
+      }
+    }
+    return { qty: baseQ, net: baseN };
+  }
+
+  function syncStateFromModalDom167(root) {
+    if (!root) return;
+    var bBtn = root.querySelector('[data-k129-brand].is-brand-on');
+    if (bBtn) S167.brand = bBtn.getAttribute('data-k129-brand') || S167.brand;
+
+    var tBtn = root.querySelector('[data-k129-dtype].is-type-on');
+    if (tBtn) S167.dataType = tBtn.getAttribute('data-k129-dtype') || S167.dataType;
+
+    var gSel = document.getElementById('k129GroupSel');
+    if (gSel && gSel.value) S167.groupHeader = gSel.value;
+
+    var rmSel = document.getElementById('k129ReportModeSel');
+    if (rmSel && rmSel.value) S167.reportMode = rmSel.value;
+
+    var tdChk = document.getElementById('k129TillDateChk');
+    if (tdChk) S167.tillDate = !!tdChk.checked;
+
+    var hDiv = root.querySelector('.k129-head-left > div');
+    if (hDiv) {
+      var rawH = String(hDiv.textContent || '');
+      var mBr = rawH.match(/\[([^\]]+)\]\s*$/);
+      if (mBr && mBr[1]) {
+        var pFromBr = stripBrand(mBr[1]);
+        if (pFromBr && comp(pFromBr) !== comp(S167.party)) S167.party = pFromBr;
+      } else {
+        var mDash = rawH.match(/—\s*(?:🏢|🏪)?\s*(.+)$/);
+        if (mDash && mDash[1]) {
+          var pFromDash = stripBrand(mDash[1]);
+          if (pFromDash && comp(pFromDash) !== comp(S167.party)) S167.party = pFromDash;
+        }
+      }
+    }
+
+    var ds = getBrandDs167(S167.dataType, S167.brand);
+    var availFys = getAvailableFysForDs167(ds);
+    S167.selectedFys = S167.selectedFys.filter(function(f) { return availFys.indexOf(f) !== -1; });
+    if (S167.selectedFys.length === 0) {
+      var fyBtn = root.querySelector('[data-k129-toggle-menu="FY"]');
+      var fm = fyBtn ? String(fyBtn.textContent || '').match(/(\d{4}-\d{2})/) : null;
+      if (fm && availFys.indexOf(fm[1]) !== -1) S167.selectedFys = [fm[1]];
+      else if (availFys[0]) S167.selectedFys = [availFys[0]];
+    }
+  }
+
+  function buildFifthGraphSpec167() {
+    var ds = getBrandDs167(S167.dataType, S167.brand);
+    var availFys = getAvailableFysForDs167(ds);
+    var fys = S167.selectedFys.length > 0 ? S167.selectedFys.slice() : (availFys[0] ? [availFys[0]] : []);
+    var tdSpec = getTillDateSpec167();
+    var unitSet = S167.selectedUnits.length > 0 ? new Set(S167.selectedUnits.map(normUp)) : null;
+    var itemSet = S167.selectedItems.length > 0 ? new Set(S167.selectedItems.map(normUp)) : null;
+    var isVal = (S167.metric === 'VAL');
+    var metricKey = isVal ? 'net' : 'qty';
+    var mode = S167.chartMode || 'MONTH';
+    var isSeason = (S167.reportMode === 'SEASON');
+
+    var candSet = new Set();
+    fys.forEach(function(fy) {
+      getMonthsForFyHalfQtr167(fy, S167.reportMode, S167.selectedHalves, S167.selectedQuarters).forEach(function(m) {
+        if (ds[m] || ds[shiftMon(m, -1)]) candSet.add(m);
+      });
+    });
+    var candAsc = sortMonthsChronoAsc167(Array.from(candSet));
+    if (S167.tillDate && S167.dataType !== 'STOCK') {
+      var nonFut = candAsc.filter(function(m) { return !isFutureMonth167(m, tdSpec); });
+      if (nonFut.length > 0) candAsc = nonFut;
+    }
+
+    var datePickerMonths = candAsc.slice().reverse();
+    if (S167.selectedMonths.length > 0) {
+      var validSelM = S167.selectedMonths.filter(function(m) { return candSet.has(m); });
+      if (validSelM.length > 0 && (!S167.dateMonthOverride || candAsc.indexOf(S167.dateMonthOverride) === -1)) {
+        S167.dateMonthOverride = validSelM[0];
+      }
+    }
+    if (!S167.dateMonthOverride || candAsc.indexOf(S167.dateMonthOverride) === -1) {
+      S167.dateMonthOverride = datePickerMonths[0] || (S167.selectedMonths[0] || '');
+    }
+
+    var labels = [], cyData = [], lyData = [], title = '', subtitle = '', singleSeries = false;
+
+    // 1. FY WISE (Apples-to-Apples across FYs)
+    if (mode === 'FY') {
+      var allFysAsc = availFys.slice().sort(function(a, b) { return fyStart(a) - fyStart(b); });
+      if (S167.selectedFys.length > 1) {
+        allFysAsc = S167.selectedFys.slice().sort(function(a, b) { return fyStart(a) - fyStart(b); });
+      }
+      var curPosInCycle = monthPosInCycle167(MON_UP_167[tdSpec.monNum] || 'DEC', S167.reportMode);
+      var selMon3Set = null;
+      if (S167.selectedMonths.length > 1 && S167.selectedHalves.length === 0 && S167.selectedQuarters.length === 0) {
+        selMon3Set = new Set(S167.selectedMonths.map(function(m) { var p = parseMon(m); return p ? p.mon3 : ''; }).filter(Boolean));
+      }
+
+      allFysAsc.forEach(function(fy) {
+        var fyMs = getMonthsForFyHalfQtr167(fy, S167.reportMode, S167.selectedHalves, S167.selectedQuarters);
+        if (selMon3Set && selMon3Set.size > 0) {
+          fyMs = fyMs.filter(function(m) { var p = parseMon(m); return p && selMon3Set.has(p.mon3); });
+        }
+        var sumV = 0;
+        fyMs.forEach(function(m) {
+          var pm = parseMon(m);
+          if (!pm) return;
+          var cutD = 0;
+          if (S167.tillDate && S167.dataType !== 'STOCK') {
+            var mPos = monthPosInCycle167(pm.mon3, S167.reportMode);
+            if (curPosInCycle >= 0 && mPos > curPosInCycle) return;
+            if (pm.monNum === tdSpec.monNum) cutD = tdSpec.cutDay;
+          }
+          sumV += getMonthTotalForFilter167(m, ds[m], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType)[metricKey];
+        });
+        if (sumV > 0 || S167.selectedFys.indexOf(fy) !== -1) {
+          labels.push((isSeason ? 'Season ' : 'FY ') + fy);
+          cyData.push(Math.round(sumV));
+        }
+      });
+      singleSeries = true;
+      title = '📅 5. ' + (isSeason ? 'Season' : 'FY') + ' Wise Comparison — ' + (isVal ? 'Value (₹)' : 'Quantity (Pcs)');
+      subtitle = (S167.selectedHalves.length ? S167.selectedHalves.join('+') + ' · ' : '') +
+                 (S167.selectedQuarters.length ? S167.selectedQuarters.join('+') + ' · ' : '') +
+                 (S167.tillDate ? ('Till ' + tdSpec.shortTag + ' (Same Period)') : 'Full FY');
+    }
+
+    // 2. HALF YEARLY (H1 vs H2 — CY vs LY)
+    else if (mode === 'HALF') {
+      var hDefs = isSeason ? SEA_HALVES_167 : FIN_HALVES_167;
+      var activeHDefs = S167.selectedHalves.length > 0
+        ? hDefs.filter(function(h) { return S167.selectedHalves.indexOf(h.id) !== -1; })
+        : hDefs;
+      var fysAscH = fys.slice().sort(function(a, b) { return fyStart(a) - fyStart(b); });
+
+      fysAscH.forEach(function(fy) {
+        activeHDefs.forEach(function(hd) {
+          var hMs = getMonthsForFyHalfQtr167(fy, S167.reportMode, [hd.id], S167.selectedQuarters);
+          var cSum = 0, lSum = 0;
+          hMs.forEach(function(m) {
+            if (S167.tillDate && S167.dataType !== 'STOCK' && isFutureMonth167(m, tdSpec)) return;
+            var cutD = getCutDayForMonth167(m, S167.tillDate, S167.dataType, tdSpec);
+            var lm = shiftMon(m, -1);
+            cSum += getMonthTotalForFilter167(m, ds[m], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType)[metricKey];
+            if (lm) lSum += getMonthTotalForFilter167(lm, ds[lm], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType)[metricKey];
+          });
+          labels.push((fysAscH.length > 1 ? (fy + ' · ') : '') + hd.label);
+          cyData.push(Math.round(cSum));
+          lyData.push(Math.round(lSum));
+        });
+      });
+      title = '🌗 5. Half Yearly Comparison — CY vs LY ' + (isVal ? 'Value (₹)' : 'Quantity (Pcs)');
+      subtitle = (isSeason ? 'Season ' : 'FY ') + fysAscH.join(', ') + (S167.tillDate ? (' · Till ' + tdSpec.shortTag) : ' · Full Period');
+    }
+
+    // 3. QUARTER WISE (Q1–Q4 — CY vs LY)
+    else if (mode === 'QTR') {
+      var qDefs = isSeason ? SEA_QTRS_167 : FIN_QTRS_167;
+      var activeQDefs = qDefs.filter(function(qd) {
+        if (S167.selectedQuarters.length > 0 && S167.selectedQuarters.indexOf(qd.id) === -1) return false;
+        if (S167.selectedHalves.length > 0) {
+          var hMsAllowed = new Set();
+          (isSeason ? SEA_HALVES_167 : FIN_HALVES_167).forEach(function(h) {
+            if (S167.selectedHalves.indexOf(h.id) !== -1) h.months.forEach(function(m) { hMsAllowed.add(m); });
+          });
+          if (!qd.months.some(function(m) { return hMsAllowed.has(m); })) return false;
+        }
+        return true;
+      });
+      var fysAscQ = fys.slice().sort(function(a, b) { return fyStart(a) - fyStart(b); });
+
+      fysAscQ.forEach(function(fy) {
+        activeQDefs.forEach(function(qd) {
+          var qMs = getMonthsForFyHalfQtr167(fy, S167.reportMode, S167.selectedHalves, [qd.id]);
+          var cSum = 0, lSum = 0;
+          qMs.forEach(function(m) {
+            if (S167.tillDate && S167.dataType !== 'STOCK' && isFutureMonth167(m, tdSpec)) return;
+            var cutD = getCutDayForMonth167(m, S167.tillDate, S167.dataType, tdSpec);
+            var lm = shiftMon(m, -1);
+            cSum += getMonthTotalForFilter167(m, ds[m], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType)[metricKey];
+            if (lm) lSum += getMonthTotalForFilter167(lm, ds[lm], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType)[metricKey];
+          });
+          labels.push((fysAscQ.length > 1 ? (fy + ' · ') : '') + qd.label);
+          cyData.push(Math.round(cSum));
+          lyData.push(Math.round(lSum));
+        });
+      });
+      title = '📊 5. Quarter Wise Comparison — CY vs LY ' + (isVal ? 'Value (₹)' : 'Quantity (Pcs)');
+      subtitle = (isSeason ? 'Season ' : 'FY ') + fysAscQ.join(', ') + (S167.tillDate ? (' · Till ' + tdSpec.shortTag) : ' · Full Period');
+    }
+
+    // 4. DATE WISE (Day-by-Day CY vs LY inside selected month)
+    else if (mode === 'DATE') {
+      var targetMon = S167.dateMonthOverride || datePickerMonths[0] || '';
+      var pmD = parseMon(targetMon);
+      var lyMon = shiftMon(targetMon, -1);
+      if (pmD) {
+        var totalDays = daysInMon(pmD.year, pmD.monNum);
+        var cutD = getCutDayForMonth167(targetMon, S167.tillDate, S167.dataType, tdSpec);
+        var maxDayShow = (cutD > 0 && cutD < totalDays) ? cutD : totalDays;
+
+        var cyDaily = getDailyMapForMonth167(targetMon, ds[targetMon], S167.party, unitSet);
+        var lyDaily = lyMon ? getDailyMapForMonth167(lyMon, ds[lyMon], S167.party, unitSet) : { byDay: {}, hasDaily: false };
+
+        var cyItemScale = 1, lyItemScale = 1;
+        if (itemSet && itemSet.size > 0 && S167.groupHeader) {
+          var cyFull = getExactActuals167(ds[targetMon], S167.party, unitSet);
+          var cyItm  = getItemFilterScale167(ds[targetMon], S167.groupHeader, itemSet, S167.party, unitSet);
+          if (cyItm && cyItm.usedExact) cyItemScale = cyFull[metricKey] > 0 ? (cyItm[metricKey] / cyFull[metricKey]) : 0;
+          if (lyMon && ds[lyMon]) {
+            var lyFull = getExactActuals167(ds[lyMon], S167.party, unitSet);
+            var lyItm  = getItemFilterScale167(ds[lyMon], S167.groupHeader, itemSet, S167.party, unitSet);
+            if (lyItm && lyItm.usedExact) lyItemScale = lyFull[metricKey] > 0 ? (lyItm[metricKey] / lyFull[metricKey]) : 0;
+          }
+        }
+
+        if (cyDaily.hasDaily || lyDaily.hasDaily) {
+          var mShort = SHORT_MON_167[pmD.monNum] || pmD.mon3;
+          for (var day = 1; day <= maxDayShow; day++) {
+            var cv = cyDaily.byDay[day] ? (cyDaily.byDay[day][metricKey] * cyItemScale) : 0;
+            var lv = lyDaily.byDay[day] ? (lyDaily.byDay[day][metricKey] * lyItemScale) : 0;
+            labels.push(day + ' ' + mShort);
+            cyData.push(Math.round(cv));
+            lyData.push(Math.round(lv));
+          }
+        }
+      }
+      title = '📆 5. Date Wise Trend (' + (targetMon || 'Month') + ') — CY vs LY ' + (isVal ? 'Value (₹)' : 'Quantity (Pcs)');
+      subtitle = (targetMon ? (targetMon + ' vs ' + (lyMon || 'LY')) : 'No Date Data') +
+                 (S167.tillDate && getCutDayForMonth167(targetMon, S167.tillDate, S167.dataType, tdSpec) > 0 ? (' · Till ' + tdSpec.shortTag) : '');
+    }
+
+    // 5. MONTH WISE (DEFAULT! Month-by-Month CY vs LY trend per top filters)
+    else {
+      var monthsToPlot = candAsc.slice();
+      var validTickedMons = S167.selectedMonths.filter(function(m) { return candAsc.indexOf(m) !== -1; });
+      if (validTickedMons.length > 1) {
+        monthsToPlot = sortMonthsChronoAsc167(validTickedMons);
+      }
+      var highlightMon = (validTickedMons.length === 1) ? validTickedMons[0] : '';
+
+      monthsToPlot.forEach(function(m) {
+        var cutD = getCutDayForMonth167(m, S167.tillDate, S167.dataType, tdSpec);
+        var lm = shiftMon(m, -1);
+        var cTot = getMonthTotalForFilter167(m, ds[m], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType);
+        var lTot = lm ? getMonthTotalForFilter167(lm, ds[lm], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType) : { qty: 0, net: 0 };
+        if (cTot[metricKey] > 0 || lTot[metricKey] > 0 || m === highlightMon) {
+          labels.push((m === highlightMon ? '★ ' : '') + m);
+          cyData.push(Math.round(cTot[metricKey]));
+          lyData.push(Math.round(lTot[metricKey]));
+        }
+      });
+      title = '🗓️ 5. Month Wise Trend — CY vs LY ' + (isVal ? 'Value (₹)' : 'Quantity (Pcs)');
+      subtitle = (isSeason ? 'Season ' : 'FY ') + fys.join(', ') +
+                 (S167.selectedHalves.length ? (' · ' + S167.selectedHalves.join('+')) : '') +
+                 (S167.selectedQuarters.length ? (' · ' + S167.selectedQuarters.join('+')) : '') +
+                 (S167.tillDate ? (' · Till ' + tdSpec.shortTag) : ' · Full Period');
+    }
+
+    return {
+      mode: mode,
+      isVal: isVal,
+      singleSeries: singleSeries,
+      labels: labels,
+      cyData: cyData,
+      lyData: lyData,
+      title: title,
+      subtitle: subtitle,
+      datePickerMonths: datePickerMonths
+    };
+  }
+
+  function drawFifthGraphLabels167(chart) {
+    try {
+      var ctx = chart.ctx;
+      if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
+      var area = chart.chartArea || { top: 20, bottom: chart.height, left: 0, right: chart.width };
+      var isVal = !!(chart.config && chart.config._k167IsVal);
+      var totalBars = (chart.data.labels || []).length;
+      var isDense = totalBars > 14;
+
+      ctx.save();
+      ctx.font = isDense ? '700 9.5px Inter, Arial, sans-serif' : '700 10.5px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+
+      for (var d = 0; d < chart.data.datasets.length; d++) {
+        var meta = chart.getDatasetMeta(d);
+        if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
+        var vals = chart.data.datasets[d].data || [];
+        for (var i = 0; i < meta.data.length && i < vals.length; i++) {
+          var v = Number(vals[i]) || 0;
+          if (v <= 0) continue;
+          var el = meta.data[i];
+          if (!el || !isFinite(el.x) || !isFinite(el.y)) continue;
+          var txt = isVal ? fmtShortI(v) : fmtQ(v);
+          var yPos = Math.max(area.top + 11, el.y - 4);
+          ctx.fillStyle = (d === 0) ? '#1e1b4b' : '#065f46';
+          ctx.fillText(txt, el.x, yPos);
+        }
+      }
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  function hookLabelPluginForFifthGraph167() {
+    if (typeof window.Chart === 'undefined') return;
+    var p = null;
+    try { if (window.Chart.registry && window.Chart.registry.plugins) p = window.Chart.registry.plugins.get('kritoDataLabelsV1652'); } catch (e) {}
+    if (!p && window.Chart.plugins && typeof window.Chart.plugins.getAll === 'function') {
+      var all = window.Chart.plugins.getAll();
+      for (var i = 0; i < all.length; i++) if (all[i] && all[i].id === 'kritoDataLabelsV1652') { p = all[i]; break; }
+    }
+    if (!p || typeof p.afterDatasetsDraw !== 'function' || p.afterDatasetsDraw._v16167) return;
+    var prevDraw = p.afterDatasetsDraw;
+    p.afterDatasetsDraw = function(chart) {
+      var cid = (chart && chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
+      if (cid === 'k167CatTrendChart' || cid === 'k167CatTrendExpCanvas') {
+        drawFifthGraphLabels167(chart);
+        return;
+      }
+      return prevDraw.apply(this, arguments);
+    };
+    p.afterDatasetsDraw._v16167 = true;
+  }
+
+  function makeChartConfig167(spec) {
+    var isVal = spec.isVal;
+    var datasets = [];
+    if (spec.singleSeries) {
+      var fyColors = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+      datasets.push({
+        label: isVal ? 'FY Value (₹)' : 'FY Qty (Pcs)',
+        data: spec.cyData,
+        backgroundColor: spec.labels.map(function(_, idx) { return fyColors[idx % fyColors.length]; }),
+        borderRadius: 6,
+        maxBarThickness: 54
+      });
+    } else {
+      datasets.push(
+        {
+          label: isVal ? 'CY Value (₹)' : 'CY Qty (Pcs)',
+          data: spec.cyData,
+          backgroundColor: isVal ? 'rgba(79,70,229,0.88)' : 'rgba(14,165,233,0.88)',
+          borderRadius: 5,
+          maxBarThickness: 44
+        },
+        {
+          label: isVal ? 'LY Value (₹)' : 'LY Qty (Pcs)',
+          data: spec.lyData,
+          backgroundColor: isVal ? 'rgba(16,185,129,0.75)' : 'rgba(245,158,11,0.78)',
+          borderRadius: 5,
+          maxBarThickness: 44
+        }
+      );
+    }
+
+    return {
+      type: 'bar',
+      _k167IsVal: isVal,
+      data: { labels: spec.labels, datasets: datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        devicePixelRatio: window.devicePixelRatio || 1,
+        layout: { padding: { top: 28, right: 12, bottom: 2, left: 4 } },
+        plugins: {
+          legend: { position: 'top', labels: { font: { size: 11, weight: '700' } } },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return (ctx.dataset.label || '') + ': ' + (isVal ? fmtI(ctx.parsed.y) : (fmtQ(ctx.parsed.y) + ' Pcs'));
+              },
+              afterBody: function(items) {
+                if (!items || items.length === 0) return '';
+                var idx = items[0].dataIndex;
+                if (spec.singleSeries) {
+                  if (idx > 0 && spec.cyData[idx - 1] > 0) {
+                    var gFy = (((spec.cyData[idx] - spec.cyData[idx - 1]) / spec.cyData[idx - 1]) * 100).toFixed(1);
+                    return 'vs Prev FY: ' + (Number(gFy) >= 0 ? '+' : '') + gFy + '%';
+                  }
+                  return '';
+                }
+                var cy = Number(spec.cyData[idx]) || 0;
+                var ly = Number(spec.lyData[idx]) || 0;
+                if (ly > 0) {
+                  var pct = (((cy - ly) / ly) * 100).toFixed(1);
+                  return 'Growth vs LY: ' + (Number(pct) >= 0 ? '+' : '') + pct + '%';
+                }
+                return cy > 0 ? 'Growth vs LY: ★ NEW' : '';
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { callback: function(v) { return isVal ? fmtShortI(v) : fmtQ(v); } }
+          },
+          x: {
+            ticks: { font: { size: 10.5, weight: '700' } }
+          }
+        }
+      }
+    };
+  }
+
+  function destroyFifthChart167() {
+    if (CHART_167) { try { CHART_167.destroy(); } catch (e) {} CHART_167 = null; }
+  }
+
+  function mountOrUpdateFifthGraph167() {
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    if (!root || !root.innerHTML) {
+      destroyFifthChart167();
+      return;
+    }
+    var grid = root.querySelector('.k97-charts-grid');
+    if (!grid || !grid.parentElement) {
+      destroyFifthChart167();
+      return;
+    }
+
+    syncStateFromModalDom167(root);
+    var spec = buildFifthGraphSpec167();
+    LAST_SPEC_167 = spec;
+
+    var card = document.getElementById('k167FifthGraphCard');
+    if (!card || !root.contains(card)) {
+      if (card) card.remove();
+      card = document.createElement('div');
+      card.id = 'k167FifthGraphCard';
+      grid.insertAdjacentElement('afterend', card);
+    }
+
+    var dateMonSelHtml = '';
+    if (spec.mode === 'DATE' && spec.datePickerMonths.length > 0) {
+      dateMonSelHtml =
+        '<select id="k167DateMonthSel" class="k167-date-sel" title="Select Month for Date Wise view">' +
+          spec.datePickerMonths.map(function(m) {
+            return '<option value="' + esc(m) + '"' + (m === S167.dateMonthOverride ? ' selected' : '') + '>📆 ' + esc(m) + '</option>';
+          }).join('') +
+        '</select>';
+    }
+
+    var itemTag = S167.selectedItems.length > 0
+      ? (' · ' + (S167.selectedItems.length === 1 ? S167.selectedItems[0] : (S167.selectedItems.length + ' Items')))
+      : '';
+    var unitTag = S167.selectedUnits.length > 0
+      ? (' · ' + (S167.selectedUnits.length === 1 ? S167.selectedUnits[0] : (S167.selectedUnits.length + ' Units')))
+      : '';
+
+    card.innerHTML =
+      '<div class="k167-head">' +
+        '<div class="k167-title-wrap">' +
+          '<div class="k167-title">' + esc(spec.title) + '</div>' +
+          '<span class="k167-sub-pill">' + esc(spec.subtitle + itemTag + unitTag) + '</span>' +
+        '</div>' +
+        '<div class="k167-ctrl-wrap">' +
+          '<div class="k167-pill-grp">' +
+            '<button type="button" class="k167-pill' + (spec.mode === 'FY' ? ' is-on' : '') + '" data-k167-mode="FY">📅 FY Wise</button>' +
+            '<button type="button" class="k167-pill' + (spec.mode === 'HALF' ? ' is-on' : '') + '" data-k167-mode="HALF">🌗 Half Yearly</button>' +
+            '<button type="button" class="k167-pill' + (spec.mode === 'QTR' ? ' is-on' : '') + '" data-k167-mode="QTR">📊 Quarter Wise</button>' +
+            '<button type="button" class="k167-pill' + (spec.mode === 'MONTH' ? ' is-on' : '') + '" data-k167-mode="MONTH">🗓️ Month Wise</button>' +
+            '<button type="button" class="k167-pill' + (spec.mode === 'DATE' ? ' is-on' : '') + '" data-k167-mode="DATE">📆 Date Wise</button>' +
+          '</div>' +
+          dateMonSelHtml +
+          '<div class="k167-pill-grp">' +
+            '<button type="button" class="k167-pill' + (spec.isVal ? ' is-metric-on' : '') + '" data-k167-metric="VAL">💰 Value (₹)</button>' +
+            '<button type="button" class="k167-pill' + (!spec.isVal ? ' is-metric-on' : '') + '" data-k167-metric="QTY">📦 Qty (Pcs)</button>' +
+          '</div>' +
+          '<button type="button" class="k103-exp-btn" data-k167-expand="1" title="Expand 5th Graph to Full Screen">⛶ Expand</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="k167-canvas-wrap">' +
+        (spec.labels.length > 0
+          ? '<canvas id="k167CatTrendChart"></canvas>'
+          : '<div class="k167-empty">Is filter selection mein ' + esc(spec.mode === 'DATE' ? 'Date Wise daily' : 'trend') + ' data available nahi hai.</div>') +
+      '</div>';
+
+    destroyFifthChart167();
+    if (spec.labels.length > 0 && typeof window.Chart !== 'undefined') {
+      hookLabelPluginForFifthGraph167();
+      var cv = document.getElementById('k167CatTrendChart');
+      if (cv) {
+        CHART_167 = new window.Chart(cv.getContext('2d'), makeChartConfig167(spec));
+      }
+    }
+  }
+
+  function closeExpModal167() {
+    if (EXP_CHART_167) { try { EXP_CHART_167.destroy(); } catch (e) {} EXP_CHART_167 = null; }
+    expRoot.classList.remove('is-open');
+    expRoot.innerHTML = '';
+  }
+
+  function openExpModal167() {
+    if (!LAST_SPEC_167 || LAST_SPEC_167.labels.length === 0 || typeof window.Chart === 'undefined') return;
+    closeExpModal167();
+    expRoot.innerHTML =
+      '<div class="k167-exp-card">' +
+        '<div class="k167-exp-head">' +
+          '<div>' +
+            '<div style="font-size:16px;font-weight:900;">' + esc(LAST_SPEC_167.title) + '</div>' +
+            '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">' + esc(S167.brand + ' • ' + S167.dataType + ' • ' + S167.party + ' • ' + LAST_SPEC_167.subtitle) + '</div>' +
+          '</div>' +
+          '<button type="button" data-k167-exp-close="1" style="background:#ef4444;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;">✖ Close</button>' +
+        '</div>' +
+        '<div class="k167-exp-body"><div class="k167-exp-canvas-wrap"><canvas id="k167CatTrendExpCanvas"></canvas></div></div>' +
+      '</div>';
+    expRoot.classList.add('is-open');
+    setTimeout(function() {
+      hookLabelPluginForFifthGraph167();
+      var cv = document.getElementById('k167CatTrendExpCanvas');
+      if (cv) {
+        EXP_CHART_167 = new window.Chart(cv.getContext('2d'), makeChartConfig167(LAST_SPEC_167));
+      }
+    }, 30);
+  }
+
+  var mountTimer167 = null;
+  function scheduleMount167(delayMs) {
+    if (mountTimer167) clearTimeout(mountTimer167);
+    mountTimer167 = setTimeout(mountOrUpdateFifthGraph167, delayMs || 45);
+  }
+
+  window.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var modeBtn = t.closest('[data-k167-mode]');
+    if (modeBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      S167.chartMode = modeBtn.getAttribute('data-k167-mode') || 'MONTH';
+      mountOrUpdateFifthGraph167();
+      return;
+    }
+    var metBtn = t.closest('[data-k167-metric]');
+    if (metBtn) {
+      ev.preventDefault(); ev.stopPropagation();
+      S167.metric = metBtn.getAttribute('data-k167-metric') || 'VAL';
+      mountOrUpdateFifthGraph167();
+      return;
+    }
+    if (t.closest('[data-k167-expand="1"]')) {
+      ev.preventDefault(); ev.stopPropagation();
+      openExpModal167();
+      return;
+    }
+    if (t.closest('[data-k167-exp-close="1"]') || t.id === 'k167ExpModalRoot') {
+      ev.preventDefault(); ev.stopPropagation();
+      closeExpModal167();
+      return;
+    }
+
+    var openBtn = t.closest('[data-k97-open-cat="1"]');
+    if (openBtn) {
+      var sc = openBtn.getAttribute('data-scope') || 'PARTY';
+      var pt = openBtn.getAttribute('data-party') || '';
+      var un = openBtn.getAttribute('data-unit') || '';
+      var initBrand = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+      var initType  = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? String(ACTIVE_DATA_TYPE).toUpperCase() : 'TERTIARY';
+      var initMonth = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
+
+      S167.party = pt;
+      S167.brand = initBrand;
+      S167.dataType = initType;
+      S167.groupHeader = '';
+      S167.selectedItems = [];
+      S167.selectedUnits = (sc === 'UNIT' && un) ? [un] : [];
+      S167.reportMode = 'FINANCIAL';
+      S167.selectedHalves = [];
+      S167.selectedQuarters = [];
+      S167.tillDate = true;
+      S167.chartMode = 'MONTH'; // Always default Month Wise on open!
+      S167.dateMonthOverride = '';
+
+      if (initMonth.indexOf('FULL_FY::') === 0) {
+        S167.selectedFys = [initMonth.slice(9)];
+        S167.selectedMonths = [];
+      } else if (parseMon(initMonth)) {
+        S167.selectedFys = [monToFy(initMonth)];
+        S167.selectedMonths = [initMonth];
+        S167.dateMonthOverride = initMonth;
+      } else {
+        S167.selectedFys = [];
+        S167.selectedMonths = [];
+      }
+      scheduleMount167(60);
+      return;
+    }
+
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    if (!root || !root.contains(t)) return;
+
+    var brandBtn = t.closest('[data-k129-brand]');
+    if (brandBtn) { S167.brand = brandBtn.getAttribute('data-k129-brand') || S167.brand; S167.selectedUnits = []; scheduleMount167(60); return; }
+
+    var typeBtn = t.closest('[data-k129-dtype]');
+    if (typeBtn) { S167.dataType = typeBtn.getAttribute('data-k129-dtype') || S167.dataType; scheduleMount167(60); return; }
+
+    var pickP = t.closest('[data-k129-pick-party]');
+    if (pickP) { S167.party = pickP.getAttribute('data-k129-pick-party') || S167.party; S167.selectedUnits = []; scheduleMount167(60); return; }
+
+    if (t.closest('[data-k129-trend]')) { S167.selectedUnits = []; scheduleMount167(60); return; }
+    if (t.closest('[data-k129-reset-drill="1"]')) { S167.selectedItems = []; S167.selectedUnits = []; scheduleMount167(60); return; }
+    if (t.closest('[data-k129-item-clr="1"]')) { S167.selectedItems = []; scheduleMount167(60); return; }
+    if (t.closest('[data-k129-unit-clr="1"]')) { S167.selectedUnits = []; scheduleMount167(60); return; }
+    if (t.closest('[data-k129-half-clr="1"]')) { S167.selectedHalves = []; S167.selectedMonths = []; S167.chartMode = 'MONTH'; scheduleMount167(60); return; }
+    if (t.closest('[data-k129-qtr-clr="1"]'))  { S167.selectedQuarters = []; S167.selectedMonths = []; S167.chartMode = 'MONTH'; scheduleMount167(60); return; }
+    if (t.closest('[data-k129-mon-clr="1"]'))  { S167.selectedMonths = []; S167.chartMode = 'MONTH'; scheduleMount167(60); return; }
+
+    var fyAct = t.closest('[data-k129-fy-act]');
+    if (fyAct) {
+      var ds1 = getBrandDs167(S167.dataType, S167.brand);
+      var av1 = getAvailableFysForDs167(ds1);
+      var act = fyAct.getAttribute('data-k129-fy-act');
+      S167.selectedFys = (act === 'ALL') ? av1.slice() : (av1[0] ? [av1[0]] : []);
+      S167.selectedMonths = [];
+      S167.chartMode = (act === 'ALL' && av1.length > 1) ? 'FY' : 'MONTH';
+      scheduleMount167(60);
+      return;
+    }
+
+    if (t.closest('[data-k129-close="1"]') || t.getAttribute('data-k129-backdrop') === '1') {
+      destroyFifthChart167();
+      closeExpModal167();
+      return;
+    }
+  }, true);
+
+  document.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el) return;
+
+    if (el.id === 'k167DateMonthSel') {
+      ev.stopPropagation();
+      S167.dateMonthOverride = el.value || '';
+      mountOrUpdateFifthGraph167();
+      return;
+    }
+
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    if (!root || !root.contains(el)) return;
+
+    if (el.id === 'k129TillDateChk') { S167.tillDate = !!el.checked; scheduleMount167(60); return; }
+    if (el.id === 'k129GroupSel') { S167.groupHeader = el.value || ''; S167.selectedItems = []; scheduleMount167(60); return; }
+    if (el.id === 'k129ReportModeSel') {
+      S167.reportMode = el.value || 'FINANCIAL';
+      S167.selectedHalves = []; S167.selectedQuarters = []; S167.selectedMonths = [];
+      scheduleMount167(60);
+      return;
+    }
+
+    var itemVal = el.getAttribute('data-k129-itemchk');
+    if (itemVal !== null) {
+      var si = new Set(S167.selectedItems);
+      if (el.checked) si.add(itemVal); else si.delete(itemVal);
+      S167.selectedItems = Array.from(si);
+      scheduleMount167(60);
+      return;
+    }
+
+    var unitVal = el.getAttribute('data-k129-unitchk');
+    if (unitVal !== null) {
+      var su = new Set(S167.selectedUnits);
+      if (el.checked) su.add(unitVal); else su.delete(unitVal);
+      S167.selectedUnits = Array.from(su);
+      scheduleMount167(60);
+      return;
+    }
+
+    var fyVal = el.getAttribute('data-k129-fychk');
+    if (fyVal !== null) {
+      var sf = new Set(S167.selectedFys);
+      if (el.checked) sf.add(fyVal); else if (sf.size > 1) sf.delete(fyVal);
+      S167.selectedFys = Array.from(sf);
+      S167.selectedMonths = [];
+      S167.chartMode = (S167.selectedFys.length > 1) ? 'FY' : 'MONTH';
+      scheduleMount167(60);
+      return;
+    }
+
+    var halfVal = el.getAttribute('data-k129-halfchk');
+    if (halfVal !== null) {
+      var sh = new Set(S167.selectedHalves);
+      if (el.checked) sh.add(halfVal); else sh.delete(halfVal);
+      S167.selectedHalves = Array.from(sh);
+      S167.selectedQuarters = []; S167.selectedMonths = [];
+      S167.chartMode = (S167.selectedHalves.length > 0) ? 'HALF' : 'MONTH';
+      scheduleMount167(60);
+      return;
+    }
+
+    var qtrVal = el.getAttribute('data-k129-qtrchk');
+    if (qtrVal !== null) {
+      var sq = new Set(S167.selectedQuarters);
+      if (el.checked) sq.add(qtrVal); else sq.delete(qtrVal);
+      S167.selectedQuarters = Array.from(sq);
+      S167.selectedMonths = [];
+      S167.chartMode = (S167.selectedQuarters.length > 0) ? 'QTR' : 'MONTH';
+      scheduleMount167(60);
+      return;
+    }
+
+    var monVal = el.getAttribute('data-k129-monchk');
+    if (monVal !== null) {
+      var sm = new Set(S167.selectedMonths);
+      if (el.checked) sm.add(monVal); else sm.delete(monVal);
+      S167.selectedMonths = Array.from(sm);
+      if (el.checked) S167.dateMonthOverride = monVal;
+      if (S167.chartMode !== 'DATE') S167.chartMode = 'MONTH';
+      scheduleMount167(60);
+      return;
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape' && expRoot.classList.contains('is-open')) {
+      ev.stopPropagation();
+      closeExpModal167();
+    }
+  }, true);
+
+  var obsAttached167 = false;
+  function attachModalObserver167() {
+    if (obsAttached167) return;
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    if (!root || typeof MutationObserver !== 'function') return;
+    obsAttached167 = true;
+    var obs = new MutationObserver(function() {
+      var grid = root.querySelector('.k97-charts-grid');
+      if (grid && !document.getElementById('k167FifthGraphCard')) {
+        scheduleMount167(35);
+      } else if (!root.innerHTML && CHART_167) {
+        destroyFifthChart167();
+      }
+    });
+    obs.observe(root, { childList: true, subtree: false });
+  }
+  attachModalObserver167();
+  setTimeout(attachModalObserver167, 600);
+  setTimeout(attachModalObserver167, 2000);
+})();
+</script>
 </body>
 </html>
