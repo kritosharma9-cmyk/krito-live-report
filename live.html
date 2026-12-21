@@ -69943,81 +69943,273 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 })();
 </script>
 <!-- ============================================================================
-     📈 SURGICAL ADDON: CATEGORY SALE ANALYTICS 5TH GRAPH (v16.167-LIVE)
-     - Paste right AFTER v16.166 & directly BEFORE </body> in live.html
-     - Full-width 5th Graph between Graphs 1-4 and Detailed Breakdown Table
-     - Default = Month Wise (top default filters 100% untouched!)
-     - Supports: FY Wise | Half Yearly | Quarter Wise | Month Wise | Date Wise
-     - Auto-syncs with Brand, Type, Party, Units, All Items, Report Mode & Till Date
-     - Includes Value (₹) / Qty (Pcs) toggle + Full-Screen Expand
+     🛡️ SURGICAL ALL-IN-ONE GRAPH FIX + 5TH TREND GRAPH (v16.168-LIVE)
+     - Remove v16.165 / v16.166 / v16.167 if present, paste ONLY this right BEFORE </body>
+     - 1. Fixes ALL blank, shrunk & ₹0-collapsed graphs across every tab & popup
+     - 2. Hides top "Group:" dropdown inside Category Sale Analytics modal
+     - 3. Adds full-width 5th Graph between Graphs 1-4 & Detailed Breakdown Table:
+          * Default = Month Wise (top default filters 100% untouched!)
+          * FY Wise | Half Yearly | Quarter Wise | Month Wise | Date Wise
+          * Value (₹) / Qty (Pcs) toggle + Full-Screen Expand
+          * Synced with Brand, Type, Party, Units, All Items, Report Mode & Till Date
      ============================================================================ -->
 <script>
-(function installCatModalFifthTrendGraphV16167() {
-  if (window._kritoCatFifthGraphV16167Installed) return;
-  window._kritoCatFifthGraphV16167Installed = true;
+(function installSafeGlobalGraphFixAndFifthGraphV16168() {
+  if (window._kritoV16168GraphSuiteInstalled) return;
+  window._kritoV16168GraphSuiteInstalled = true;
 
-  var MON_NUM_167 = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
-  var SHORT_MON_167 = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var MON_UP_167 = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  // =========================================================================
+  // 1. SAFE CSS (Zero GPU Blank Tiles + Hide Modal Top "Group:" + 5th Graph UI)
+  // =========================================================================
+  if (!document.getElementById('kritoV16168AllGraphCss')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16168AllGraphCss';
+    st.textContent = [
+      '.chart-box canvas, .chart-box-tall canvas, .k97-canvas-wrap canvas,',
+      '.k125-canvas-box canvas, .k125-canvas-box-grp canvas, .k125-m-canvas-box canvas, .k125-m-canvas-box-dual canvas,',
+      '.k126-canvas-box canvas, .k126-canvas-box-grp canvas, .k126-m-canvas-box canvas, .k126-m-canvas-box-dual canvas,',
+      '.kpay149-chart-wrap canvas, .kpay149-chart-wrap-lg canvas, .k168-canvas-wrap canvas {',
+      '  transform: none !important;',
+      '  will-change: auto !important;',
+      '  display: block !important;',
+      '}',
+      '.chart-card, .k97-chart-box, .k125-chart-panel, .k126-chart-panel, .kpay149-chart-card {',
+      '  contain: none !important;',
+      '}',
+      '#kritoCatSaleModalRootV1697 .k129-ctrl-bar .k129-ctrl-row:first-child > .k129-ctrl-lbl:first-child,',
+      '#k129GroupSel {',
+      '  display: none !important;',
+      '}',
+      '#k168FifthGraphCard{background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(15,23,42,0.05);}',
+      '.k168-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}',
+      '.k168-title-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}',
+      '.k168-title{font-size:13px;font-weight:900;color:#1e293b;}',
+      '.k168-sub-pill{font-size:10.5px;font-weight:800;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;padding:2px 8px;border-radius:99px;white-space:nowrap;}',
+      '.k168-ctrl-wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}',
+      '.k168-pill-grp{display:inline-flex;align-items:center;background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:8px;padding:2px;gap:2px;flex-wrap:wrap;}',
+      '.k168-pill{border:none;background:transparent;color:#475569;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}',
+      '.k168-pill:hover{background:#e2e8f0;color:#0f172a;}',
+      '.k168-pill.is-on{background:linear-gradient(135deg,#4f46e5,#6366f1);color:#ffffff;box-shadow:0 2px 6px rgba(79,70,229,0.32);}',
+      '.k168-pill.is-metric-on{background:linear-gradient(135deg,#059669,#10b981);color:#ffffff;box-shadow:0 2px 6px rgba(16,185,129,0.3);}',
+      '.k168-date-sel{padding:4px 8px;border-radius:7px;border:1.5px solid #6366f1;background:#eef2ff;color:#312e81;font-size:11px;font-weight:800;cursor:pointer;}',
+      '.k168-canvas-wrap{position:relative;width:100%;height:265px;}',
+      '.k168-empty{height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;font-weight:700;text-align:center;padding:12px;}',
+      '#k168ExpModalRoot{position:fixed;inset:0;z-index:100120;background:rgba(15,23,42,0.82);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;}',
+      '#k168ExpModalRoot.is-open{display:flex;}',
+      '.k168-exp-card{width:96vw;height:90vh;background:#ffffff;border-radius:14px;border:2px solid #4f46e5;box-shadow:0 24px 60px rgba(0,0,0,0.45);display:flex;flex-direction:column;overflow:hidden;}',
+      '.k168-exp-head{background:linear-gradient(135deg,#0f172a,#1e1b4b);color:#ffffff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}',
+      '.k168-exp-body{flex:1;padding:16px;min-height:0;display:flex;flex-direction:column;}',
+      '.k168-exp-canvas-wrap{position:relative;flex:1;width:100%;min-height:0;}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
 
-  var FIN_HALVES_167 = [
+  // =========================================================================
+  // 2. SAFE GLOBAL CHART ENGINE STABILIZER (Fixes Blank, Shrunk & ₹0 Collapse)
+  // =========================================================================
+  function getNativeDpr168() {
+    return window.devicePixelRatio || 1;
+  }
+
+  function applySafeRawOptions168(ch) {
+    if (!ch) return;
+    var dpr = getNativeDpr168();
+    try {
+      // Mutate raw config.options (plain object) — NEVER Chart.js v4 Proxy traps!
+      if (ch.config && ch.config.options) {
+        ch.config.options.animation = false;
+        ch.config.options.devicePixelRatio = dpr;
+        if (ch.config.options.animations === false) delete ch.config.options.animations;
+      }
+      ch._k100LastSig = '';
+      ch._k100LastUpdMs = 0;
+      ch._k100LastW = 0;
+      ch._k100LastH = 0;
+    } catch (e) {}
+  }
+
+  function installSafeChartHooks168() {
+    if (typeof window.Chart === 'undefined') return false;
+    var dpr = getNativeDpr168();
+
+    try {
+      if (window.Chart.defaults) {
+        window.Chart.defaults.animation = false;
+        window.Chart.defaults.devicePixelRatio = dpr;
+        if (window.Chart.defaults.animations === false) {
+          window.Chart.defaults.animations = {};
+        }
+        if (window.Chart.defaults.transitions) {
+          window.Chart.defaults.transitions.resize = { animation: { duration: 0 } };
+          window.Chart.defaults.transitions.active = { animation: { duration: 0 } };
+        }
+      }
+      // Disarm older v16.166 plugin if still present in file
+      var oldP = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoGlobalChartLockV16166');
+      if (oldP) {
+        oldP.beforeUpdate = function() {};
+        oldP.beforeLayout = function() {};
+      }
+    } catch (e) {}
+
+    try {
+      var exists = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoSafeChartLockV16168');
+      if (!exists && typeof window.Chart.register === 'function') {
+        window.Chart.register({
+          id: 'kritoSafeChartLockV16168',
+          beforeUpdate: function(chart) { applySafeRawOptions168(chart); },
+          beforeLayout: function(chart) {
+            try {
+              if (chart && chart.config && chart.config.options) {
+                chart.config.options.devicePixelRatio = getNativeDpr168();
+              }
+            } catch (e) {}
+          }
+        });
+      }
+    } catch (e) {}
+
+    var proto = window.Chart.prototype;
+    if (!proto) return true;
+
+    // Install outermost wrapper AFTER v16.100 (so v16.100 can never drop redraws!)
+    if (typeof proto.update === 'function' && !proto.update._v16168Outer) {
+      var prevUpd = proto.update;
+      var wrappedUpd = function() {
+        applySafeRawOptions168(this);
+        return prevUpd.apply(this, arguments);
+      };
+      wrappedUpd._v16168Outer = true;
+      proto.update = wrappedUpd;
+    }
+
+    if (typeof proto.resize === 'function' && !proto.resize._v16168Outer) {
+      var prevRes = proto.resize;
+      var wrappedRes = function() {
+        applySafeRawOptions168(this);
+        return prevRes.apply(this, arguments);
+      };
+      wrappedRes._v16168Outer = true;
+      proto.resize = wrappedRes;
+    }
+    return true;
+  }
+
+  function isCollapsedToZero168(ch) {
+    try {
+      if (!ch || !ch.data || !Array.isArray(ch.data.datasets)) return false;
+      var cType = (ch.config && ch.config.type) || '';
+      if (cType === 'doughnut' || cType === 'pie') return false;
+      var isHoriz = !!(ch.options && ch.options.indexAxis === 'y');
+      var area = ch.chartArea;
+      if (!area || (area.bottom - area.top) < 20 || (area.right - area.left) < 20) return false;
+
+      var checked = 0, stuck = 0;
+      for (var d = 0; d < ch.data.datasets.length; d++) {
+        var meta = ch.getDatasetMeta(d);
+        if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
+        var vals = ch.data.datasets[d].data || [];
+        for (var i = 0; i < meta.data.length && i < vals.length; i++) {
+          var v = Number(vals[i]);
+          if (!isFinite(v) || Math.abs(v) <= 0.01) continue;
+          var el = meta.data[i];
+          if (!el) continue;
+          checked++;
+          if (isHoriz) {
+            var baseX = (el.base !== undefined && isFinite(el.base)) ? el.base : area.left;
+            if (!isFinite(el.x) || Math.abs(el.x - baseX) <= 1.5) stuck++;
+          } else {
+            var baseY = (el.base !== undefined && isFinite(el.base)) ? el.base : area.bottom;
+            if (!isFinite(el.y) || Math.abs(el.y - baseY) <= 1.5) stuck++;
+          }
+        }
+      }
+      return checked > 0 && stuck >= Math.max(1, Math.floor(checked * 0.6));
+    } catch (e) { return false; }
+  }
+
+  function healVisibleChartsSafely168() {
+    if (!installSafeChartHooks168()) return;
+    if (typeof window.Chart.getChart !== 'function') return;
+
+    var dpr = getNativeDpr168();
+    var canvases = document.querySelectorAll('canvas');
+    for (var i = 0; i < canvases.length; i++) {
+      var cv = canvases[i];
+      if (!cv || !cv.parentElement) continue;
+      var wrap = cv.parentElement;
+      var wr = wrap.getBoundingClientRect();
+      if (wr.width < 40 || wr.height < 40) continue;
+
+      var ch = window.Chart.getChart(cv);
+      if (!ch || ch._k168Healing) continue;
+
+      var badDpr = (ch.currentDevicePixelRatio && Math.abs(ch.currentDevicePixelRatio - dpr) > 0.05);
+      var badDim = (cv.width < 20 || cv.height < 20 || Math.abs(cv.getBoundingClientRect().width - wr.width) > 25);
+      var collapsed = !badDim && isCollapsedToZero168(ch);
+
+      if (badDpr || badDim || collapsed) {
+        ch._k168Healing = true;
+        try {
+          applySafeRawOptions168(ch);
+          ch.resize();
+          ch.update('none');
+        } catch (e) {
+        } finally {
+          ch._k168Healing = false;
+        }
+      }
+    }
+  }
+
+  // Re-ensure outer wrapper AFTER v16.100's 350ms & window.load timers finish
+  installSafeChartHooks168();
+  window.addEventListener('load', function() {
+    setTimeout(function() {
+      installSafeChartHooks168();
+      healVisibleChartsSafely168();
+    }, 550);
+  });
+  setInterval(function() {
+    if (!document.hidden) healVisibleChartsSafely168();
+  }, 1800);
+
+  // =========================================================================
+  // 3. CATEGORY SALE ANALYTICS 5TH GRAPH (FY / HALF / QTR / MONTH / DATE WISE)
+  // =========================================================================
+  var MON_NUM_168 = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var SHORT_MON_168 = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MON_UP_168 = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  var FIN_HALVES_168 = [
     { id: 'H1', label: 'H1 (Apr–Sep)', months: ['APR','MAY','JUN','JUL','AUG','SEP'] },
     { id: 'H2', label: 'H2 (Oct–Mar)', months: ['OCT','NOV','DEC','JAN','FEB','MAR'] }
   ];
-  var FIN_QTRS_167 = [
+  var FIN_QTRS_168 = [
     { id: 'Q1', label: 'Q1 (Apr–Jun)', months: ['APR','MAY','JUN'] },
     { id: 'Q2', label: 'Q2 (Jul–Sep)', months: ['JUL','AUG','SEP'] },
     { id: 'Q3', label: 'Q3 (Oct–Dec)', months: ['OCT','NOV','DEC'] },
     { id: 'Q4', label: 'Q4 (Jan–Mar)', months: ['JAN','FEB','MAR'] }
   ];
-  var SEA_HALVES_167 = [
+  var SEA_HALVES_168 = [
     { id: 'H1', label: 'H1 (Mar–Aug)', months: ['MAR','APR','MAY','JUN','JUL','AUG'] },
     { id: 'H2', label: 'H2 (Sep–Feb)', months: ['SEP','OCT','NOV','DEC','JAN','FEB'] }
   ];
-  var SEA_QTRS_167 = [
+  var SEA_QTRS_168 = [
     { id: 'Q1', label: 'Q1 (Feb–Apr)', months: ['FEB','MAR','APR'] },
     { id: 'Q2', label: 'Q2 (May–Jul)', months: ['MAY','JUN','JUL'] },
     { id: 'Q3', label: 'Q3 (Aug–Oct)', months: ['AUG','SEP','OCT'] },
     { id: 'Q4', label: 'Q4 (Nov–Jan)', months: ['NOV','DEC','JAN'] }
   ];
 
-  if (!document.getElementById('kritoCatFifthGraphCssV16167')) {
-    var st = document.createElement('style');
-    st.id = 'kritoCatFifthGraphCssV16167';
-    st.textContent = [
-      '#k167FifthGraphCard{background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(15,23,42,0.05);}',
-      '.k167-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}',
-      '.k167-title-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}',
-      '.k167-title{font-size:13px;font-weight:900;color:#1e293b;}',
-      '.k167-sub-pill{font-size:10.5px;font-weight:800;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;padding:2px 8px;border-radius:99px;white-space:nowrap;}',
-      '.k167-ctrl-wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}',
-      '.k167-pill-grp{display:inline-flex;align-items:center;background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:8px;padding:2px;gap:2px;flex-wrap:wrap;}',
-      '.k167-pill{border:none;background:transparent;color:#475569;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;transition:0.15s;}',
-      '.k167-pill:hover{background:#e2e8f0;color:#0f172a;}',
-      '.k167-pill.is-on{background:linear-gradient(135deg,#4f46e5,#6366f1);color:#ffffff;box-shadow:0 2px 6px rgba(79,70,229,0.32);}',
-      '.k167-pill.is-metric-on{background:linear-gradient(135deg,#059669,#10b981);color:#ffffff;box-shadow:0 2px 6px rgba(16,185,129,0.3);}',
-      '.k167-date-sel{padding:4px 8px;border-radius:7px;border:1.5px solid #6366f1;background:#eef2ff;color:#312e81;font-size:11px;font-weight:800;cursor:pointer;}',
-      '.k167-canvas-wrap{position:relative;width:100%;height:265px;}',
-      '.k167-canvas-wrap canvas{display:block !important;transform:none !important;will-change:auto !important;}',
-      '.k167-empty{height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;font-weight:700;text-align:center;padding:12px;}',
-      '#k167ExpModalRoot{position:fixed;inset:0;z-index:100120;background:rgba(15,23,42,0.82);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;}',
-      '#k167ExpModalRoot.is-open{display:flex;}',
-      '.k167-exp-card{width:96vw;height:90vh;background:#ffffff;border-radius:14px;border:2px solid #4f46e5;box-shadow:0 24px 60px rgba(0,0,0,0.45);display:flex;flex-direction:column;overflow:hidden;}',
-      '.k167-exp-head{background:linear-gradient(135deg,#0f172a,#1e1b4b);color:#ffffff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}',
-      '.k167-exp-body{flex:1;padding:16px;min-height:0;display:flex;flex-direction:column;}',
-      '.k167-exp-canvas-wrap{position:relative;flex:1;width:100%;min-height:0;}'
-    ].join('\n');
-    document.head.appendChild(st);
-  }
-
-  var expRoot = document.getElementById('k167ExpModalRoot');
+  var expRoot = document.getElementById('k168ExpModalRoot');
   if (!expRoot) {
     expRoot = document.createElement('div');
-    expRoot.id = 'k167ExpModalRoot';
+    expRoot.id = 'k168ExpModalRoot';
     document.body.appendChild(expRoot);
   }
 
-  var S167 = {
+  var S168 = {
     party: '',
     brand: 'ARROW',
     dataType: 'TERTIARY',
@@ -70030,14 +70222,14 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     selectedQuarters: [],
     selectedMonths: [],
     tillDate: true,
-    chartMode: 'MONTH',     // 'FY' | 'HALF' | 'QTR' | 'MONTH' (Default) | 'DATE'
+    chartMode: 'MONTH',     // Default = Month Wise
     metric: 'VAL',          // 'VAL' | 'QTY'
     dateMonthOverride: ''
   };
 
-  var CHART_167 = null;
-  var EXP_CHART_167 = null;
-  var LAST_SPEC_167 = null;
+  var CHART_168 = null;
+  var EXP_CHART_168 = null;
+  var LAST_SPEC_168 = null;
 
   function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
   function esc(s) {
@@ -70059,7 +70251,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   }
   function parseMon(pk) {
     var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
-    return (m && MON_NUM_167[m[1]]) ? { mon3: m[1], monNum: MON_NUM_167[m[1]], year: parseInt(m[2], 10) } : null;
+    return (m && MON_NUM_168[m[1]]) ? { mon3: m[1], monNum: MON_NUM_168[m[1]], year: parseInt(m[2], 10) } : null;
   }
   function daysInMon(y, m1) { return new Date(y, m1, 0).getDate(); }
   function monToFy(pk) {
@@ -70070,7 +70262,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   function shiftMon(pk, dy) { var p = parseMon(pk); return p ? (p.mon3 + '-' + (p.year + dy)) : ''; }
   function fyStart(fy) { var m = String(fy || '').match(/^(\d{4})-(\d{2})$/); return m ? parseInt(m[1], 10) : 0; }
 
-  function getTillDateSpec167() {
+  function getTillDateSpec168() {
     var now = new Date();
     var ny = now.getFullYear(), nm = now.getMonth() + 1, nd = now.getDate();
     var totalD = daysInMon(ny, nm);
@@ -70079,12 +70271,12 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       year: ny,
       monNum: nm,
       cutDay: cutDay,
-      curMonKey: (MON_UP_167[nm] || 'DEC') + '-' + ny,
-      shortTag: cutDay + ' ' + (SHORT_MON_167[nm] || 'Dec')
+      curMonKey: (MON_UP_168[nm] || 'DEC') + '-' + ny,
+      shortTag: cutDay + ' ' + (SHORT_MON_168[nm] || 'Dec')
     };
   }
 
-  function getBrandDs167(typeKey, brandName) {
+  function getBrandDs168(typeKey, brandName) {
     try {
       if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return {};
       var ds = LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[typeKey];
@@ -70094,7 +70286,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return {};
   }
 
-  function getAvailableFysForDs167(ds) {
+  function getAvailableFysForDs168(ds) {
     var fySet = new Set();
     Object.keys(ds || {}).forEach(function(pk) {
       if (pk.indexOf('FULL_FY::') === 0) {
@@ -70107,7 +70299,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return Array.from(fySet).sort(function(a, b) { return fyStart(b) - fyStart(a); });
   }
 
-  function sortMonthsChronoAsc167(arr) {
+  function sortMonthsChronoAsc168(arr) {
     return arr.slice().sort(function(a, b) {
       var pa = parseMon(a), pb = parseMon(b);
       if (pa && pb) return (pa.year * 100 + pa.monNum) - (pb.year * 100 + pb.monNum);
@@ -70115,7 +70307,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     });
   }
 
-  function getMonthsForFyHalfQtr167(fy, reportMode, selHalves, selQtrs) {
+  function getMonthsForFyHalfQtr168(fy, reportMode, selHalves, selQtrs) {
     var sy = fyStart(fy);
     if (!sy) return [];
     if (reportMode === 'SEASON') {
@@ -70150,11 +70342,11 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     var allowH = null, allowQ = null;
     if (selHalves.length > 0) {
       allowH = new Set();
-      FIN_HALVES_167.forEach(function(h) { if (selHalves.indexOf(h.id) !== -1) h.months.forEach(function(m) { allowH.add(m); }); });
+      FIN_HALVES_168.forEach(function(h) { if (selHalves.indexOf(h.id) !== -1) h.months.forEach(function(m) { allowH.add(m); }); });
     }
     if (selQtrs.length > 0) {
       allowQ = new Set();
-      FIN_QTRS_167.forEach(function(q) { if (selQtrs.indexOf(q.id) !== -1) q.months.forEach(function(m) { allowQ.add(m); }); });
+      FIN_QTRS_168.forEach(function(q) { if (selQtrs.indexOf(q.id) !== -1) q.months.forEach(function(m) { allowQ.add(m); }); });
     }
     var picked = fAll.filter(function(m) {
       if (allowH && allowQ) return allowH.has(m) && allowQ.has(m);
@@ -70166,20 +70358,20 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return picked.map(function(m) { return fMap[m]; });
   }
 
-  function isFutureMonth167(pk, tdSpec) {
+  function isFutureMonth168(pk, tdSpec) {
     var pm = parseMon(pk);
     if (!pm) return false;
     return (pm.year > tdSpec.year) || (pm.year === tdSpec.year && pm.monNum > tdSpec.monNum);
   }
 
-  function monthPosInCycle167(mon3, reportMode) {
+  function monthPosInCycle168(mon3, reportMode) {
     var ord = (reportMode === 'SEASON')
       ? ['FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN']
       : ['APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN','FEB','MAR'];
     return ord.indexOf(mon3);
   }
 
-  function getCutDayForMonth167(pk, tillOn, dataType, tdSpec) {
+  function getCutDayForMonth168(pk, tillOn, dataType, tdSpec) {
     if (!tillOn || dataType === 'STOCK') return 0;
     var pm = parseMon(pk);
     if (!pm) return 0;
@@ -70187,7 +70379,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return 0;
   }
 
-  function getExactActuals167(pObj, partyName, unitSet) {
+  function getExactActuals168(pObj, partyName, unitSet) {
     var o = { qty: 0, net: 0 };
     if (!pObj || !Array.isArray(pObj.stores)) return o;
     var pUp = normUp(partyName), pCp = comp(partyName);
@@ -70215,11 +70407,11 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return o;
   }
 
-  function getItemFilterScale167(pObj, grpHdr, itemSet, partyName, unitSet) {
+  function getItemFilterScale168(pObj, grpHdr, itemSet, partyName, unitSet) {
     if (!itemSet || itemSet.size === 0 || !grpHdr || !pObj) return null;
     var pUp = normUp(partyName), pCp = comp(partyName);
     var hasUnits = !!(unitSet && unitSet.size > 0);
-    var fullAct = getExactActuals167(pObj, partyName, unitSet);
+    var fullAct = getExactActuals168(pObj, partyName, unitSet);
     var selQ = 0, selN = 0, rawTotQ = 0, rawTotN = 0;
 
     if (hasUnits && Array.isArray(pObj.stores)) {
@@ -70302,7 +70494,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return { qty: 0, net: 0, usedExact: true };
   }
 
-  function getDailyMapForMonth167(pk, pObj, partyName, unitSet) {
+  function getDailyMapForMonth168(pk, pObj, partyName, unitSet) {
     var out = { byDay: {}, hasDaily: false };
     if (!pObj) return out;
     var p = parseMon(pk);
@@ -70363,13 +70555,13 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return out;
   }
 
-  function getMonthTotalForFilter167(pk, pObj, maxDay, partyName, unitSet, grpHdr, itemSet, dataType) {
+  function getMonthTotalForFilter168(pk, pObj, maxDay, partyName, unitSet, grpHdr, itemSet, dataType) {
     if (!pObj) return { qty: 0, net: 0 };
-    var full = getExactActuals167(pObj, partyName, unitSet);
+    var full = getExactActuals168(pObj, partyName, unitSet);
     var baseQ = full.qty, baseN = full.net;
 
     if (itemSet && itemSet.size > 0 && grpHdr) {
-      var itm = getItemFilterScale167(pObj, grpHdr, itemSet, partyName, unitSet);
+      var itm = getItemFilterScale168(pObj, grpHdr, itemSet, partyName, unitSet);
       if (itm && itm.usedExact) {
         baseQ = itm.qty;
         baseN = itm.net;
@@ -70377,7 +70569,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     }
 
     if (maxDay > 0 && maxDay < 31 && dataType !== 'STOCK') {
-      var dInfo = getDailyMapForMonth167(pk, pObj, partyName, unitSet);
+      var dInfo = getDailyMapForMonth168(pk, pObj, partyName, unitSet);
       if (dInfo.hasDaily) {
         var tillQ = 0, tillN = 0;
         for (var d = 1; d <= maxDay; d++) {
@@ -70397,22 +70589,22 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return { qty: baseQ, net: baseN };
   }
 
-  function syncStateFromModalDom167(root) {
+  function syncStateFromModalDom168(root) {
     if (!root) return;
     var bBtn = root.querySelector('[data-k129-brand].is-brand-on');
-    if (bBtn) S167.brand = bBtn.getAttribute('data-k129-brand') || S167.brand;
+    if (bBtn) S168.brand = bBtn.getAttribute('data-k129-brand') || S168.brand;
 
     var tBtn = root.querySelector('[data-k129-dtype].is-type-on');
-    if (tBtn) S167.dataType = tBtn.getAttribute('data-k129-dtype') || S167.dataType;
+    if (tBtn) S168.dataType = tBtn.getAttribute('data-k129-dtype') || S168.dataType;
 
     var gSel = document.getElementById('k129GroupSel');
-    if (gSel && gSel.value) S167.groupHeader = gSel.value;
+    if (gSel && gSel.value) S168.groupHeader = gSel.value;
 
     var rmSel = document.getElementById('k129ReportModeSel');
-    if (rmSel && rmSel.value) S167.reportMode = rmSel.value;
+    if (rmSel && rmSel.value) S168.reportMode = rmSel.value;
 
     var tdChk = document.getElementById('k129TillDateChk');
-    if (tdChk) S167.tillDate = !!tdChk.checked;
+    if (tdChk) S168.tillDate = !!tdChk.checked;
 
     var hDiv = root.querySelector('.k129-head-left > div');
     if (hDiv) {
@@ -70420,78 +70612,85 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       var mBr = rawH.match(/\[([^\]]+)\]\s*$/);
       if (mBr && mBr[1]) {
         var pFromBr = stripBrand(mBr[1]);
-        if (pFromBr && comp(pFromBr) !== comp(S167.party)) S167.party = pFromBr;
+        if (pFromBr && comp(pFromBr) !== comp(S168.party)) S168.party = pFromBr;
       } else {
         var mDash = rawH.match(/—\s*(?:🏢|🏪)?\s*(.+)$/);
         if (mDash && mDash[1]) {
           var pFromDash = stripBrand(mDash[1]);
-          if (pFromDash && comp(pFromDash) !== comp(S167.party)) S167.party = pFromDash;
+          if (pFromDash && comp(pFromDash) !== comp(S168.party)) S168.party = pFromDash;
         }
       }
     }
 
-    var ds = getBrandDs167(S167.dataType, S167.brand);
-    var availFys = getAvailableFysForDs167(ds);
-    S167.selectedFys = S167.selectedFys.filter(function(f) { return availFys.indexOf(f) !== -1; });
-    if (S167.selectedFys.length === 0) {
+    var ds = getBrandDs168(S168.dataType, S168.brand);
+    var availFys = getAvailableFysForDs168(ds);
+    S168.selectedFys = S168.selectedFys.filter(function(f) { return availFys.indexOf(f) !== -1; });
+    if (S168.selectedFys.length === 0) {
       var fyBtn = root.querySelector('[data-k129-toggle-menu="FY"]');
       var fm = fyBtn ? String(fyBtn.textContent || '').match(/(\d{4}-\d{2})/) : null;
-      if (fm && availFys.indexOf(fm[1]) !== -1) S167.selectedFys = [fm[1]];
-      else if (availFys[0]) S167.selectedFys = [availFys[0]];
+      if (fm && availFys.indexOf(fm[1]) !== -1) S168.selectedFys = [fm[1]];
+      else if (availFys[0]) S168.selectedFys = [availFys[0]];
+    }
+    if (S168.selectedMonths.length === 0) {
+      var monBtn = root.querySelector('[data-k129-toggle-menu="MONTH"]');
+      var mm = monBtn ? String(monBtn.textContent || '').match(/\b([A-Z]{3}-\d{4})\b/) : null;
+      if (mm && mm[1]) {
+        S168.selectedMonths = [mm[1]];
+        if (!S168.dateMonthOverride) S168.dateMonthOverride = mm[1];
+      }
     }
   }
 
-  function buildFifthGraphSpec167() {
-    var ds = getBrandDs167(S167.dataType, S167.brand);
-    var availFys = getAvailableFysForDs167(ds);
-    var fys = S167.selectedFys.length > 0 ? S167.selectedFys.slice() : (availFys[0] ? [availFys[0]] : []);
-    var tdSpec = getTillDateSpec167();
-    var unitSet = S167.selectedUnits.length > 0 ? new Set(S167.selectedUnits.map(normUp)) : null;
-    var itemSet = S167.selectedItems.length > 0 ? new Set(S167.selectedItems.map(normUp)) : null;
-    var isVal = (S167.metric === 'VAL');
+  function buildFifthGraphSpec168() {
+    var ds = getBrandDs168(S168.dataType, S168.brand);
+    var availFys = getAvailableFysForDs168(ds);
+    var fys = S168.selectedFys.length > 0 ? S168.selectedFys.slice() : (availFys[0] ? [availFys[0]] : []);
+    var tdSpec = getTillDateSpec168();
+    var unitSet = S168.selectedUnits.length > 0 ? new Set(S168.selectedUnits.map(normUp)) : null;
+    var itemSet = S168.selectedItems.length > 0 ? new Set(S168.selectedItems.map(normUp)) : null;
+    var isVal = (S168.metric === 'VAL');
     var metricKey = isVal ? 'net' : 'qty';
-    var mode = S167.chartMode || 'MONTH';
-    var isSeason = (S167.reportMode === 'SEASON');
+    var mode = S168.chartMode || 'MONTH';
+    var isSeason = (S168.reportMode === 'SEASON');
 
     var candSet = new Set();
     fys.forEach(function(fy) {
-      getMonthsForFyHalfQtr167(fy, S167.reportMode, S167.selectedHalves, S167.selectedQuarters).forEach(function(m) {
+      getMonthsForFyHalfQtr168(fy, S168.reportMode, S168.selectedHalves, S168.selectedQuarters).forEach(function(m) {
         if (ds[m] || ds[shiftMon(m, -1)]) candSet.add(m);
       });
     });
-    var candAsc = sortMonthsChronoAsc167(Array.from(candSet));
-    if (S167.tillDate && S167.dataType !== 'STOCK') {
-      var nonFut = candAsc.filter(function(m) { return !isFutureMonth167(m, tdSpec); });
+    var candAsc = sortMonthsChronoAsc168(Array.from(candSet));
+    if (S168.tillDate && S168.dataType !== 'STOCK') {
+      var nonFut = candAsc.filter(function(m) { return !isFutureMonth168(m, tdSpec); });
       if (nonFut.length > 0) candAsc = nonFut;
     }
 
     var datePickerMonths = candAsc.slice().reverse();
-    if (S167.selectedMonths.length > 0) {
-      var validSelM = S167.selectedMonths.filter(function(m) { return candSet.has(m); });
-      if (validSelM.length > 0 && (!S167.dateMonthOverride || candAsc.indexOf(S167.dateMonthOverride) === -1)) {
-        S167.dateMonthOverride = validSelM[0];
+    if (S168.selectedMonths.length > 0) {
+      var validSelM = S168.selectedMonths.filter(function(m) { return candSet.has(m); });
+      if (validSelM.length > 0 && (!S168.dateMonthOverride || candAsc.indexOf(S168.dateMonthOverride) === -1)) {
+        S168.dateMonthOverride = validSelM[0];
       }
     }
-    if (!S167.dateMonthOverride || candAsc.indexOf(S167.dateMonthOverride) === -1) {
-      S167.dateMonthOverride = datePickerMonths[0] || (S167.selectedMonths[0] || '');
+    if (!S168.dateMonthOverride || candAsc.indexOf(S168.dateMonthOverride) === -1) {
+      S168.dateMonthOverride = datePickerMonths[0] || (S168.selectedMonths[0] || '');
     }
 
     var labels = [], cyData = [], lyData = [], title = '', subtitle = '', singleSeries = false;
 
-    // 1. FY WISE (Apples-to-Apples across FYs)
     if (mode === 'FY') {
       var allFysAsc = availFys.slice().sort(function(a, b) { return fyStart(a) - fyStart(b); });
-      if (S167.selectedFys.length > 1) {
-        allFysAsc = S167.selectedFys.slice().sort(function(a, b) { return fyStart(a) - fyStart(b); });
+      if (S168.selectedFys.length > 1) {
+        allFysAsc = S168.selectedFys.slice().sort(function(a, b) { return fyStart(a) - fyStart(b); });
       }
-      var curPosInCycle = monthPosInCycle167(MON_UP_167[tdSpec.monNum] || 'DEC', S167.reportMode);
+      var curPosInCycle = monthPosInCycle168(MON_UP_168[tdSpec.monNum] || 'DEC', S168.reportMode);
       var selMon3Set = null;
-      if (S167.selectedMonths.length > 1 && S167.selectedHalves.length === 0 && S167.selectedQuarters.length === 0) {
-        selMon3Set = new Set(S167.selectedMonths.map(function(m) { var p = parseMon(m); return p ? p.mon3 : ''; }).filter(Boolean));
+      if (S168.selectedMonths.length > 1 && S168.selectedHalves.length === 0 && S168.selectedQuarters.length === 0) {
+        selMon3Set = new Set(S168.selectedMonths.map(function(m) { var p = parseMon(m); return p ? p.mon3 : ''; }).filter(Boolean));
       }
 
       allFysAsc.forEach(function(fy) {
-        var fyMs = getMonthsForFyHalfQtr167(fy, S167.reportMode, S167.selectedHalves, S167.selectedQuarters);
+        var fyMs = getMonthsForFyHalfQtr168(fy, S168.reportMode, S168.selectedHalves, S168.selectedQuarters);
         if (selMon3Set && selMon3Set.size > 0) {
           fyMs = fyMs.filter(function(m) { var p = parseMon(m); return p && selMon3Set.has(p.mon3); });
         }
@@ -70500,43 +70699,40 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
           var pm = parseMon(m);
           if (!pm) return;
           var cutD = 0;
-          if (S167.tillDate && S167.dataType !== 'STOCK') {
-            var mPos = monthPosInCycle167(pm.mon3, S167.reportMode);
+          if (S168.tillDate && S168.dataType !== 'STOCK') {
+            var mPos = monthPosInCycle168(pm.mon3, S168.reportMode);
             if (curPosInCycle >= 0 && mPos > curPosInCycle) return;
             if (pm.monNum === tdSpec.monNum) cutD = tdSpec.cutDay;
           }
-          sumV += getMonthTotalForFilter167(m, ds[m], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType)[metricKey];
+          sumV += getMonthTotalForFilter168(m, ds[m], cutD, S168.party, unitSet, S168.groupHeader, itemSet, S168.dataType)[metricKey];
         });
-        if (sumV > 0 || S167.selectedFys.indexOf(fy) !== -1) {
+        if (sumV > 0 || S168.selectedFys.indexOf(fy) !== -1) {
           labels.push((isSeason ? 'Season ' : 'FY ') + fy);
           cyData.push(Math.round(sumV));
         }
       });
       singleSeries = true;
       title = '📅 5. ' + (isSeason ? 'Season' : 'FY') + ' Wise Comparison — ' + (isVal ? 'Value (₹)' : 'Quantity (Pcs)');
-      subtitle = (S167.selectedHalves.length ? S167.selectedHalves.join('+') + ' · ' : '') +
-                 (S167.selectedQuarters.length ? S167.selectedQuarters.join('+') + ' · ' : '') +
-                 (S167.tillDate ? ('Till ' + tdSpec.shortTag + ' (Same Period)') : 'Full FY');
-    }
-
-    // 2. HALF YEARLY (H1 vs H2 — CY vs LY)
-    else if (mode === 'HALF') {
-      var hDefs = isSeason ? SEA_HALVES_167 : FIN_HALVES_167;
-      var activeHDefs = S167.selectedHalves.length > 0
-        ? hDefs.filter(function(h) { return S167.selectedHalves.indexOf(h.id) !== -1; })
+      subtitle = (S168.selectedHalves.length ? S168.selectedHalves.join('+') + ' · ' : '') +
+                 (S168.selectedQuarters.length ? S168.selectedQuarters.join('+') + ' · ' : '') +
+                 (S168.tillDate ? ('Till ' + tdSpec.shortTag + ' (Same Period)') : 'Full FY');
+    } else if (mode === 'HALF') {
+      var hDefs = isSeason ? SEA_HALVES_168 : FIN_HALVES_168;
+      var activeHDefs = S168.selectedHalves.length > 0
+        ? hDefs.filter(function(h) { return S168.selectedHalves.indexOf(h.id) !== -1; })
         : hDefs;
       var fysAscH = fys.slice().sort(function(a, b) { return fyStart(a) - fyStart(b); });
 
       fysAscH.forEach(function(fy) {
         activeHDefs.forEach(function(hd) {
-          var hMs = getMonthsForFyHalfQtr167(fy, S167.reportMode, [hd.id], S167.selectedQuarters);
+          var hMs = getMonthsForFyHalfQtr168(fy, S168.reportMode, [hd.id], S168.selectedQuarters);
           var cSum = 0, lSum = 0;
           hMs.forEach(function(m) {
-            if (S167.tillDate && S167.dataType !== 'STOCK' && isFutureMonth167(m, tdSpec)) return;
-            var cutD = getCutDayForMonth167(m, S167.tillDate, S167.dataType, tdSpec);
+            if (S168.tillDate && S168.dataType !== 'STOCK' && isFutureMonth168(m, tdSpec)) return;
+            var cutD = getCutDayForMonth168(m, S168.tillDate, S168.dataType, tdSpec);
             var lm = shiftMon(m, -1);
-            cSum += getMonthTotalForFilter167(m, ds[m], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType)[metricKey];
-            if (lm) lSum += getMonthTotalForFilter167(lm, ds[lm], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType)[metricKey];
+            cSum += getMonthTotalForFilter168(m, ds[m], cutD, S168.party, unitSet, S168.groupHeader, itemSet, S168.dataType)[metricKey];
+            if (lm) lSum += getMonthTotalForFilter168(lm, ds[lm], cutD, S168.party, unitSet, S168.groupHeader, itemSet, S168.dataType)[metricKey];
           });
           labels.push((fysAscH.length > 1 ? (fy + ' · ') : '') + hd.label);
           cyData.push(Math.round(cSum));
@@ -70544,18 +70740,15 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         });
       });
       title = '🌗 5. Half Yearly Comparison — CY vs LY ' + (isVal ? 'Value (₹)' : 'Quantity (Pcs)');
-      subtitle = (isSeason ? 'Season ' : 'FY ') + fysAscH.join(', ') + (S167.tillDate ? (' · Till ' + tdSpec.shortTag) : ' · Full Period');
-    }
-
-    // 3. QUARTER WISE (Q1–Q4 — CY vs LY)
-    else if (mode === 'QTR') {
-      var qDefs = isSeason ? SEA_QTRS_167 : FIN_QTRS_167;
+      subtitle = (isSeason ? 'Season ' : 'FY ') + fysAscH.join(', ') + (S168.tillDate ? (' · Till ' + tdSpec.shortTag) : ' · Full Period');
+    } else if (mode === 'QTR') {
+      var qDefs = isSeason ? SEA_QTRS_168 : FIN_QTRS_168;
       var activeQDefs = qDefs.filter(function(qd) {
-        if (S167.selectedQuarters.length > 0 && S167.selectedQuarters.indexOf(qd.id) === -1) return false;
-        if (S167.selectedHalves.length > 0) {
+        if (S168.selectedQuarters.length > 0 && S168.selectedQuarters.indexOf(qd.id) === -1) return false;
+        if (S168.selectedHalves.length > 0) {
           var hMsAllowed = new Set();
-          (isSeason ? SEA_HALVES_167 : FIN_HALVES_167).forEach(function(h) {
-            if (S167.selectedHalves.indexOf(h.id) !== -1) h.months.forEach(function(m) { hMsAllowed.add(m); });
+          (isSeason ? SEA_HALVES_168 : FIN_HALVES_168).forEach(function(h) {
+            if (S168.selectedHalves.indexOf(h.id) !== -1) h.months.forEach(function(m) { hMsAllowed.add(m); });
           });
           if (!qd.months.some(function(m) { return hMsAllowed.has(m); })) return false;
         }
@@ -70565,14 +70758,14 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 
       fysAscQ.forEach(function(fy) {
         activeQDefs.forEach(function(qd) {
-          var qMs = getMonthsForFyHalfQtr167(fy, S167.reportMode, S167.selectedHalves, [qd.id]);
+          var qMs = getMonthsForFyHalfQtr168(fy, S168.reportMode, S168.selectedHalves, [qd.id]);
           var cSum = 0, lSum = 0;
           qMs.forEach(function(m) {
-            if (S167.tillDate && S167.dataType !== 'STOCK' && isFutureMonth167(m, tdSpec)) return;
-            var cutD = getCutDayForMonth167(m, S167.tillDate, S167.dataType, tdSpec);
+            if (S168.tillDate && S168.dataType !== 'STOCK' && isFutureMonth168(m, tdSpec)) return;
+            var cutD = getCutDayForMonth168(m, S168.tillDate, S168.dataType, tdSpec);
             var lm = shiftMon(m, -1);
-            cSum += getMonthTotalForFilter167(m, ds[m], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType)[metricKey];
-            if (lm) lSum += getMonthTotalForFilter167(lm, ds[lm], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType)[metricKey];
+            cSum += getMonthTotalForFilter168(m, ds[m], cutD, S168.party, unitSet, S168.groupHeader, itemSet, S168.dataType)[metricKey];
+            if (lm) lSum += getMonthTotalForFilter168(lm, ds[lm], cutD, S168.party, unitSet, S168.groupHeader, itemSet, S168.dataType)[metricKey];
           });
           labels.push((fysAscQ.length > 1 ? (fy + ' · ') : '') + qd.label);
           cyData.push(Math.round(cSum));
@@ -70580,36 +70773,33 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         });
       });
       title = '📊 5. Quarter Wise Comparison — CY vs LY ' + (isVal ? 'Value (₹)' : 'Quantity (Pcs)');
-      subtitle = (isSeason ? 'Season ' : 'FY ') + fysAscQ.join(', ') + (S167.tillDate ? (' · Till ' + tdSpec.shortTag) : ' · Full Period');
-    }
-
-    // 4. DATE WISE (Day-by-Day CY vs LY inside selected month)
-    else if (mode === 'DATE') {
-      var targetMon = S167.dateMonthOverride || datePickerMonths[0] || '';
+      subtitle = (isSeason ? 'Season ' : 'FY ') + fysAscQ.join(', ') + (S168.tillDate ? (' · Till ' + tdSpec.shortTag) : ' · Full Period');
+    } else if (mode === 'DATE') {
+      var targetMon = S168.dateMonthOverride || datePickerMonths[0] || '';
       var pmD = parseMon(targetMon);
       var lyMon = shiftMon(targetMon, -1);
       if (pmD) {
         var totalDays = daysInMon(pmD.year, pmD.monNum);
-        var cutD = getCutDayForMonth167(targetMon, S167.tillDate, S167.dataType, tdSpec);
+        var cutD = getCutDayForMonth168(targetMon, S168.tillDate, S168.dataType, tdSpec);
         var maxDayShow = (cutD > 0 && cutD < totalDays) ? cutD : totalDays;
 
-        var cyDaily = getDailyMapForMonth167(targetMon, ds[targetMon], S167.party, unitSet);
-        var lyDaily = lyMon ? getDailyMapForMonth167(lyMon, ds[lyMon], S167.party, unitSet) : { byDay: {}, hasDaily: false };
+        var cyDaily = getDailyMapForMonth168(targetMon, ds[targetMon], S168.party, unitSet);
+        var lyDaily = lyMon ? getDailyMapForMonth168(lyMon, ds[lyMon], S168.party, unitSet) : { byDay: {}, hasDaily: false };
 
         var cyItemScale = 1, lyItemScale = 1;
-        if (itemSet && itemSet.size > 0 && S167.groupHeader) {
-          var cyFull = getExactActuals167(ds[targetMon], S167.party, unitSet);
-          var cyItm  = getItemFilterScale167(ds[targetMon], S167.groupHeader, itemSet, S167.party, unitSet);
+        if (itemSet && itemSet.size > 0 && S168.groupHeader) {
+          var cyFull = getExactActuals168(ds[targetMon], S168.party, unitSet);
+          var cyItm  = getItemFilterScale168(ds[targetMon], S168.groupHeader, itemSet, S168.party, unitSet);
           if (cyItm && cyItm.usedExact) cyItemScale = cyFull[metricKey] > 0 ? (cyItm[metricKey] / cyFull[metricKey]) : 0;
           if (lyMon && ds[lyMon]) {
-            var lyFull = getExactActuals167(ds[lyMon], S167.party, unitSet);
-            var lyItm  = getItemFilterScale167(ds[lyMon], S167.groupHeader, itemSet, S167.party, unitSet);
+            var lyFull = getExactActuals168(ds[lyMon], S168.party, unitSet);
+            var lyItm  = getItemFilterScale168(ds[lyMon], S168.groupHeader, itemSet, S168.party, unitSet);
             if (lyItm && lyItm.usedExact) lyItemScale = lyFull[metricKey] > 0 ? (lyItm[metricKey] / lyFull[metricKey]) : 0;
           }
         }
 
         if (cyDaily.hasDaily || lyDaily.hasDaily) {
-          var mShort = SHORT_MON_167[pmD.monNum] || pmD.mon3;
+          var mShort = SHORT_MON_168[pmD.monNum] || pmD.mon3;
           for (var day = 1; day <= maxDayShow; day++) {
             var cv = cyDaily.byDay[day] ? (cyDaily.byDay[day][metricKey] * cyItemScale) : 0;
             var lv = lyDaily.byDay[day] ? (lyDaily.byDay[day][metricKey] * lyItemScale) : 0;
@@ -70621,23 +70811,20 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       }
       title = '📆 5. Date Wise Trend (' + (targetMon || 'Month') + ') — CY vs LY ' + (isVal ? 'Value (₹)' : 'Quantity (Pcs)');
       subtitle = (targetMon ? (targetMon + ' vs ' + (lyMon || 'LY')) : 'No Date Data') +
-                 (S167.tillDate && getCutDayForMonth167(targetMon, S167.tillDate, S167.dataType, tdSpec) > 0 ? (' · Till ' + tdSpec.shortTag) : '');
-    }
-
-    // 5. MONTH WISE (DEFAULT! Month-by-Month CY vs LY trend per top filters)
-    else {
+                 (S168.tillDate && getCutDayForMonth168(targetMon, S168.tillDate, S168.dataType, tdSpec) > 0 ? (' · Till ' + tdSpec.shortTag) : '');
+    } else {
       var monthsToPlot = candAsc.slice();
-      var validTickedMons = S167.selectedMonths.filter(function(m) { return candAsc.indexOf(m) !== -1; });
+      var validTickedMons = S168.selectedMonths.filter(function(m) { return candAsc.indexOf(m) !== -1; });
       if (validTickedMons.length > 1) {
-        monthsToPlot = sortMonthsChronoAsc167(validTickedMons);
+        monthsToPlot = sortMonthsChronoAsc168(validTickedMons);
       }
       var highlightMon = (validTickedMons.length === 1) ? validTickedMons[0] : '';
 
       monthsToPlot.forEach(function(m) {
-        var cutD = getCutDayForMonth167(m, S167.tillDate, S167.dataType, tdSpec);
+        var cutD = getCutDayForMonth168(m, S168.tillDate, S168.dataType, tdSpec);
         var lm = shiftMon(m, -1);
-        var cTot = getMonthTotalForFilter167(m, ds[m], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType);
-        var lTot = lm ? getMonthTotalForFilter167(lm, ds[lm], cutD, S167.party, unitSet, S167.groupHeader, itemSet, S167.dataType) : { qty: 0, net: 0 };
+        var cTot = getMonthTotalForFilter168(m, ds[m], cutD, S168.party, unitSet, S168.groupHeader, itemSet, S168.dataType);
+        var lTot = lm ? getMonthTotalForFilter168(lm, ds[lm], cutD, S168.party, unitSet, S168.groupHeader, itemSet, S168.dataType) : { qty: 0, net: 0 };
         if (cTot[metricKey] > 0 || lTot[metricKey] > 0 || m === highlightMon) {
           labels.push((m === highlightMon ? '★ ' : '') + m);
           cyData.push(Math.round(cTot[metricKey]));
@@ -70646,9 +70833,9 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       });
       title = '🗓️ 5. Month Wise Trend — CY vs LY ' + (isVal ? 'Value (₹)' : 'Quantity (Pcs)');
       subtitle = (isSeason ? 'Season ' : 'FY ') + fys.join(', ') +
-                 (S167.selectedHalves.length ? (' · ' + S167.selectedHalves.join('+')) : '') +
-                 (S167.selectedQuarters.length ? (' · ' + S167.selectedQuarters.join('+')) : '') +
-                 (S167.tillDate ? (' · Till ' + tdSpec.shortTag) : ' · Full Period');
+                 (S168.selectedHalves.length ? (' · ' + S168.selectedHalves.join('+')) : '') +
+                 (S168.selectedQuarters.length ? (' · ' + S168.selectedQuarters.join('+')) : '') +
+                 (S168.tillDate ? (' · Till ' + tdSpec.shortTag) : ' · Full Period');
     }
 
     return {
@@ -70664,12 +70851,12 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     };
   }
 
-  function drawFifthGraphLabels167(chart) {
+  function drawFifthGraphLabels168(chart) {
     try {
       var ctx = chart.ctx;
       if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
       var area = chart.chartArea || { top: 20, bottom: chart.height, left: 0, right: chart.width };
-      var isVal = !!(chart.config && chart.config._k167IsVal);
+      var isVal = !!(chart.config && chart.config._k168IsVal);
       var totalBars = (chart.data.labels || []).length;
       var isDense = totalBars > 14;
 
@@ -70697,7 +70884,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     } catch (e) {}
   }
 
-  function hookLabelPluginForFifthGraph167() {
+  function hookLabelPluginForFifthGraph168() {
     if (typeof window.Chart === 'undefined') return;
     var p = null;
     try { if (window.Chart.registry && window.Chart.registry.plugins) p = window.Chart.registry.plugins.get('kritoDataLabelsV1652'); } catch (e) {}
@@ -70705,20 +70892,20 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       var all = window.Chart.plugins.getAll();
       for (var i = 0; i < all.length; i++) if (all[i] && all[i].id === 'kritoDataLabelsV1652') { p = all[i]; break; }
     }
-    if (!p || typeof p.afterDatasetsDraw !== 'function' || p.afterDatasetsDraw._v16167) return;
+    if (!p || typeof p.afterDatasetsDraw !== 'function' || p.afterDatasetsDraw._v16168) return;
     var prevDraw = p.afterDatasetsDraw;
     p.afterDatasetsDraw = function(chart) {
       var cid = (chart && chart.canvas && chart.canvas.id) ? chart.canvas.id : '';
-      if (cid === 'k167CatTrendChart' || cid === 'k167CatTrendExpCanvas') {
-        drawFifthGraphLabels167(chart);
+      if (cid === 'k168CatTrendChart' || cid === 'k168CatTrendExpCanvas') {
+        drawFifthGraphLabels168(chart);
         return;
       }
       return prevDraw.apply(this, arguments);
     };
-    p.afterDatasetsDraw._v16167 = true;
+    p.afterDatasetsDraw._v16168 = true;
   }
 
-  function makeChartConfig167(spec) {
+  function makeChartConfig168(spec) {
     var isVal = spec.isVal;
     var datasets = [];
     if (spec.singleSeries) {
@@ -70751,13 +70938,13 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 
     return {
       type: 'bar',
-      _k167IsVal: isVal,
+      _k168IsVal: isVal,
       data: { labels: spec.labels, datasets: datasets },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        devicePixelRatio: window.devicePixelRatio || 1,
+        devicePixelRatio: getNativeDpr168(),
         layout: { padding: { top: 28, right: 12, bottom: 2, left: 4 } },
         plugins: {
           legend: { position: 'top', labels: { font: { size: 11, weight: '700' } } },
@@ -70788,200 +70975,199 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
           }
         },
         scales: {
-          y: {
-            beginAtZero: true,
-            ticks: { callback: function(v) { return isVal ? fmtShortI(v) : fmtQ(v); } }
-          },
-          x: {
-            ticks: { font: { size: 10.5, weight: '700' } }
-          }
+          y: { beginAtZero: true, ticks: { callback: function(v) { return isVal ? fmtShortI(v) : fmtQ(v); } } },
+          x: { ticks: { font: { size: 10.5, weight: '700' } } }
         }
       }
     };
   }
 
-  function destroyFifthChart167() {
-    if (CHART_167) { try { CHART_167.destroy(); } catch (e) {} CHART_167 = null; }
+  function destroyFifthChart168() {
+    if (CHART_168) { try { CHART_168.destroy(); } catch (e) {} CHART_168 = null; }
   }
 
-  function mountOrUpdateFifthGraph167() {
+  function mountOrUpdateFifthGraph168() {
     var root = document.getElementById('kritoCatSaleModalRootV1697');
     if (!root || !root.innerHTML) {
-      destroyFifthChart167();
+      destroyFifthChart168();
       return;
     }
     var grid = root.querySelector('.k97-charts-grid');
     if (!grid || !grid.parentElement) {
-      destroyFifthChart167();
+      destroyFifthChart168();
       return;
     }
 
-    syncStateFromModalDom167(root);
-    var spec = buildFifthGraphSpec167();
-    LAST_SPEC_167 = spec;
+    installSafeChartHooks168();
+    syncStateFromModalDom168(root);
+    var spec = buildFifthGraphSpec168();
+    LAST_SPEC_168 = spec;
 
-    var card = document.getElementById('k167FifthGraphCard');
+    var card = document.getElementById('k168FifthGraphCard');
     if (!card || !root.contains(card)) {
       if (card) card.remove();
       card = document.createElement('div');
-      card.id = 'k167FifthGraphCard';
+      card.id = 'k168FifthGraphCard';
       grid.insertAdjacentElement('afterend', card);
     }
 
     var dateMonSelHtml = '';
     if (spec.mode === 'DATE' && spec.datePickerMonths.length > 0) {
       dateMonSelHtml =
-        '<select id="k167DateMonthSel" class="k167-date-sel" title="Select Month for Date Wise view">' +
+        '<select id="k168DateMonthSel" class="k168-date-sel" title="Select Month for Date Wise view">' +
           spec.datePickerMonths.map(function(m) {
-            return '<option value="' + esc(m) + '"' + (m === S167.dateMonthOverride ? ' selected' : '') + '>📆 ' + esc(m) + '</option>';
+            return '<option value="' + esc(m) + '"' + (m === S168.dateMonthOverride ? ' selected' : '') + '>📆 ' + esc(m) + '</option>';
           }).join('') +
         '</select>';
     }
 
-    var itemTag = S167.selectedItems.length > 0
-      ? (' · ' + (S167.selectedItems.length === 1 ? S167.selectedItems[0] : (S167.selectedItems.length + ' Items')))
+    var itemTag = S168.selectedItems.length > 0
+      ? (' · ' + (S168.selectedItems.length === 1 ? S168.selectedItems[0] : (S168.selectedItems.length + ' Items')))
       : '';
-    var unitTag = S167.selectedUnits.length > 0
-      ? (' · ' + (S167.selectedUnits.length === 1 ? S167.selectedUnits[0] : (S167.selectedUnits.length + ' Units')))
+    var unitTag = S168.selectedUnits.length > 0
+      ? (' · ' + (S168.selectedUnits.length === 1 ? S168.selectedUnits[0] : (S168.selectedUnits.length + ' Units')))
       : '';
 
     card.innerHTML =
-      '<div class="k167-head">' +
-        '<div class="k167-title-wrap">' +
-          '<div class="k167-title">' + esc(spec.title) + '</div>' +
-          '<span class="k167-sub-pill">' + esc(spec.subtitle + itemTag + unitTag) + '</span>' +
+      '<div class="k168-head">' +
+        '<div class="k168-title-wrap">' +
+          '<div class="k168-title">' + esc(spec.title) + '</div>' +
+          '<span class="k168-sub-pill">' + esc(spec.subtitle + itemTag + unitTag) + '</span>' +
         '</div>' +
-        '<div class="k167-ctrl-wrap">' +
-          '<div class="k167-pill-grp">' +
-            '<button type="button" class="k167-pill' + (spec.mode === 'FY' ? ' is-on' : '') + '" data-k167-mode="FY">📅 FY Wise</button>' +
-            '<button type="button" class="k167-pill' + (spec.mode === 'HALF' ? ' is-on' : '') + '" data-k167-mode="HALF">🌗 Half Yearly</button>' +
-            '<button type="button" class="k167-pill' + (spec.mode === 'QTR' ? ' is-on' : '') + '" data-k167-mode="QTR">📊 Quarter Wise</button>' +
-            '<button type="button" class="k167-pill' + (spec.mode === 'MONTH' ? ' is-on' : '') + '" data-k167-mode="MONTH">🗓️ Month Wise</button>' +
-            '<button type="button" class="k167-pill' + (spec.mode === 'DATE' ? ' is-on' : '') + '" data-k167-mode="DATE">📆 Date Wise</button>' +
+        '<div class="k168-ctrl-wrap">' +
+          '<div class="k168-pill-grp">' +
+            '<button type="button" class="k168-pill' + (spec.mode === 'FY' ? ' is-on' : '') + '" data-k168-mode="FY">📅 FY Wise</button>' +
+            '<button type="button" class="k168-pill' + (spec.mode === 'HALF' ? ' is-on' : '') + '" data-k168-mode="HALF">🌗 Half Yearly</button>' +
+            '<button type="button" class="k168-pill' + (spec.mode === 'QTR' ? ' is-on' : '') + '" data-k168-mode="QTR">📊 Quarter Wise</button>' +
+            '<button type="button" class="k168-pill' + (spec.mode === 'MONTH' ? ' is-on' : '') + '" data-k168-mode="MONTH">🗓️ Month Wise</button>' +
+            '<button type="button" class="k168-pill' + (spec.mode === 'DATE' ? ' is-on' : '') + '" data-k168-mode="DATE">📆 Date Wise</button>' +
           '</div>' +
           dateMonSelHtml +
-          '<div class="k167-pill-grp">' +
-            '<button type="button" class="k167-pill' + (spec.isVal ? ' is-metric-on' : '') + '" data-k167-metric="VAL">💰 Value (₹)</button>' +
-            '<button type="button" class="k167-pill' + (!spec.isVal ? ' is-metric-on' : '') + '" data-k167-metric="QTY">📦 Qty (Pcs)</button>' +
+          '<div class="k168-pill-grp">' +
+            '<button type="button" class="k168-pill' + (spec.isVal ? ' is-metric-on' : '') + '" data-k168-metric="VAL">💰 Value (₹)</button>' +
+            '<button type="button" class="k168-pill' + (!spec.isVal ? ' is-metric-on' : '') + '" data-k168-metric="QTY">📦 Qty (Pcs)</button>' +
           '</div>' +
-          '<button type="button" class="k103-exp-btn" data-k167-expand="1" title="Expand 5th Graph to Full Screen">⛶ Expand</button>' +
+          '<button type="button" class="k103-exp-btn" data-k168-expand="1" title="Expand 5th Graph to Full Screen">⛶ Expand</button>' +
         '</div>' +
       '</div>' +
-      '<div class="k167-canvas-wrap">' +
+      '<div class="k168-canvas-wrap">' +
         (spec.labels.length > 0
-          ? '<canvas id="k167CatTrendChart"></canvas>'
-          : '<div class="k167-empty">Is filter selection mein ' + esc(spec.mode === 'DATE' ? 'Date Wise daily' : 'trend') + ' data available nahi hai.</div>') +
+          ? '<canvas id="k168CatTrendChart"></canvas>'
+          : '<div class="k168-empty">Is filter selection mein ' + esc(spec.mode === 'DATE' ? 'Date Wise daily' : 'trend') + ' data available nahi hai.</div>') +
       '</div>';
 
-    destroyFifthChart167();
+    destroyFifthChart168();
     if (spec.labels.length > 0 && typeof window.Chart !== 'undefined') {
-      hookLabelPluginForFifthGraph167();
-      var cv = document.getElementById('k167CatTrendChart');
+      hookLabelPluginForFifthGraph168();
+      var cv = document.getElementById('k168CatTrendChart');
       if (cv) {
-        CHART_167 = new window.Chart(cv.getContext('2d'), makeChartConfig167(spec));
+        CHART_168 = new window.Chart(cv.getContext('2d'), makeChartConfig168(spec));
       }
     }
   }
 
-  function closeExpModal167() {
-    if (EXP_CHART_167) { try { EXP_CHART_167.destroy(); } catch (e) {} EXP_CHART_167 = null; }
+  function closeExpModal168() {
+    if (EXP_CHART_168) { try { EXP_CHART_168.destroy(); } catch (e) {} EXP_CHART_168 = null; }
     expRoot.classList.remove('is-open');
     expRoot.innerHTML = '';
   }
 
-  function openExpModal167() {
-    if (!LAST_SPEC_167 || LAST_SPEC_167.labels.length === 0 || typeof window.Chart === 'undefined') return;
-    closeExpModal167();
+  function openExpModal168() {
+    if (!LAST_SPEC_168 || LAST_SPEC_168.labels.length === 0 || typeof window.Chart === 'undefined') return;
+    closeExpModal168();
     expRoot.innerHTML =
-      '<div class="k167-exp-card">' +
-        '<div class="k167-exp-head">' +
+      '<div class="k168-exp-card">' +
+        '<div class="k168-exp-head">' +
           '<div>' +
-            '<div style="font-size:16px;font-weight:900;">' + esc(LAST_SPEC_167.title) + '</div>' +
-            '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">' + esc(S167.brand + ' • ' + S167.dataType + ' • ' + S167.party + ' • ' + LAST_SPEC_167.subtitle) + '</div>' +
+            '<div style="font-size:16px;font-weight:900;">' + esc(LAST_SPEC_168.title) + '</div>' +
+            '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">' + esc(S168.brand + ' • ' + S168.dataType + ' • ' + S168.party + ' • ' + LAST_SPEC_168.subtitle) + '</div>' +
           '</div>' +
-          '<button type="button" data-k167-exp-close="1" style="background:#ef4444;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;">✖ Close</button>' +
+          '<button type="button" data-k168-exp-close="1" style="background:#ef4444;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;">✖ Close</button>' +
         '</div>' +
-        '<div class="k167-exp-body"><div class="k167-exp-canvas-wrap"><canvas id="k167CatTrendExpCanvas"></canvas></div></div>' +
+        '<div class="k168-exp-body"><div class="k168-exp-canvas-wrap"><canvas id="k168CatTrendExpCanvas"></canvas></div></div>' +
       '</div>';
     expRoot.classList.add('is-open');
     setTimeout(function() {
-      hookLabelPluginForFifthGraph167();
-      var cv = document.getElementById('k167CatTrendExpCanvas');
+      hookLabelPluginForFifthGraph168();
+      var cv = document.getElementById('k168CatTrendExpCanvas');
       if (cv) {
-        EXP_CHART_167 = new window.Chart(cv.getContext('2d'), makeChartConfig167(LAST_SPEC_167));
+        EXP_CHART_168 = new window.Chart(cv.getContext('2d'), makeChartConfig168(LAST_SPEC_168));
       }
     }, 30);
   }
 
-  var mountTimer167 = null;
-  function scheduleMount167(delayMs) {
-    if (mountTimer167) clearTimeout(mountTimer167);
-    mountTimer167 = setTimeout(mountOrUpdateFifthGraph167, delayMs || 45);
+  var mountTimer168 = null;
+  function scheduleMount168(delayMs) {
+    if (mountTimer168) clearTimeout(mountTimer168);
+    mountTimer168 = setTimeout(mountOrUpdateFifthGraph168, delayMs || 55);
   }
+
+  // Capture pointerdown BEFORE v16.129's click stopImmediatePropagation!
+  window.addEventListener('pointerdown', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var openBtn = t.closest('[data-k97-open-cat="1"]');
+    if (!openBtn) return;
+
+    var sc = openBtn.getAttribute('data-scope') || 'PARTY';
+    var pt = openBtn.getAttribute('data-party') || '';
+    var un = openBtn.getAttribute('data-unit') || '';
+    var initBrand = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
+    var initType  = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? String(ACTIVE_DATA_TYPE).toUpperCase() : 'TERTIARY';
+    var initMonth = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
+
+    S168.party = pt;
+    S168.brand = initBrand;
+    S168.dataType = initType;
+    S168.groupHeader = '';
+    S168.selectedItems = [];
+    S168.selectedUnits = (sc === 'UNIT' && un) ? [un] : [];
+    S168.reportMode = 'FINANCIAL';
+    S168.selectedHalves = [];
+    S168.selectedQuarters = [];
+    S168.tillDate = true;
+    S168.chartMode = 'MONTH'; // Always default Month Wise on open!
+    S168.dateMonthOverride = '';
+
+    if (initMonth.indexOf('FULL_FY::') === 0) {
+      S168.selectedFys = [initMonth.slice(9)];
+      S168.selectedMonths = [];
+    } else if (parseMon(initMonth)) {
+      S168.selectedFys = [monToFy(initMonth)];
+      S168.selectedMonths = [initMonth];
+      S168.dateMonthOverride = initMonth;
+    } else {
+      S168.selectedFys = [];
+      S168.selectedMonths = [];
+    }
+  }, true);
 
   window.addEventListener('click', function(ev) {
     var t = ev.target;
     if (!t || !t.closest) return;
 
-    var modeBtn = t.closest('[data-k167-mode]');
+    var modeBtn = t.closest('[data-k168-mode]');
     if (modeBtn) {
       ev.preventDefault(); ev.stopPropagation();
-      S167.chartMode = modeBtn.getAttribute('data-k167-mode') || 'MONTH';
-      mountOrUpdateFifthGraph167();
+      S168.chartMode = modeBtn.getAttribute('data-k168-mode') || 'MONTH';
+      mountOrUpdateFifthGraph168();
       return;
     }
-    var metBtn = t.closest('[data-k167-metric]');
+    var metBtn = t.closest('[data-k168-metric]');
     if (metBtn) {
       ev.preventDefault(); ev.stopPropagation();
-      S167.metric = metBtn.getAttribute('data-k167-metric') || 'VAL';
-      mountOrUpdateFifthGraph167();
+      S168.metric = metBtn.getAttribute('data-k168-metric') || 'VAL';
+      mountOrUpdateFifthGraph168();
       return;
     }
-    if (t.closest('[data-k167-expand="1"]')) {
+    if (t.closest('[data-k168-expand="1"]')) {
       ev.preventDefault(); ev.stopPropagation();
-      openExpModal167();
+      openExpModal168();
       return;
     }
-    if (t.closest('[data-k167-exp-close="1"]') || t.id === 'k167ExpModalRoot') {
+    if (t.closest('[data-k168-exp-close="1"]') || t.id === 'k168ExpModalRoot') {
       ev.preventDefault(); ev.stopPropagation();
-      closeExpModal167();
-      return;
-    }
-
-    var openBtn = t.closest('[data-k97-open-cat="1"]');
-    if (openBtn) {
-      var sc = openBtn.getAttribute('data-scope') || 'PARTY';
-      var pt = openBtn.getAttribute('data-party') || '';
-      var un = openBtn.getAttribute('data-unit') || '';
-      var initBrand = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : 'ARROW';
-      var initType  = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? String(ACTIVE_DATA_TYPE).toUpperCase() : 'TERTIARY';
-      var initMonth = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
-
-      S167.party = pt;
-      S167.brand = initBrand;
-      S167.dataType = initType;
-      S167.groupHeader = '';
-      S167.selectedItems = [];
-      S167.selectedUnits = (sc === 'UNIT' && un) ? [un] : [];
-      S167.reportMode = 'FINANCIAL';
-      S167.selectedHalves = [];
-      S167.selectedQuarters = [];
-      S167.tillDate = true;
-      S167.chartMode = 'MONTH'; // Always default Month Wise on open!
-      S167.dateMonthOverride = '';
-
-      if (initMonth.indexOf('FULL_FY::') === 0) {
-        S167.selectedFys = [initMonth.slice(9)];
-        S167.selectedMonths = [];
-      } else if (parseMon(initMonth)) {
-        S167.selectedFys = [monToFy(initMonth)];
-        S167.selectedMonths = [initMonth];
-        S167.dateMonthOverride = initMonth;
-      } else {
-        S167.selectedFys = [];
-        S167.selectedMonths = [];
-      }
-      scheduleMount167(60);
+      closeExpModal168();
       return;
     }
 
@@ -70989,37 +71175,37 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     if (!root || !root.contains(t)) return;
 
     var brandBtn = t.closest('[data-k129-brand]');
-    if (brandBtn) { S167.brand = brandBtn.getAttribute('data-k129-brand') || S167.brand; S167.selectedUnits = []; scheduleMount167(60); return; }
+    if (brandBtn) { S168.brand = brandBtn.getAttribute('data-k129-brand') || S168.brand; S168.selectedUnits = []; scheduleMount168(60); return; }
 
     var typeBtn = t.closest('[data-k129-dtype]');
-    if (typeBtn) { S167.dataType = typeBtn.getAttribute('data-k129-dtype') || S167.dataType; scheduleMount167(60); return; }
+    if (typeBtn) { S168.dataType = typeBtn.getAttribute('data-k129-dtype') || S168.dataType; scheduleMount168(60); return; }
 
     var pickP = t.closest('[data-k129-pick-party]');
-    if (pickP) { S167.party = pickP.getAttribute('data-k129-pick-party') || S167.party; S167.selectedUnits = []; scheduleMount167(60); return; }
+    if (pickP) { S168.party = pickP.getAttribute('data-k129-pick-party') || S168.party; S168.selectedUnits = []; scheduleMount168(60); return; }
 
-    if (t.closest('[data-k129-trend]')) { S167.selectedUnits = []; scheduleMount167(60); return; }
-    if (t.closest('[data-k129-reset-drill="1"]')) { S167.selectedItems = []; S167.selectedUnits = []; scheduleMount167(60); return; }
-    if (t.closest('[data-k129-item-clr="1"]')) { S167.selectedItems = []; scheduleMount167(60); return; }
-    if (t.closest('[data-k129-unit-clr="1"]')) { S167.selectedUnits = []; scheduleMount167(60); return; }
-    if (t.closest('[data-k129-half-clr="1"]')) { S167.selectedHalves = []; S167.selectedMonths = []; S167.chartMode = 'MONTH'; scheduleMount167(60); return; }
-    if (t.closest('[data-k129-qtr-clr="1"]'))  { S167.selectedQuarters = []; S167.selectedMonths = []; S167.chartMode = 'MONTH'; scheduleMount167(60); return; }
-    if (t.closest('[data-k129-mon-clr="1"]'))  { S167.selectedMonths = []; S167.chartMode = 'MONTH'; scheduleMount167(60); return; }
+    if (t.closest('[data-k129-trend]')) { S168.selectedUnits = []; scheduleMount168(60); return; }
+    if (t.closest('[data-k129-reset-drill="1"]')) { S168.selectedItems = []; S168.selectedUnits = []; scheduleMount168(60); return; }
+    if (t.closest('[data-k129-item-clr="1"]')) { S168.selectedItems = []; scheduleMount168(60); return; }
+    if (t.closest('[data-k129-unit-clr="1"]')) { S168.selectedUnits = []; scheduleMount168(60); return; }
+    if (t.closest('[data-k129-half-clr="1"]')) { S168.selectedHalves = []; S168.selectedMonths = []; S168.chartMode = 'MONTH'; scheduleMount168(60); return; }
+    if (t.closest('[data-k129-qtr-clr="1"]'))  { S168.selectedQuarters = []; S168.selectedMonths = []; S168.chartMode = 'MONTH'; scheduleMount168(60); return; }
+    if (t.closest('[data-k129-mon-clr="1"]'))  { S168.selectedMonths = []; S168.chartMode = 'MONTH'; scheduleMount168(60); return; }
 
     var fyAct = t.closest('[data-k129-fy-act]');
     if (fyAct) {
-      var ds1 = getBrandDs167(S167.dataType, S167.brand);
-      var av1 = getAvailableFysForDs167(ds1);
+      var ds1 = getBrandDs168(S168.dataType, S168.brand);
+      var av1 = getAvailableFysForDs168(ds1);
       var act = fyAct.getAttribute('data-k129-fy-act');
-      S167.selectedFys = (act === 'ALL') ? av1.slice() : (av1[0] ? [av1[0]] : []);
-      S167.selectedMonths = [];
-      S167.chartMode = (act === 'ALL' && av1.length > 1) ? 'FY' : 'MONTH';
-      scheduleMount167(60);
+      S168.selectedFys = (act === 'ALL') ? av1.slice() : (av1[0] ? [av1[0]] : []);
+      S168.selectedMonths = [];
+      S168.chartMode = (act === 'ALL' && av1.length > 1) ? 'FY' : 'MONTH';
+      scheduleMount168(60);
       return;
     }
 
     if (t.closest('[data-k129-close="1"]') || t.getAttribute('data-k129-backdrop') === '1') {
-      destroyFifthChart167();
-      closeExpModal167();
+      destroyFifthChart168();
+      closeExpModal168();
       return;
     }
   }, true);
@@ -71028,84 +71214,84 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     var el = ev.target;
     if (!el) return;
 
-    if (el.id === 'k167DateMonthSel') {
+    if (el.id === 'k168DateMonthSel') {
       ev.stopPropagation();
-      S167.dateMonthOverride = el.value || '';
-      mountOrUpdateFifthGraph167();
+      S168.dateMonthOverride = el.value || '';
+      mountOrUpdateFifthGraph168();
       return;
     }
 
     var root = document.getElementById('kritoCatSaleModalRootV1697');
     if (!root || !root.contains(el)) return;
 
-    if (el.id === 'k129TillDateChk') { S167.tillDate = !!el.checked; scheduleMount167(60); return; }
-    if (el.id === 'k129GroupSel') { S167.groupHeader = el.value || ''; S167.selectedItems = []; scheduleMount167(60); return; }
+    if (el.id === 'k129TillDateChk') { S168.tillDate = !!el.checked; scheduleMount168(60); return; }
+    if (el.id === 'k129GroupSel') { S168.groupHeader = el.value || ''; S168.selectedItems = []; scheduleMount168(60); return; }
     if (el.id === 'k129ReportModeSel') {
-      S167.reportMode = el.value || 'FINANCIAL';
-      S167.selectedHalves = []; S167.selectedQuarters = []; S167.selectedMonths = [];
-      scheduleMount167(60);
+      S168.reportMode = el.value || 'FINANCIAL';
+      S168.selectedHalves = []; S168.selectedQuarters = []; S168.selectedMonths = [];
+      scheduleMount168(60);
       return;
     }
 
     var itemVal = el.getAttribute('data-k129-itemchk');
     if (itemVal !== null) {
-      var si = new Set(S167.selectedItems);
+      var si = new Set(S168.selectedItems);
       if (el.checked) si.add(itemVal); else si.delete(itemVal);
-      S167.selectedItems = Array.from(si);
-      scheduleMount167(60);
+      S168.selectedItems = Array.from(si);
+      scheduleMount168(60);
       return;
     }
 
     var unitVal = el.getAttribute('data-k129-unitchk');
     if (unitVal !== null) {
-      var su = new Set(S167.selectedUnits);
+      var su = new Set(S168.selectedUnits);
       if (el.checked) su.add(unitVal); else su.delete(unitVal);
-      S167.selectedUnits = Array.from(su);
-      scheduleMount167(60);
+      S168.selectedUnits = Array.from(su);
+      scheduleMount168(60);
       return;
     }
 
     var fyVal = el.getAttribute('data-k129-fychk');
     if (fyVal !== null) {
-      var sf = new Set(S167.selectedFys);
+      var sf = new Set(S168.selectedFys);
       if (el.checked) sf.add(fyVal); else if (sf.size > 1) sf.delete(fyVal);
-      S167.selectedFys = Array.from(sf);
-      S167.selectedMonths = [];
-      S167.chartMode = (S167.selectedFys.length > 1) ? 'FY' : 'MONTH';
-      scheduleMount167(60);
+      S168.selectedFys = Array.from(sf);
+      S168.selectedMonths = [];
+      S168.chartMode = (S168.selectedFys.length > 1) ? 'FY' : 'MONTH';
+      scheduleMount168(60);
       return;
     }
 
     var halfVal = el.getAttribute('data-k129-halfchk');
     if (halfVal !== null) {
-      var sh = new Set(S167.selectedHalves);
+      var sh = new Set(S168.selectedHalves);
       if (el.checked) sh.add(halfVal); else sh.delete(halfVal);
-      S167.selectedHalves = Array.from(sh);
-      S167.selectedQuarters = []; S167.selectedMonths = [];
-      S167.chartMode = (S167.selectedHalves.length > 0) ? 'HALF' : 'MONTH';
-      scheduleMount167(60);
+      S168.selectedHalves = Array.from(sh);
+      S168.selectedQuarters = []; S168.selectedMonths = [];
+      S168.chartMode = (S168.selectedHalves.length > 0) ? 'HALF' : 'MONTH';
+      scheduleMount168(60);
       return;
     }
 
     var qtrVal = el.getAttribute('data-k129-qtrchk');
     if (qtrVal !== null) {
-      var sq = new Set(S167.selectedQuarters);
+      var sq = new Set(S168.selectedQuarters);
       if (el.checked) sq.add(qtrVal); else sq.delete(qtrVal);
-      S167.selectedQuarters = Array.from(sq);
-      S167.selectedMonths = [];
-      S167.chartMode = (S167.selectedQuarters.length > 0) ? 'QTR' : 'MONTH';
-      scheduleMount167(60);
+      S168.selectedQuarters = Array.from(sq);
+      S168.selectedMonths = [];
+      S168.chartMode = (S168.selectedQuarters.length > 0) ? 'QTR' : 'MONTH';
+      scheduleMount168(60);
       return;
     }
 
     var monVal = el.getAttribute('data-k129-monchk');
     if (monVal !== null) {
-      var sm = new Set(S167.selectedMonths);
+      var sm = new Set(S168.selectedMonths);
       if (el.checked) sm.add(monVal); else sm.delete(monVal);
-      S167.selectedMonths = Array.from(sm);
-      if (el.checked) S167.dateMonthOverride = monVal;
-      if (S167.chartMode !== 'DATE') S167.chartMode = 'MONTH';
-      scheduleMount167(60);
+      S168.selectedMonths = Array.from(sm);
+      if (el.checked) S168.dateMonthOverride = monVal;
+      if (S168.chartMode !== 'DATE') S168.chartMode = 'MONTH';
+      scheduleMount168(60);
       return;
     }
   }, true);
@@ -71113,29 +71299,29 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   document.addEventListener('keydown', function(ev) {
     if (ev.key === 'Escape' && expRoot.classList.contains('is-open')) {
       ev.stopPropagation();
-      closeExpModal167();
+      closeExpModal168();
     }
   }, true);
 
-  var obsAttached167 = false;
-  function attachModalObserver167() {
-    if (obsAttached167) return;
+  var obsAttached168 = false;
+  function attachModalObserver168() {
+    if (obsAttached168) return;
     var root = document.getElementById('kritoCatSaleModalRootV1697');
     if (!root || typeof MutationObserver !== 'function') return;
-    obsAttached167 = true;
+    obsAttached168 = true;
     var obs = new MutationObserver(function() {
       var grid = root.querySelector('.k97-charts-grid');
-      if (grid && !document.getElementById('k167FifthGraphCard')) {
-        scheduleMount167(35);
-      } else if (!root.innerHTML && CHART_167) {
-        destroyFifthChart167();
+      if (grid && !document.getElementById('k168FifthGraphCard')) {
+        scheduleMount168(45);
+      } else if (!root.innerHTML && CHART_168) {
+        destroyFifthChart168();
       }
     });
     obs.observe(root, { childList: true, subtree: false });
   }
-  attachModalObserver167();
-  setTimeout(attachModalObserver167, 600);
-  setTimeout(attachModalObserver167, 2000);
+  attachModalObserver168();
+  setTimeout(attachModalObserver168, 600);
+  setTimeout(attachModalObserver168, 2000);
 })();
 </script>
 </body>
