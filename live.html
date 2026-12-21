@@ -69394,5 +69394,246 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   if (gateMode !== 'DONE') pollTimer = setInterval(syncGateWithAppState157, 100);
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL FIX: PAYMENT COLL CHARTS ZERO-BASELINE FREEZE FIX (v16.165-LIVE)
+     - Paste right BEFORE </body> in live.html
+     - Strictly touches ONLY Payment Coll charts (canvas id starting with "kpay")
+     - 0% change to Tertiary, Stock, Sell Out, or any other tab
+     ============================================================================ -->
+<script>
+(function fixPaymentChartsZeroCollapseV16165() {
+  if (window._kritoPayChartZeroFixV16165Installed) return;
+  window._kritoPayChartZeroFixV16165Installed = true;
+
+  var PAY_CANVAS_IDS = [
+    'kpayChartDaily',
+    'kpayChartMonthly',
+    'kpayChartMgr',
+    'kpayChartBrand',
+    'kpayChartTopRisk',
+    'kpayChartMix',
+    'kpay149ExpCanvas',
+    'kpay149PartyModalChart'
+  ];
+
+  function isPayChart165(ch) {
+    try {
+      var cid = (ch && ch.canvas && ch.canvas.id) ? String(ch.canvas.id) : '';
+      return cid.indexOf('kpay') === 0;
+    } catch (e) { return false; }
+  }
+
+  function disableAnimOnPayChart165(ch) {
+    if (!ch || !ch.options) return;
+    ch.options.animation = false;
+    ch.options.animations = false;
+    if (!ch.options.transitions || typeof ch.options.transitions !== 'object') {
+      ch.options.transitions = {};
+    }
+    ch.options.transitions.active = { animation: { duration: 0 } };
+    ch.options.transitions.resize = { animation: { duration: 0 } };
+    ch.options.transitions.show   = { animations: { x: { duration: 0 }, y: { duration: 0 } } };
+    ch.options.transitions.hide   = { animations: { x: { duration: 0 }, y: { duration: 0 } } };
+  }
+
+  function snapshotPayChartData165(ch) {
+    try {
+      if (!ch || !ch.data || !Array.isArray(ch.data.datasets)) return;
+      ch._k165SafeLabels = Array.isArray(ch.data.labels) ? ch.data.labels.slice() : [];
+      ch._k165SafeData = ch.data.datasets.map(function(ds) {
+        return Array.isArray(ds.data) ? ds.data.slice() : [];
+      });
+    } catch (e) {}
+  }
+
+  function restorePayChartDataIfTampered165(ch) {
+    try {
+      if (!ch || !ch._k165SafeData || !ch.data || !Array.isArray(ch.data.datasets)) return false;
+      var changed = false;
+      if (Array.isArray(ch._k165SafeLabels) && ch.data.labels && ch.data.labels.length !== ch._k165SafeLabels.length) {
+        ch.data.labels = ch._k165SafeLabels.slice();
+        changed = true;
+      }
+      for (var i = 0; i < ch._k165SafeData.length && i < ch.data.datasets.length; i++) {
+        var cur = ch.data.datasets[i].data || [];
+        var ref = ch._k165SafeData[i] || [];
+        if (cur.length !== ref.length) {
+          ch.data.datasets[i].data = ref.slice();
+          changed = true;
+        } else {
+          for (var j = 0; j < ref.length; j++) {
+            if (cur[j] !== ref[j]) {
+              ch.data.datasets[i].data = ref.slice();
+              changed = true;
+              break;
+            }
+          }
+        }
+      }
+      return changed;
+    } catch (e) { return false; }
+  }
+
+  // Detect if bars/points are stuck flat at ₹0 / 0% baseline despite non-zero values
+  function isPayChartCollapsedToZero165(ch) {
+    try {
+      if (!ch || !ch.data || !Array.isArray(ch.data.datasets)) return false;
+      var cType = (ch.config && ch.config.type) || '';
+      if (cType === 'doughnut' || cType === 'pie') return false;
+      var isHoriz = !!(ch.options && ch.options.indexAxis === 'y');
+      var area = ch.chartArea;
+      if (!area || (area.bottom - area.top) < 20 || (area.right - area.left) < 20) return false;
+
+      var nonZeroChecked = 0;
+      var stuckAtZeroCount = 0;
+      for (var d = 0; d < ch.data.datasets.length; d++) {
+        var meta = ch.getDatasetMeta(d);
+        if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
+        var vals = ch.data.datasets[d].data || [];
+        for (var i = 0; i < meta.data.length && i < vals.length; i++) {
+          var v = Number(vals[i]);
+          if (!isFinite(v) || v <= 0) continue;
+          var el = meta.data[i];
+          if (!el) continue;
+          nonZeroChecked++;
+          if (isHoriz) {
+            var baseX = (el.base !== undefined && isFinite(el.base)) ? el.base : area.left;
+            if (!isFinite(el.x) || Math.abs(el.x - baseX) <= 1.5) stuckAtZeroCount++;
+          } else {
+            var baseY = (el.base !== undefined && isFinite(el.base)) ? el.base : area.bottom;
+            if (!isFinite(el.y) || Math.abs(el.y - baseY) <= 1.5) stuckAtZeroCount++;
+          }
+        }
+      }
+      return nonZeroChecked > 0 && stuckAtZeroCount >= Math.max(1, Math.floor(nonZeroChecked * 0.6));
+    } catch (e) { return false; }
+  }
+
+  function patchChartPrototypeForPay165() {
+    if (typeof window.Chart === 'undefined' || !window.Chart.prototype) return false;
+    var proto = window.Chart.prototype;
+
+    if (typeof proto.update === 'function' && !proto.update._v16165) {
+      var prevUpd165 = proto.update;
+      proto.update = function(mode) {
+        if (isPayChart165(this)) {
+          disableAnimOnPayChart165(this);
+          restorePayChartDataIfTampered165(this);
+          // Bypass v16.100 900ms throttle that freezes kpay charts at frame 0
+          this._k100LastSig = '';
+          this._k100LastUpdMs = 0;
+          return prevUpd165.call(this, 'none');
+        }
+        return prevUpd165.apply(this, arguments);
+      };
+      proto.update._v16165 = true;
+    }
+
+    if (typeof proto.resize === 'function' && !proto.resize._v16165) {
+      var prevRes165 = proto.resize;
+      proto.resize = function() {
+        if (isPayChart165(this)) {
+          disableAnimOnPayChart165(this);
+          this._k100LastW = 0;
+          this._k100LastH = 0;
+        }
+        return prevRes165.apply(this, arguments);
+      };
+      proto.resize._v16165 = true;
+    }
+    return true;
+  }
+
+  function healAllVisiblePayCharts165(forceRedraw) {
+    if (typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') return;
+    patchChartPrototypeForPay165();
+    for (var i = 0; i < PAY_CANVAS_IDS.length; i++) {
+      var cv = document.getElementById(PAY_CANVAS_IDS[i]);
+      if (!cv || cv.offsetParent === null) continue;
+      var ch = window.Chart.getChart(cv);
+      if (!ch) continue;
+      disableAnimOnPayChart165(ch);
+      var tampered = restorePayChartDataIfTampered165(ch);
+      if (forceRedraw || tampered || isPayChartCollapsedToZero165(ch)) {
+        try {
+          if (typeof ch.stop === 'function') ch.stop();
+          ch._k100LastSig = '';
+          ch._k100LastUpdMs = 0;
+          ch.update('none');
+          if (typeof ch.draw === 'function') ch.draw();
+        } catch (e) {}
+      }
+    }
+  }
+
+  // Wrap mountAllSixCharts so every Payment Coll chart mounts with animation:false
+  function wrapPayMount165() {
+    var P = window._kritoPayDashV16149;
+    if (!P || typeof P.mountAllSixCharts !== 'function' || P.mountAllSixCharts._v16165) return;
+    var origMount165 = P.mountAllSixCharts;
+    P.mountAllSixCharts = function(D) {
+      patchChartPrototypeForPay165();
+      var prevDefaultAnim = (typeof window.Chart !== 'undefined' && window.Chart.defaults) ? window.Chart.defaults.animation : undefined;
+      try {
+        if (typeof window.Chart !== 'undefined' && window.Chart.defaults) {
+          window.Chart.defaults.animation = false;
+        }
+        origMount165.apply(this, arguments);
+      } finally {
+        if (typeof window.Chart !== 'undefined' && window.Chart.defaults && prevDefaultAnim !== undefined) {
+          window.Chart.defaults.animation = prevDefaultAnim;
+        }
+      }
+
+      // Lock snapshot & force immediate full-height non-animated render
+      for (var i = 0; i < PAY_CANVAS_IDS.length; i++) {
+        var cv = document.getElementById(PAY_CANVAS_IDS[i]);
+        if (!cv || typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') continue;
+        var ch = window.Chart.getChart(cv);
+        if (!ch) continue;
+        disableAnimOnPayChart165(ch);
+        snapshotPayChartData165(ch);
+        try {
+          if (typeof ch.stop === 'function') ch.stop();
+          ch.update('none');
+        } catch (e) {}
+      }
+
+      // Guard against delayed v16.50 / v16.52 / v16.102 timers (60ms, 110ms, 310ms, 450ms)
+      setTimeout(function() { healAllVisiblePayCharts165(false); }, 140);
+      setTimeout(function() { healAllVisiblePayCharts165(false); }, 380);
+      setTimeout(function() { healAllVisiblePayCharts165(false); }, 750);
+    };
+    P.mountAllSixCharts._v16165 = true;
+  }
+
+  wrapPayMount165();
+  patchChartPrototypeForPay165();
+
+  window.addEventListener('load', function() {
+    wrapPayMount165();
+    patchChartPrototypeForPay165();
+    setTimeout(function() { healAllVisiblePayCharts165(true); }, 350);
+    setTimeout(function() { healAllVisiblePayCharts165(false); }, 900);
+  });
+
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) {
+      setTimeout(function() { healAllVisiblePayCharts165(true); }, 120);
+    }
+  });
+
+  window.addEventListener('resize', function() {
+    setTimeout(function() { healAllVisiblePayCharts165(false); }, 180);
+  });
+
+  // Periodic lightweight self-heal check (only redraws if a visible kpay chart collapses to ₹0)
+  setInterval(function() {
+    if (!document.hidden && document.body && document.body.classList.contains('krito-pay-mode-v16149')) {
+      healAllVisiblePayCharts165(false);
+    }
+  }, 1500);
+})();
+</script>
 </body>
 </html>
