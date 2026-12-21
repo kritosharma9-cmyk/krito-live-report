@@ -69635,5 +69635,312 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   }, 1500);
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL GLOBAL GRAPH FIX (ALL PAGES) + HIDE TOP MODAL GROUP (v16.166-LIVE)
+     - Paste right BEFORE </body> in live.html
+     - Fixes blank BOSS/Main graphs, shrunk k97 charts & ₹0 baseline freeze
+     - Hides Category Sale Analytics top "Group:" control without breaking JS
+     - 0% change to calculations, tables, data, or any other layout
+     ============================================================================ -->
+<script>
+(function installGlobalGraphStabilityFixV16166() {
+  if (window._kritoGlobalGraphFixV16166) return;
+  window._kritoGlobalGraphFixV16166 = true;
+
+  // 1. Override v16.100 GPU blank-tile CSS + Hide top "Group:" row item in Cat Sale Modal
+  if (!document.getElementById('kritoGlobalGraphFixCssV16166')) {
+    var st = document.createElement('style');
+    st.id = 'kritoGlobalGraphFixCssV16166';
+    st.textContent = [
+      '.chart-box canvas, .chart-box-tall canvas, .k97-canvas-wrap canvas,',
+      '.k125-canvas-box canvas, .k125-canvas-box-grp canvas, .k125-m-canvas-box canvas, .k125-m-canvas-box-dual canvas,',
+      '.k126-canvas-box canvas, .k126-canvas-box-grp canvas, .k126-m-canvas-box canvas, .k126-m-canvas-box-dual canvas,',
+      '.kpay149-chart-wrap canvas, .kpay149-chart-wrap-lg canvas {',
+      '  transform: none !important;',
+      '  will-change: auto !important;',
+      '  display: block !important;',
+      '}',
+      '.chart-card, .k97-chart-box, .k125-chart-panel, .k126-chart-panel, .kpay149-chart-card {',
+      '  contain: none !important;',
+      '}',
+      '#kritoCatSaleModalRootV1697 .k129-ctrl-bar .k129-ctrl-row:first-child > .k129-ctrl-lbl:first-child,',
+      '#k129GroupSel {',
+      '  display: none !important;',
+      '}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function getNativeDpr166() {
+    return window.devicePixelRatio || 1;
+  }
+
+  function lockChartOptions166(ch) {
+    if (!ch || !ch.options) return;
+    var dpr = getNativeDpr166();
+    ch.options.devicePixelRatio = dpr;
+    ch.options.animation = false;
+    ch.options.animations = false;
+    if (!ch.options.transitions || typeof ch.options.transitions !== 'object') {
+      ch.options.transitions = {};
+    }
+    ch.options.transitions.active = { animation: { duration: 0 } };
+    ch.options.transitions.resize = { animation: { duration: 0 } };
+    ch.options.transitions.show   = { animations: { x: { duration: 0 }, y: { duration: 0 } } };
+    ch.options.transitions.hide   = { animations: { x: { duration: 0 }, y: { duration: 0 } } };
+    // Bypass v16.100 throttle & resize cache
+    ch._k100LastSig = '';
+    ch._k100LastUpdMs = 0;
+    ch._k100LastW = 0;
+    ch._k100LastH = 0;
+  }
+
+  function installChartEngineHooks166() {
+    if (typeof window.Chart === 'undefined') return false;
+    var dpr = getNativeDpr166();
+
+    try {
+      if (window.Chart.defaults) {
+        window.Chart.defaults.animation = false;
+        window.Chart.defaults.animations = false;
+        window.Chart.defaults.devicePixelRatio = dpr;
+        if (window.Chart.defaults.transitions) {
+          window.Chart.defaults.transitions.resize = { animation: { duration: 0 } };
+          window.Chart.defaults.transitions.active = { animation: { duration: 0 } };
+        }
+      }
+    } catch (e) {}
+
+    // Register global lock plugin once (runs before layout/update on every chart)
+    try {
+      var hasPlugin = false;
+      if (window.Chart.registry && window.Chart.registry.plugins) {
+        hasPlugin = !!window.Chart.registry.plugins.get('kritoGlobalChartLockV16166');
+      }
+      if (!hasPlugin && typeof window.Chart.register === 'function') {
+        window.Chart.register({
+          id: 'kritoGlobalChartLockV16166',
+          beforeUpdate: function(chart) {
+            lockChartOptions166(chart);
+          },
+          beforeLayout: function(chart) {
+            if (chart && chart.options) {
+              chart.options.devicePixelRatio = getNativeDpr166();
+            }
+          }
+        });
+      }
+    } catch (e) {}
+
+    var proto = window.Chart.prototype;
+    if (!proto) return true;
+
+    if (typeof proto.resize === 'function' && !proto.resize._v16166) {
+      var origResize166 = proto.resize;
+      proto.resize = function() {
+        if (this && !this._k166Resizing) {
+          this._k166Resizing = true;
+          try {
+            lockChartOptions166(this);
+            return origResize166.apply(this, arguments);
+          } finally {
+            this._k166Resizing = false;
+          }
+        }
+        return origResize166.apply(this, arguments);
+      };
+      proto.resize._v16166 = true;
+    }
+
+    if (typeof proto.update === 'function' && !proto.update._v16166) {
+      var origUpdate166 = proto.update;
+      proto.update = function() {
+        if (this && !this._k166Updating) {
+          this._k166Updating = true;
+          try {
+            lockChartOptions166(this);
+            if (typeof this.stop === 'function') this.stop();
+            return origUpdate166.call(this, 'none');
+          } finally {
+            this._k166Updating = false;
+          }
+        }
+        return origUpdate166.call(this, 'none');
+      };
+      proto.update._v16166 = true;
+    }
+    return true;
+  }
+
+  function hasNonZeroData166(ch) {
+    try {
+      if (!ch || !ch.data || !Array.isArray(ch.data.datasets)) return false;
+      for (var d = 0; d < ch.data.datasets.length; d++) {
+        var arr = ch.data.datasets[d].data || [];
+        for (var i = 0; i < arr.length; i++) {
+          var v = Number(arr[i]);
+          if (isFinite(v) && Math.abs(v) > 0.01) return true;
+        }
+      }
+      return false;
+    } catch (e) { return false; }
+  }
+
+  function isCanvasBlank166(cv) {
+    try {
+      if (!cv || cv.width < 20 || cv.height < 20) return true;
+      var ctx = cv.getContext('2d');
+      if (!ctx) return false;
+      var w = cv.width, h = cv.height;
+      var pts = [
+        [Math.floor(w * 0.25), Math.floor(h * 0.5)],
+        [Math.floor(w * 0.5),  Math.floor(h * 0.5)],
+        [Math.floor(w * 0.75), Math.floor(h * 0.5)],
+        [Math.floor(w * 0.5),  Math.floor(h * 0.25)],
+        [Math.floor(w * 0.5),  Math.floor(h * 0.75)]
+      ];
+      for (var i = 0; i < pts.length; i++) {
+        if (ctx.getImageData(pts[i][0], pts[i][1], 1, 1).data[3] > 0) return false;
+      }
+      var strip = ctx.getImageData(0, Math.floor(h * 0.5), w, 1).data;
+      for (var j = 3; j < strip.length; j += 16) {
+        if (strip[j] > 0) return false;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isCollapsedToZero166(ch) {
+    try {
+      if (!ch || !ch.data || !Array.isArray(ch.data.datasets)) return false;
+      var cType = (ch.config && ch.config.type) || '';
+      if (cType === 'doughnut' || cType === 'pie') return false;
+      var isHoriz = !!(ch.options && ch.options.indexAxis === 'y');
+      var area = ch.chartArea;
+      if (!area || (area.bottom - area.top) < 20 || (area.right - area.left) < 20) return false;
+
+      var checked = 0, stuck = 0;
+      for (var d = 0; d < ch.data.datasets.length; d++) {
+        var meta = ch.getDatasetMeta(d);
+        if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
+        var vals = ch.data.datasets[d].data || [];
+        for (var i = 0; i < meta.data.length && i < vals.length; i++) {
+          var v = Number(vals[i]);
+          if (!isFinite(v) || Math.abs(v) <= 0.01) continue;
+          var el = meta.data[i];
+          if (!el) continue;
+          checked++;
+          if (isHoriz) {
+            var baseX = (el.base !== undefined && isFinite(el.base)) ? el.base : area.left;
+            if (!isFinite(el.x) || Math.abs(el.x - baseX) <= 1.5) stuck++;
+          } else {
+            var baseY = (el.base !== undefined && isFinite(el.base)) ? el.base : area.bottom;
+            if (!isFinite(el.y) || Math.abs(el.y - baseY) <= 1.5) stuck++;
+          }
+        }
+      }
+      return checked > 0 && stuck >= Math.max(1, Math.floor(checked * 0.6));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function healAllVisibleCharts166(forceRedraw) {
+    if (!installChartEngineHooks166()) return;
+    if (typeof window.Chart.getChart !== 'function') return;
+
+    var dpr = getNativeDpr166();
+    var canvases = document.querySelectorAll('canvas');
+    for (var i = 0; i < canvases.length; i++) {
+      var cv = canvases[i];
+      if (!cv || !cv.parentElement) continue;
+      var wrap = cv.parentElement;
+      var wCs = window.getComputedStyle(wrap);
+      if (wCs.display === 'none' || wCs.visibility === 'hidden') continue;
+      var wr = wrap.getBoundingClientRect();
+      if (wr.width < 40 || wr.height < 40) continue;
+
+      var ch = window.Chart.getChart(cv);
+      if (!ch || ch._k166Healing) continue;
+
+      var padX = (parseFloat(wCs.paddingLeft) || 0) + (parseFloat(wCs.paddingRight) || 0);
+      var padY = (parseFloat(wCs.paddingTop) || 0) + (parseFloat(wCs.paddingBottom) || 0);
+      var innerW = Math.floor(wrap.clientWidth - padX);
+      var innerH = Math.floor(wrap.clientHeight - padY);
+      if (innerW < 40 || innerH < 40) continue;
+
+      var rect = cv.getBoundingClientRect();
+      var sizeMismatch =
+        Math.abs(rect.width - innerW) > 8 ||
+        Math.abs(rect.height - innerH) > 8 ||
+        Math.abs(cv.width - Math.round(innerW * dpr)) > 8 ||
+        Math.abs(cv.height - Math.round(innerH * dpr)) > 8 ||
+        ch.currentDevicePixelRatio !== dpr ||
+        (ch.options && ch.options.devicePixelRatio !== dpr);
+
+      var needsData = hasNonZeroData166(ch);
+      var blank = needsData && !sizeMismatch && isCanvasBlank166(cv);
+      var collapsed = needsData && !sizeMismatch && !blank && isCollapsedToZero166(ch);
+
+      if (forceRedraw || sizeMismatch || blank || collapsed) {
+        ch._k166Healing = true;
+        try {
+          lockChartOptions166(ch);
+          cv.style.width = '';
+          cv.style.height = '';
+          if (typeof ch.stop === 'function') ch.stop();
+          ch.resize();
+          ch.update('none');
+          if (typeof ch.draw === 'function') ch.draw();
+        } catch (e) {
+        } finally {
+          ch._k166Healing = false;
+        }
+      }
+    }
+  }
+
+  function scheduleHealBurst166() {
+    setTimeout(function() { healAllVisibleCharts166(false); }, 120);
+    setTimeout(function() { healAllVisibleCharts166(false); }, 380);
+    setTimeout(function() { healAllVisibleCharts166(false); }, 780);
+  }
+
+  installChartEngineHooks166();
+
+  document.addEventListener('DOMContentLoaded', function() {
+    installChartEngineHooks166();
+    scheduleHealBurst166();
+  });
+
+  window.addEventListener('load', function() {
+    installChartEngineHooks166();
+    setTimeout(function() { healAllVisibleCharts166(true); }, 280);
+    setTimeout(function() { healAllVisibleCharts166(false); }, 850);
+  });
+
+  document.addEventListener('click', scheduleHealBurst166, true);
+  document.addEventListener('change', scheduleHealBurst166, true);
+
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) {
+      setTimeout(function() { healAllVisibleCharts166(true); }, 150);
+    }
+  });
+
+  window.addEventListener('resize', function() {
+    setTimeout(function() { healAllVisibleCharts166(false); }, 150);
+  });
+
+  // Watchdog: zero redraws when healthy; repairs only if a visible chart shrinks/blanks
+  setInterval(function() {
+    if (!document.hidden) {
+      healAllVisibleCharts166(false);
+    }
+  }, 1200);
+})();
+</script>
 </body>
 </html>
