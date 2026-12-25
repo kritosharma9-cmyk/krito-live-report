@@ -73254,5 +73254,478 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   setTimeout(attachModalObs169B, 2000);
 })();
 </script>
+<!-- ============================================================================
+     🎯 SURGICAL FIX: INDEPENDENT-SCALE RED-BOX TOTAL + COMPACT LABELS (v16.170-LIVE)
+     - Paste right AFTER PART 2 (v16.169B-LIVE) & directly BEFORE </body> in live.html
+     - 1. Separates TOTAL onto its own independent vertical scale inside a Red Box
+          on the right side of Graph 1, Graph 2, Graph 5 & Expand modals:
+          * Regular days / categories keep 100% full height (never crushed!)
+          * TOTAL bars (CY, LY & Extra Years) stand tall right beside them on same baseline
+     - 2. Compact short labels (₹1.05Cr, ₹31.5L, 3.51k) + auto-fit & edge-clamping
+          so ZERO text ever cuts or overlaps inside the Total box or on bars
+     - 3. Hover over the Red TOTAL Box to see exact full ₹ / Qty figures & Growth %
+     ============================================================================ -->
+<script>
+(function installIndependentScaleRedTotalBoxV16170() {
+  if (window._kritoV16170SplitTotalInstalled) return;
+  window._kritoV16170SplitTotalInstalled = true;
+
+  function fmtExactINR(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtExactQty(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+
+  // Compact short formatter so labels NEVER overflow or clip
+  function fmtCompact170(v, isVal, ultraTight) {
+    var n = Number(v) || 0, a = Math.abs(n), sg = n < 0 ? '-' : '';
+    if (isVal) {
+      if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(ultraTight ? 1 : 2) + 'Cr';
+      if (a >= 100000)   return sg + '₹' + (a / 100000).toFixed(1) + 'L';
+      if (a >= 1000)     return sg + '₹' + (a / 1000).toFixed(a >= 10000 ? 0 : 1) + 'k';
+      return sg + '₹' + Math.round(a);
+    } else {
+      if (a >= 10000000) return sg + (a / 10000000).toFixed(1) + 'Cr';
+      if (a >= 100000)   return sg + (a / 100000).toFixed(1) + 'L';
+      if (a >= 1000) {
+        var kStr = (a / 1000).toFixed(ultraTight ? 1 : 2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+        return sg + kStr + 'k';
+      }
+      return sg + Math.round(a);
+    }
+  }
+
+  function isValChart170(chart) {
+    if (!chart) return true;
+    if (chart.config && chart.config._k169IsVal !== undefined) return !!chart.config._k169IsVal;
+    var cid = (chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+    if (cid === 'k97ChartQtyBar') return false;
+    if (cid === 'k97ChartValBar') return true;
+    var ds0 = chart.data && chart.data.datasets && chart.data.datasets[0];
+    var lbl = ds0 ? String(ds0.label || '') : '';
+    if (lbl.indexOf('₹') !== -1 || /VAL/i.test(lbl)) return true;
+    if (/QTY|PCS/i.test(lbl)) return false;
+    return true;
+  }
+
+  function totalsSig170(list) {
+    if (!Array.isArray(list)) return '';
+    return list.map(function(x) { return (x.label || '') + ':' + Math.round(Number(x.val) || 0); }).join('|');
+  }
+
+  // Extract & strip 'TOTAL' from shared X-axis so main bars keep 100% natural Y-scale
+  function extractAndStripTotalFromChart170(chart) {
+    if (!chart || !chart.data || !Array.isArray(chart.data.labels) || !Array.isArray(chart.data.datasets)) return false;
+    var cType = (chart.config && chart.config.type) || 'bar';
+    if (cType === 'doughnut' || cType === 'pie') return false;
+    if (chart.options && chart.options.indexAxis === 'y') return false;
+
+    var lbls = chart.data.labels;
+    if (lbls.length === 0) return false;
+    var lastIdx = lbls.length - 1;
+    if (String(lbls[lastIdx] || '').trim().toUpperCase() !== 'TOTAL') return false;
+
+    var items = [];
+    for (var d = 0; d < chart.data.datasets.length; d++) {
+      var ds = chart.data.datasets[d];
+      if (!ds || !Array.isArray(ds.data) || ds.data.length <= lastIdx) continue;
+      var val = Number(ds.data[lastIdx]) || 0;
+      var bg = Array.isArray(ds.backgroundColor)
+        ? (ds.backgroundColor[lastIdx] || ds.backgroundColor[0])
+        : ds.backgroundColor;
+      items.push({
+        label: ds.label || ('Series ' + (d + 1)),
+        val: val,
+        bg: bg || (d === 0 ? 'rgba(79,70,229,0.88)' : 'rgba(16,185,129,0.8)'),
+        txtCol: ds._k169TxtCol || (d === 0 ? '#1e1b4b' : '#065f46')
+      });
+    }
+
+    lbls.pop();
+    for (var d2 = 0; d2 < chart.data.datasets.length; d2++) {
+      var ds2 = chart.data.datasets[d2];
+      if (ds2 && Array.isArray(ds2.data) && ds2.data.length > lbls.length) {
+        ds2.data.pop();
+      }
+      if (ds2 && Array.isArray(ds2.backgroundColor) && ds2.backgroundColor.length > lbls.length) {
+        ds2.backgroundColor.pop();
+      }
+    }
+
+    var newSig = totalsSig170(items);
+    var changed = (newSig !== (chart._k170TotalSig || ''));
+    chart._k170TotalItems = items;
+    chart._k170TotalSig = newSig;
+    chart._k170IsVal = isValChart170(chart);
+    return changed;
+  }
+
+  // Copy Total Box metadata onto Expanded modal chart (#k103ExpandedChartCanvas) automatically
+  function syncExpandedChartTotals170(chart) {
+    if (!chart || !chart.canvas || chart.canvas.id !== 'k103ExpandedChartCanvas') return;
+    if (chart._k170TotalItems && chart._k170TotalItems.length) return;
+    if (typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') return;
+
+    var lbls = (chart.data && Array.isArray(chart.data.labels)) ? chart.data.labels : [];
+    var ds0 = (chart.data && chart.data.datasets && chart.data.datasets[0]) ? chart.data.datasets[0] : null;
+    if (!ds0 || !lbls.length) return;
+
+    var srcId = (String(ds0.label || '').indexOf('₹') !== -1 || /VAL/i.test(String(ds0.label || '')))
+      ? 'k97ChartValBar' : 'k97ChartQtyBar';
+    var srcCh = window.Chart.getChart(srcId);
+    if (srcCh && srcCh._k170TotalItems && srcCh._k170TotalItems.length) {
+      chart._k170TotalItems = srcCh._k170TotalItems.slice();
+      chart._k170TotalSig = srcCh._k170TotalSig;
+      chart._k170IsVal = srcCh._k170IsVal;
+    }
+  }
+
+  function getPanelWidth170(chart, itemsCount) {
+    var cw = (chart && chart.width) ? chart.width : 500;
+    var desired = itemsCount <= 1 ? 82 : (itemsCount === 2 ? 106 : Math.min(210, itemsCount * 42 + 24));
+    return Math.max(76, Math.min(desired, Math.floor(cw * 0.27)));
+  }
+
+  // Draw the Independent-Scale Red-Box TOTAL Panel in the right padding
+  function drawSplitTotalBox170(chart) {
+    try {
+      var items = chart && chart._k170TotalItems;
+      if (!Array.isArray(items) || items.length === 0) return;
+      var area = chart.chartArea;
+      if (!area || (area.bottom - area.top) < 30 || (area.right - area.left) < 30) return;
+
+      var ctx = chart.ctx;
+      if (!ctx) return;
+
+      var k = items.length;
+      var panelW = getPanelWidth170(chart, k);
+      var gap = 12;
+      var boxX = Math.round(area.right + gap);
+      var maxRight = (chart.width || (boxX + panelW)) - 4;
+      if (boxX + panelW > maxRight) panelW = Math.max(66, maxRight - boxX);
+      if (panelW < 58) return;
+
+      var boxTop = Math.round(area.top);
+      var boxBot = Math.round(area.bottom);
+      var boxH = boxBot - boxTop;
+      var isVal = chart._k170IsVal !== undefined ? !!chart._k170IsVal : isValChart170(chart);
+
+      chart._k170HitBox = { x: boxX, y: boxTop, w: panelW, h: boxH };
+
+      ctx.save();
+
+      // 1. Soft red-tinted background + crisp red border
+      ctx.fillStyle = 'rgba(254, 242, 242, 0.78)';
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(boxX, boxTop, panelW, boxH, 7);
+      else ctx.rect(boxX, boxTop, panelW, boxH);
+      ctx.fill();
+      ctx.stroke();
+
+      // 2. Crisp red top header strip ("TOTAL") INSIDE the top of the box
+      var hdrH = 18;
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(boxX, boxTop, panelW, hdrH, [6, 6, 0, 0]);
+      else ctx.rect(boxX, boxTop, panelW, hdrH);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 9.5px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TOTAL', boxX + panelW / 2, boxTop + hdrH / 2 + 0.5);
+
+      // 3. Independent Y-scale for the TOTAL bars (guaranteed 26px label clearance below header!)
+      var maxVal = 0;
+      for (var m = 0; m < k; m++) {
+        if (items[m].val > maxVal) maxVal = items[m].val;
+      }
+      if (maxVal <= 0) maxVal = 1;
+
+      var padInX = 7;
+      var innerW = Math.max(20, panelW - padInX * 2);
+      var barGap = k > 3 ? 3 : 5;
+      var barW = Math.max(8, Math.min(34, Math.floor((innerW - barGap * (k - 1)) / k)));
+      var groupW = barW * k + barGap * (k - 1);
+      var startX = boxX + Math.round((panelW - groupW) / 2);
+
+      var labelZoneTop = boxTop + hdrH + 4;
+      var barCeilingY  = boxTop + hdrH + 26;
+      var barBaseY     = boxBot - 2;
+      var availBarH    = Math.max(18, barBaseY - barCeilingY);
+
+      var ultraTight = (k >= 3 || barW < 26);
+      var placedLabels = [];
+
+      for (var i = 0; i < k; i++) {
+        var it = items[i];
+        var bh = it.val > 0 ? Math.max(4, Math.round((it.val / maxVal) * availBarH)) : 0;
+        var bx = startX + i * (barW + barGap);
+        var by = barBaseY - bh;
+
+        if (bh > 0) {
+          ctx.fillStyle = it.bg || '#4f46e5';
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, by, barW, bh, [4, 4, 0, 0]);
+          else ctx.rect(bx, by, barW, bh);
+          ctx.fill();
+        }
+
+        if (it.val > 0) {
+          var txt = fmtCompact170(it.val, isVal, ultraTight);
+          var fPx = ultraTight ? 8.5 : 9.5;
+          ctx.font = '800 ' + fPx + 'px Inter, Arial, sans-serif';
+          var tw = ctx.measureText(txt).width;
+          var maxAllowedW = Math.max(24, (panelW / Math.min(k, 2)) - 4);
+          if (tw > maxAllowedW && fPx > 8) {
+            fPx = 8;
+            ctx.font = '800 ' + fPx + 'px Inter, Arial, sans-serif';
+            tw = ctx.measureText(txt).width;
+          }
+
+          var lx = bx + barW / 2;
+          var minLx = boxX + tw / 2 + 3;
+          var maxLx = boxX + panelW - tw / 2 - 3;
+          if (minLx <= maxLx) lx = Math.max(minLx, Math.min(maxLx, lx));
+          else lx = boxX + panelW / 2;
+
+          var ly = Math.max(labelZoneTop + fPx + 1, by - 3);
+          for (var p = 0; p < placedLabels.length; p++) {
+            var prev = placedLabels[p];
+            if ((lx - tw / 2 - 1) < prev.x2 && (lx + tw / 2 + 1) > prev.x1 && Math.abs(ly - prev.y) < (fPx + 2)) {
+              ly = Math.max(labelZoneTop + fPx, prev.y - (fPx + 2));
+            }
+          }
+          placedLabels.push({ x1: lx - tw / 2, x2: lx + tw / 2, y: ly });
+
+          ctx.fillStyle = (i === 0) ? '#1e1b4b' : (i === 1 ? '#065f46' : (it.txtCol || '#92400e'));
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(txt, lx, ly);
+        }
+      }
+
+      // 4. Bottom caption aligned with X-axis + CY vs LY Growth %
+      var capX = boxX + panelW / 2;
+      var capY = Math.min((chart.height || (boxBot + 24)) - 12, boxBot + 12);
+      ctx.font = '900 10px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#dc2626';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TOTAL', capX, capY);
+
+      if (k >= 2 && (items[0].val > 0 || items[1].val > 0)) {
+        var cy = items[0].val, ly = items[1].val;
+        var gTxt = ly > 0 ? (((cy - ly) >= 0 ? '+' : '') + (((cy - ly) / ly) * 100).toFixed(1) + '%') : (cy > 0 ? '★ NEW' : '');
+        if (gTxt && (capY + 12) < (chart.height || (capY + 20))) {
+          ctx.font = '800 9px Inter, Arial, sans-serif';
+          ctx.fillStyle = (ly > 0 && cy < ly) ? '#dc2626' : '#059669';
+          ctx.fillText(gTxt, capX, capY + 11);
+        }
+      }
+
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  // Floating hover tooltip when pointer hovers over the Red TOTAL Box
+  var tipEl170 = null;
+  function ensureTipEl170() {
+    if (tipEl170 && document.body.contains(tipEl170)) return tipEl170;
+    tipEl170 = document.createElement('div');
+    tipEl170.id = 'k170TotalHoverTip';
+    tipEl170.style.cssText = 'position:fixed;z-index:100200;pointer-events:none;display:none;background:rgba(15,23,42,0.94);color:#ffffff;padding:8px 11px;border-radius:8px;border:1.5px solid #ef4444;box-shadow:0 10px 26px rgba(0,0,0,0.35);font-size:11.5px;font-weight:700;line-height:1.45;white-space:nowrap;';
+    document.body.appendChild(tipEl170);
+    return tipEl170;
+  }
+
+  document.addEventListener('mousemove', function(ev) {
+    var t = ev.target;
+    if (!t || t.tagName !== 'CANVAS' || typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') {
+      if (tipEl170) tipEl170.style.display = 'none';
+      return;
+    }
+    var ch = window.Chart.getChart(t);
+    if (!ch || !ch._k170HitBox || !ch._k170TotalItems || !ch._k170TotalItems.length) {
+      if (tipEl170) tipEl170.style.display = 'none';
+      return;
+    }
+    var rect = t.getBoundingClientRect();
+    var mx = ev.clientX - rect.left;
+    var my = ev.clientY - rect.top;
+    var hb = ch._k170HitBox;
+    if (mx >= hb.x && mx <= hb.x + hb.w && my >= hb.y && my <= hb.y + hb.h) {
+      var tip = ensureTipEl170();
+      var isVal = !!ch._k170IsVal;
+      var items = ch._k170TotalItems;
+      var lines = ['<div style="color:#fca5a5;font-size:10.5px;font-weight:900;margin-bottom:3px;border-bottom:1px solid rgba(255,255,255,0.16);padding-bottom:2px;">📊 OVERALL TOTAL</div>'];
+      for (var i = 0; i < items.length; i++) {
+        var valStr = isVal ? fmtExactINR(items[i].val) : (fmtExactQty(items[i].val) + ' Pcs');
+        lines.push('<div><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + (items[i].bg || '#6366f1') + ';margin-right:6px;"></span>' + items[i].label + ': <b style="color:#f8fafc;">' + valStr + '</b></div>');
+      }
+      if (items.length >= 2 && items[1].val > 0) {
+        var pct = (((items[0].val - items[1].val) / items[1].val) * 100).toFixed(1);
+        var pCol = Number(pct) >= 0 ? '#6ee7b7' : '#fda4af';
+        lines.push('<div style="margin-top:3px;color:' + pCol + ';font-weight:900;">Growth vs LY: ' + (Number(pct) >= 0 ? '+' : '') + pct + '%</div>');
+      }
+      tip.innerHTML = lines.join('');
+      tip.style.display = 'block';
+      var left = ev.clientX - tip.offsetWidth - 14;
+      if (left < 8) left = ev.clientX + 14;
+      var top = Math.max(8, Math.min(window.innerHeight - tip.offsetHeight - 8, ev.clientY - 24));
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    } else if (tipEl170) {
+      tipEl170.style.display = 'none';
+    }
+  }, { passive: true });
+
+  // Compact non-clipping labels on all bars of Graph 1, Graph 2 & Graph 5
+  function drawCompactBars170(chart, isVal) {
+    try {
+      var ctx = chart.ctx; if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
+      var area = chart.chartArea || { top: 20, bottom: chart.height, left: 0, right: chart.width };
+      var dsCount = chart.data.datasets.length;
+      var totalBars = (chart.data.labels || []).length * dsCount;
+      var fSize = totalBars > 36 ? 8.5 : (totalBars > 20 ? 9.5 : 10);
+      var ultraTight = totalBars > 22;
+
+      ctx.save();
+      ctx.font = '700 ' + fSize + 'px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      var placed = [];
+
+      for (var d = 0; d < dsCount; d++) {
+        var meta = chart.getDatasetMeta(d); if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
+        var ds = chart.data.datasets[d], vals = ds.data || [];
+        var col = ds._k169TxtCol || (d === 0 ? '#0f172a' : (isVal ? '#047857' : '#92400e'));
+        for (var i = 0; i < meta.data.length && i < vals.length; i++) {
+          var v = Number(vals[i]) || 0; if (v <= 0) continue;
+          var el = meta.data[i]; if (!el || !isFinite(el.x) || !isFinite(el.y)) continue;
+          var txt = fmtCompact170(v, isVal, ultraTight);
+          var tw = ctx.measureText(txt).width + 3;
+          var x = Math.round(el.x);
+          var minX = area.left + tw / 2 + 1;
+          var maxX = area.right - tw / 2 - 1;
+          if (minX <= maxX) x = Math.max(minX, Math.min(maxX, x));
+          var y = Math.max(area.top + fSize + 2, Math.round(el.y) - 3);
+          var tries = 0;
+          while (tries < 3) {
+            var hit = false;
+            for (var p = 0; p < placed.length; p++) {
+              var b = placed[p];
+              if ((x - tw / 2) < b.x2 && (x + tw / 2) > b.x1 && Math.abs(y - b.y) < (fSize + 2)) { hit = true; break; }
+            }
+            if (!hit) break;
+            y = Math.max(area.top + fSize + 1, y - (fSize + 2)); tries++;
+          }
+          placed.push({ x1: x - tw / 2, x2: x + tw / 2, y: y });
+          ctx.fillStyle = col;
+          ctx.fillText(txt, x, y);
+        }
+      }
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  function installPluginAndHooks170() {
+    if (typeof window.Chart === 'undefined') return false;
+
+    // 1. Disarm old v16.169A red-box border & v16.169B fallback label plugin (zero duplicates!)
+    try {
+      var old169 = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoTotalRedBoxV16169');
+      if (old169) {
+        old169.beforeDatasetsDraw = function() {};
+        old169.afterDraw = function() {};
+      }
+      var oldLbl = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoFifthLblV16169B');
+      if (oldLbl) {
+        oldLbl.afterDatasetsDraw = function() {};
+      }
+    } catch (e) {}
+
+    // 2. Register clean Split-Scale Red-Box TOTAL Plugin
+    try {
+      var exists = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoSplitScaleTotalBoxV16170');
+      if (!exists && typeof window.Chart.register === 'function') {
+        window.Chart.register({
+          id: 'kritoSplitScaleTotalBoxV16170',
+          beforeUpdate: function(chart) {
+            extractAndStripTotalFromChart170(chart);
+            syncExpandedChartTotals170(chart);
+          },
+          beforeLayout: function(chart) {
+            try {
+              syncExpandedChartTotals170(chart);
+              if (chart && chart._k170TotalItems && chart._k170TotalItems.length > 0 && chart.options) {
+                var pw = getPanelWidth170(chart, chart._k170TotalItems.length);
+                if (!chart.options.layout) chart.options.layout = {};
+                if (!chart.options.layout.padding || typeof chart.options.layout.padding !== 'object') {
+                  chart.options.layout.padding = { top: 28, right: pw + 18, bottom: 16, left: 4 };
+                } else {
+                  chart.options.layout.padding.right = pw + 18;
+                  if ((chart.options.layout.padding.bottom || 0) < 16) chart.options.layout.padding.bottom = 16;
+                }
+              }
+            } catch (e) {}
+          },
+          afterDraw: function(chart) {
+            drawSplitTotalBox170(chart);
+          }
+        });
+      }
+    } catch (e) {}
+
+    // 3. Wrap Chart.prototype.update so v16.169A's 1200ms TOTAL push becomes a 0ms no-op when unchanged!
+    var proto = window.Chart.prototype;
+    if (proto && typeof proto.update === 'function' && !proto.update._v16170) {
+      var prevUpd = proto.update;
+      var wrapped = function() {
+        if (this && this.data && Array.isArray(this.data.labels) && this.data.labels.length > 0) {
+          var lastL = String(this.data.labels[this.data.labels.length - 1] || '').trim().toUpperCase();
+          if (lastL === 'TOTAL') {
+            var hadPrev = !!(this._k170TotalItems && this._k170TotalItems.length);
+            var changed = extractAndStripTotalFromChart170(this);
+            if (hadPrev && !changed) return;
+          }
+        }
+        return prevUpd.apply(this, arguments);
+      };
+      wrapped._v16170 = true;
+      proto.update = wrapped;
+    }
+
+    // 4. Hook kritoDataLabelsV1652 so Graph 1, Graph 2 & Graph 5 always use compact non-clipping labels
+    try {
+      var p = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoDataLabelsV1652');
+      if (p && typeof p.afterDatasetsDraw === 'function' && !p.afterDatasetsDraw._v16170) {
+        var prevD = p.afterDatasetsDraw;
+        p.afterDatasetsDraw = function(chart) {
+          var cid = (chart && chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+          if (cid === 'k169CatTrendChart' || cid === 'k169CatTrendExpCanvas' || cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar') {
+            drawCompactBars170(chart, isValChart170(chart));
+            return;
+          }
+          return prevD.apply(this, arguments);
+        };
+        p.afterDatasetsDraw._v16170 = true;
+      }
+    } catch (e) {}
+
+    return true;
+  }
+
+  installPluginAndHooks170();
+  document.addEventListener('DOMContentLoaded', function() {
+    installPluginAndHooks170();
+    setTimeout(installPluginAndHooks170, 150);
+  });
+  window.addEventListener('load', function() {
+    installPluginAndHooks170();
+    setTimeout(installPluginAndHooks170, 600);
+  });
+  setInterval(installPluginAndHooks170, 1500);
+})();
+</script>
 </body>
 </html>
