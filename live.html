@@ -73255,30 +73255,45 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 })();
 </script>
 <!-- ============================================================================
-     🎯 SURGICAL FIX: INDEPENDENT-SCALE RED-BOX TOTAL + COMPACT LABELS (v16.170-LIVE)
-     - Paste right AFTER PART 2 (v16.169B-LIVE) & directly BEFORE </body> in live.html
-     - 1. Separates TOTAL onto its own independent vertical scale inside a Red Box
-          on the right side of Graph 1, Graph 2, Graph 5 & Expand modals:
-          * Regular days / categories keep 100% full height (never crushed!)
-          * TOTAL bars (CY, LY & Extra Years) stand tall right beside them on same baseline
-     - 2. Compact short labels (₹1.05Cr, ₹31.5L, 3.51k) + auto-fit & edge-clamping
-          so ZERO text ever cuts or overlaps inside the Total box or on bars
-     - 3. Hover over the Red TOTAL Box to see exact full ₹ / Qty figures & Growth %
+     ⚡ SURGICAL FIX: ZERO-LATENCY INSTANT CHARTS + ZERO LABEL/GRAPH CUT (v16.171-LIVE)
+     - Replace v16.170-LIVE with this block (or paste right BEFORE </body> — auto-disarms v16.170)
+     - 1. ZERO LATENCY (0ms Frame-1 render): Hooks labels & Red TOTAL Box synchronously
+          inside beforeUpdate / beforeDatasetsDraw (fixes 1st-pic -> 2nd-pic 2-sec lag!)
+     - 2. ZERO OVERLAP / ZERO CUT-OFF across ALL 5 Category Sale Analytics graphs:
+          * Graph 1 & 2: Auto 32% top Y-headroom + smart multi-tier stagger + compact ₹/k labels
+          * Red TOTAL Box: Independent Y-scale + wide clean 2-tier label clearance (zero touching!)
+          * Graph 3 (Doughnut): Fits 100% inside box with compact legend (zero bottom clipping!)
+          * Graph 4 (Growth %): Auto left/right X-headroom so -62.1% never touches category names
+          * Graph 5 (Trend + Add Year): Instant compact labels + Red TOTAL Box on frame 1
      ============================================================================ -->
 <script>
-(function installIndependentScaleRedTotalBoxV16170() {
-  if (window._kritoV16170SplitTotalInstalled) return;
+(function installZeroLatencyCleanChartsV16171() {
+  if (window._kritoV16171ZeroLatInstalled) return;
+  window._kritoV16171ZeroLatInstalled = true;
   window._kritoV16170SplitTotalInstalled = true;
+
+  if (!document.getElementById('kritoV16171ChartFitCss')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16171ChartFitCss';
+    st.textContent = [
+      '.k97-canvas-wrap { height: 258px !important; }',
+      '.k169-canvas-wrap { height: 285px !important; }'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
 
   function fmtExactINR(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
   function fmtExactQty(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function parseNum171(s) {
+    var m = String(s || '').replace(/[₹,\s]/g, '').match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : 0;
+  }
 
-  // Compact short formatter so labels NEVER overflow or clip
-  function fmtCompact170(v, isVal, ultraTight) {
+  function fmtCompact171(v, isVal, ultraTight) {
     var n = Number(v) || 0, a = Math.abs(n), sg = n < 0 ? '-' : '';
     if (isVal) {
       if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(ultraTight ? 1 : 2) + 'Cr';
-      if (a >= 100000)   return sg + '₹' + (a / 100000).toFixed(1) + 'L';
+      if (a >= 100000)   return sg + '₹' + (a / 100000).toFixed(a >= 1000000 && ultraTight ? 0 : 1) + 'L';
       if (a >= 1000)     return sg + '₹' + (a / 1000).toFixed(a >= 10000 ? 0 : 1) + 'k';
       return sg + '₹' + Math.round(a);
     } else {
@@ -73292,7 +73307,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     }
   }
 
-  function isValChart170(chart) {
+  function isValChart171(chart) {
     if (!chart) return true;
     if (chart.config && chart.config._k169IsVal !== undefined) return !!chart.config._k169IsVal;
     var cid = (chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
@@ -73305,113 +73320,177 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return true;
   }
 
-  function totalsSig170(list) {
+  function totalsSig171(list) {
     if (!Array.isArray(list)) return '';
     return list.map(function(x) { return (x.label || '') + ':' + Math.round(Number(x.val) || 0); }).join('|');
   }
 
-  // Extract & strip 'TOTAL' from shared X-axis so main bars keep 100% natural Y-scale
-  function extractAndStripTotalFromChart170(chart) {
+  function readTableTotalsForTopCharts171(cid, chart) {
+    if (cid !== 'k97ChartValBar' && cid !== 'k97ChartQtyBar') return null;
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    var totTr = root ? root.querySelector('.k129-tbl-card tbody tr.total-row') : null;
+    if (!totTr || totTr.children.length < 9) return null;
+    var isVal = (cid === 'k97ChartValBar');
+    var cyV = Math.round(parseNum171(totTr.children[isVal ? 2 : 7].textContent));
+    var lyV = Math.round(parseNum171(totTr.children[isVal ? 3 : 8].textContent));
+    var dss = (chart && chart.data && Array.isArray(chart.data.datasets)) ? chart.data.datasets : [];
+    return [
+      {
+        label: (dss[0] && dss[0].label) || (isVal ? 'CY Value (₹)' : 'CY Qty'),
+        val: cyV,
+        bg: (dss[0] && !Array.isArray(dss[0].backgroundColor) && dss[0].backgroundColor) || (isVal ? 'rgba(79,70,229,0.88)' : 'rgba(14,165,233,0.88)'),
+        txtCol: '#1e1b4b'
+      },
+      {
+        label: (dss[1] && dss[1].label) || (isVal ? 'LY Value (₹)' : 'LY Qty'),
+        val: lyV,
+        bg: (dss[1] && !Array.isArray(dss[1].backgroundColor) && dss[1].backgroundColor) || (isVal ? 'rgba(16,185,129,0.75)' : 'rgba(245,158,11,0.78)'),
+        txtCol: isVal ? '#065f46' : '#92400e'
+      }
+    ];
+  }
+
+  function extractAndStripTotal171(chart) {
     if (!chart || !chart.data || !Array.isArray(chart.data.labels) || !Array.isArray(chart.data.datasets)) return false;
     var cType = (chart.config && chart.config.type) || 'bar';
     if (cType === 'doughnut' || cType === 'pie') return false;
     if (chart.options && chart.options.indexAxis === 'y') return false;
 
+    var cid = (chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
     var lbls = chart.data.labels;
-    if (lbls.length === 0) return false;
     var lastIdx = lbls.length - 1;
-    if (String(lbls[lastIdx] || '').trim().toUpperCase() !== 'TOTAL') return false;
+    var hasTrailingTotal = (lbls.length > 0 && String(lbls[lastIdx] || '').trim().toUpperCase() === 'TOTAL');
 
-    var items = [];
-    for (var d = 0; d < chart.data.datasets.length; d++) {
-      var ds = chart.data.datasets[d];
-      if (!ds || !Array.isArray(ds.data) || ds.data.length <= lastIdx) continue;
-      var val = Number(ds.data[lastIdx]) || 0;
-      var bg = Array.isArray(ds.backgroundColor)
-        ? (ds.backgroundColor[lastIdx] || ds.backgroundColor[0])
-        : ds.backgroundColor;
-      items.push({
-        label: ds.label || ('Series ' + (d + 1)),
-        val: val,
-        bg: bg || (d === 0 ? 'rgba(79,70,229,0.88)' : 'rgba(16,185,129,0.8)'),
-        txtCol: ds._k169TxtCol || (d === 0 ? '#1e1b4b' : '#065f46')
-      });
+    var items = null;
+    if (hasTrailingTotal) {
+      items = [];
+      for (var d = 0; d < chart.data.datasets.length; d++) {
+        var ds = chart.data.datasets[d];
+        if (!ds || !Array.isArray(ds.data) || ds.data.length <= lastIdx) continue;
+        var val = Number(ds.data[lastIdx]) || 0;
+        var bg = Array.isArray(ds.backgroundColor) ? (ds.backgroundColor[lastIdx] || ds.backgroundColor[0]) : ds.backgroundColor;
+        items.push({
+          label: ds.label || ('Series ' + (d + 1)),
+          val: val,
+          bg: bg || (d === 0 ? 'rgba(79,70,229,0.88)' : 'rgba(16,185,129,0.8)'),
+          txtCol: ds._k169TxtCol || (d === 0 ? '#1e1b4b' : '#065f46')
+        });
+      }
+      lbls.pop();
+      for (var d2 = 0; d2 < chart.data.datasets.length; d2++) {
+        var ds2 = chart.data.datasets[d2];
+        if (ds2 && Array.isArray(ds2.data) && ds2.data.length > lbls.length) ds2.data.pop();
+        if (ds2 && Array.isArray(ds2.backgroundColor) && ds2.backgroundColor.length > lbls.length) ds2.backgroundColor.pop();
+      }
+    } else if (cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar') {
+      items = readTableTotalsForTopCharts171(cid, chart);
     }
 
-    lbls.pop();
-    for (var d2 = 0; d2 < chart.data.datasets.length; d2++) {
-      var ds2 = chart.data.datasets[d2];
-      if (ds2 && Array.isArray(ds2.data) && ds2.data.length > lbls.length) {
-        ds2.data.pop();
-      }
-      if (ds2 && Array.isArray(ds2.backgroundColor) && ds2.backgroundColor.length > lbls.length) {
-        ds2.backgroundColor.pop();
-      }
-    }
-
-    var newSig = totalsSig170(items);
-    var changed = (newSig !== (chart._k170TotalSig || ''));
-    chart._k170TotalItems = items;
-    chart._k170TotalSig = newSig;
-    chart._k170IsVal = isValChart170(chart);
+    if (!items || !items.length) return false;
+    var newSig = totalsSig171(items);
+    var changed = (newSig !== (chart._k171TotalSig || ''));
+    chart._k171TotalItems = items;
+    chart._k171TotalSig = newSig;
+    chart._k171IsVal = isValChart171(chart);
     return changed;
   }
 
-  // Copy Total Box metadata onto Expanded modal chart (#k103ExpandedChartCanvas) automatically
-  function syncExpandedChartTotals170(chart) {
+  function syncExpandedTotals171(chart) {
     if (!chart || !chart.canvas || chart.canvas.id !== 'k103ExpandedChartCanvas') return;
-    if (chart._k170TotalItems && chart._k170TotalItems.length) return;
+    if (chart._k171TotalItems && chart._k171TotalItems.length) return;
     if (typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') return;
-
-    var lbls = (chart.data && Array.isArray(chart.data.labels)) ? chart.data.labels : [];
+    var cType = (chart.config && chart.config.type) || 'bar';
+    if (cType === 'doughnut' || cType === 'pie' || (chart.options && chart.options.indexAxis === 'y')) return;
     var ds0 = (chart.data && chart.data.datasets && chart.data.datasets[0]) ? chart.data.datasets[0] : null;
-    if (!ds0 || !lbls.length) return;
-
-    var srcId = (String(ds0.label || '').indexOf('₹') !== -1 || /VAL/i.test(String(ds0.label || '')))
-      ? 'k97ChartValBar' : 'k97ChartQtyBar';
+    if (!ds0) return;
+    var srcId = (String(ds0.label || '').indexOf('₹') !== -1 || /VAL/i.test(String(ds0.label || ''))) ? 'k97ChartValBar' : 'k97ChartQtyBar';
     var srcCh = window.Chart.getChart(srcId);
-    if (srcCh && srcCh._k170TotalItems && srcCh._k170TotalItems.length) {
-      chart._k170TotalItems = srcCh._k170TotalItems.slice();
-      chart._k170TotalSig = srcCh._k170TotalSig;
-      chart._k170IsVal = srcCh._k170IsVal;
+    if (srcCh && srcCh._k171TotalItems && srcCh._k171TotalItems.length) {
+      chart._k171TotalItems = srcCh._k171TotalItems.slice();
+      chart._k171TotalSig = srcCh._k171TotalSig;
+      chart._k171IsVal = srcCh._k171IsVal;
     }
   }
 
-  function getPanelWidth170(chart, itemsCount) {
-    var cw = (chart && chart.width) ? chart.width : 500;
-    var desired = itemsCount <= 1 ? 82 : (itemsCount === 2 ? 106 : Math.min(210, itemsCount * 42 + 24));
-    return Math.max(76, Math.min(desired, Math.floor(cw * 0.27)));
+  function applyAntiClipAxesAndLayout171(chart) {
+    if (!chart || !chart.canvas || !chart.options) return;
+    var cid = String(chart.canvas.id || '');
+    var isCatBar = (cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar' || cid === 'k169CatTrendChart' || cid === 'k169CatTrendExpCanvas');
+    var isExpBar = (cid === 'k103ExpandedChartCanvas' && ((chart.config && chart.config.type) || 'bar') === 'bar' && (!chart.options.indexAxis || chart.options.indexAxis === 'x'));
+    var isPie = (cid === 'k97ChartSharePie' || (cid === 'k103ExpandedChartCanvas' && ((chart.config && chart.config.type) === 'doughnut' || (chart.config && chart.config.type) === 'pie')));
+    var isGrowth = (cid === 'k97ChartGrowthBar' || (cid === 'k103ExpandedChartCanvas' && chart.options.indexAxis === 'y'));
+
+    try {
+      if (isCatBar || isExpBar) {
+        var maxV = 0;
+        var dss = (chart.data && Array.isArray(chart.data.datasets)) ? chart.data.datasets : [];
+        for (var d = 0; d < dss.length; d++) {
+          var arr = dss[d].data || [];
+          for (var i = 0; i < arr.length; i++) {
+            var v = Number(arr[i]) || 0;
+            if (v > maxV) maxV = v;
+          }
+        }
+        if (maxV > 0 && chart.options.scales && chart.options.scales.y) {
+          chart.options.scales.y.suggestedMax = maxV * 1.32;
+          chart.options.scales.y.grace = '12%';
+        }
+      } else if (isPie) {
+        chart.options.layout = { padding: { top: 6, right: 6, bottom: 10, left: 6 } };
+        if (chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
+          chart.options.plugins.legend.labels.font = { size: cid === 'k103ExpandedChartCanvas' ? 12 : 9.5, weight: '700' };
+          chart.options.plugins.legend.labels.padding = cid === 'k103ExpandedChartCanvas' ? 10 : 5;
+          chart.options.plugins.legend.labels.boxWidth = cid === 'k103ExpandedChartCanvas' ? 14 : 10;
+        }
+      } else if (isGrowth) {
+        var minG = 0, maxG = 0;
+        var gArr = (chart.data && chart.data.datasets && chart.data.datasets[0] && chart.data.datasets[0].data) ? chart.data.datasets[0].data : [];
+        for (var gi = 0; gi < gArr.length; gi++) {
+          var gv = Number(gArr[gi]) || 0;
+          if (gv < minG) minG = gv;
+          if (gv > maxG) maxG = gv;
+        }
+        var span = Math.max(100, maxG - minG);
+        if (chart.options.scales && chart.options.scales.x) {
+          if (minG < 0) chart.options.scales.x.suggestedMin = Math.floor((minG - span * 0.28) / 10) * 10;
+          if (maxG > 0) chart.options.scales.x.suggestedMax = Math.ceil((maxG + span * 0.28) / 10) * 10;
+        }
+        chart.options.layout = { padding: { top: 6, right: 16, bottom: 6, left: 6 } };
+      }
+    } catch (e) {}
   }
 
-  // Draw the Independent-Scale Red-Box TOTAL Panel in the right padding
-  function drawSplitTotalBox170(chart) {
+  function getPanelWidth171(chart, k) {
+    var cw = (chart && chart.width) ? chart.width : 500;
+    var desired = k <= 1 ? 86 : (k === 2 ? 122 : Math.min(220, k * 44 + 26));
+    return Math.max(80, Math.min(desired, Math.floor(cw * 0.28)));
+  }
+
+  function drawSplitTotalBox171(chart) {
     try {
-      var items = chart && chart._k170TotalItems;
+      var items = chart && chart._k171TotalItems;
       if (!Array.isArray(items) || items.length === 0) return;
       var area = chart.chartArea;
       if (!area || (area.bottom - area.top) < 30 || (area.right - area.left) < 30) return;
-
       var ctx = chart.ctx;
       if (!ctx) return;
 
       var k = items.length;
-      var panelW = getPanelWidth170(chart, k);
+      var panelW = getPanelWidth171(chart, k);
       var gap = 12;
       var boxX = Math.round(area.right + gap);
       var maxRight = (chart.width || (boxX + panelW)) - 4;
-      if (boxX + panelW > maxRight) panelW = Math.max(66, maxRight - boxX);
-      if (panelW < 58) return;
+      if (boxX + panelW > maxRight) panelW = Math.max(70, maxRight - boxX);
+      if (panelW < 62) return;
 
       var boxTop = Math.round(area.top);
       var boxBot = Math.round(area.bottom);
       var boxH = boxBot - boxTop;
-      var isVal = chart._k170IsVal !== undefined ? !!chart._k170IsVal : isValChart170(chart);
+      var isVal = chart._k171IsVal !== undefined ? !!chart._k171IsVal : isValChart171(chart);
 
-      chart._k170HitBox = { x: boxX, y: boxTop, w: panelW, h: boxH };
+      chart._k171HitBox = { x: boxX, y: boxTop, w: panelW, h: boxH };
 
       ctx.save();
-
-      // 1. Soft red-tinted background + crisp red border
       ctx.fillStyle = 'rgba(254, 242, 242, 0.78)';
       ctx.strokeStyle = '#dc2626';
       ctx.lineWidth = 2;
@@ -73421,7 +73500,6 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       ctx.fill();
       ctx.stroke();
 
-      // 2. Crisp red top header strip ("TOTAL") INSIDE the top of the box
       var hdrH = 18;
       ctx.fillStyle = '#dc2626';
       ctx.beginPath();
@@ -73435,27 +73513,24 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       ctx.textBaseline = 'middle';
       ctx.fillText('TOTAL', boxX + panelW / 2, boxTop + hdrH / 2 + 0.5);
 
-      // 3. Independent Y-scale for the TOTAL bars (guaranteed 26px label clearance below header!)
       var maxVal = 0;
-      for (var m = 0; m < k; m++) {
-        if (items[m].val > maxVal) maxVal = items[m].val;
-      }
+      for (var m = 0; m < k; m++) if (items[m].val > maxVal) maxVal = items[m].val;
       if (maxVal <= 0) maxVal = 1;
 
-      var padInX = 7;
-      var innerW = Math.max(20, panelW - padInX * 2);
-      var barGap = k > 3 ? 3 : 5;
-      var barW = Math.max(8, Math.min(34, Math.floor((innerW - barGap * (k - 1)) / k)));
+      var padInX = 8;
+      var innerW = Math.max(24, panelW - padInX * 2);
+      var barGap = k > 3 ? 3 : 6;
+      var barW = Math.max(9, Math.min(36, Math.floor((innerW - barGap * (k - 1)) / k)));
       var groupW = barW * k + barGap * (k - 1);
       var startX = boxX + Math.round((panelW - groupW) / 2);
 
-      var labelZoneTop = boxTop + hdrH + 4;
-      var barCeilingY  = boxTop + hdrH + 26;
+      var labelZoneTop = boxTop + hdrH + 3;
+      var barCeilingY  = boxTop + hdrH + 34;
       var barBaseY     = boxBot - 2;
-      var availBarH    = Math.max(18, barBaseY - barCeilingY);
+      var availBarH    = Math.max(16, barBaseY - barCeilingY);
 
-      var ultraTight = (k >= 3 || barW < 26);
-      var placedLabels = [];
+      var ultraTight = (k >= 3 || barW < 28);
+      var placed = [];
 
       for (var i = 0; i < k; i++) {
         var it = items[i];
@@ -73472,31 +73547,30 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         }
 
         if (it.val > 0) {
-          var txt = fmtCompact170(it.val, isVal, ultraTight);
-          var fPx = ultraTight ? 8.5 : 9.5;
+          var txt = fmtCompact171(it.val, isVal, ultraTight);
+          var fPx = ultraTight ? 8.5 : 9.2;
           ctx.font = '800 ' + fPx + 'px Inter, Arial, sans-serif';
           var tw = ctx.measureText(txt).width;
-          var maxAllowedW = Math.max(24, (panelW / Math.min(k, 2)) - 4);
-          if (tw > maxAllowedW && fPx > 8) {
-            fPx = 8;
+          if (tw > panelW - 8 && fPx > 7.8) {
+            fPx = 7.8;
             ctx.font = '800 ' + fPx + 'px Inter, Arial, sans-serif';
             tw = ctx.measureText(txt).width;
           }
 
           var lx = bx + barW / 2;
-          var minLx = boxX + tw / 2 + 3;
-          var maxLx = boxX + panelW - tw / 2 - 3;
+          var minLx = boxX + tw / 2 + 4;
+          var maxLx = boxX + panelW - tw / 2 - 4;
           if (minLx <= maxLx) lx = Math.max(minLx, Math.min(maxLx, lx));
           else lx = boxX + panelW / 2;
 
           var ly = Math.max(labelZoneTop + fPx + 1, by - 3);
-          for (var p = 0; p < placedLabels.length; p++) {
-            var prev = placedLabels[p];
-            if ((lx - tw / 2 - 1) < prev.x2 && (lx + tw / 2 + 1) > prev.x1 && Math.abs(ly - prev.y) < (fPx + 2)) {
-              ly = Math.max(labelZoneTop + fPx, prev.y - (fPx + 2));
+          for (var p = 0; p < placed.length; p++) {
+            var prev = placed[p];
+            if ((lx - tw / 2 - 2) < prev.x2 && (lx + tw / 2 + 2) > prev.x1 && Math.abs(ly - prev.y) < (fPx + 3)) {
+              ly = Math.max(labelZoneTop + fPx + 1, prev.y - (fPx + 3));
             }
           }
-          placedLabels.push({ x1: lx - tw / 2, x2: lx + tw / 2, y: ly });
+          placed.push({ x1: lx - tw / 2, x2: lx + tw / 2, y: ly });
 
           ctx.fillStyle = (i === 0) ? '#1e1b4b' : (i === 1 ? '#065f46' : (it.txtCol || '#92400e'));
           ctx.textAlign = 'center';
@@ -73505,9 +73579,8 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         }
       }
 
-      // 4. Bottom caption aligned with X-axis + CY vs LY Growth %
       var capX = boxX + panelW / 2;
-      var capY = Math.min((chart.height || (boxBot + 24)) - 12, boxBot + 12);
+      var capY = Math.min((chart.height || (boxBot + 24)) - 13, boxBot + 11);
       ctx.font = '900 10px Inter, Arial, sans-serif';
       ctx.fillStyle = '#dc2626';
       ctx.textAlign = 'center';
@@ -73517,110 +73590,117 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       if (k >= 2 && (items[0].val > 0 || items[1].val > 0)) {
         var cy = items[0].val, ly = items[1].val;
         var gTxt = ly > 0 ? (((cy - ly) >= 0 ? '+' : '') + (((cy - ly) / ly) * 100).toFixed(1) + '%') : (cy > 0 ? '★ NEW' : '');
-        if (gTxt && (capY + 12) < (chart.height || (capY + 20))) {
+        if (gTxt && (capY + 11) < (chart.height || (capY + 20))) {
           ctx.font = '800 9px Inter, Arial, sans-serif';
           ctx.fillStyle = (ly > 0 && cy < ly) ? '#dc2626' : '#059669';
           ctx.fillText(gTxt, capX, capY + 11);
         }
       }
-
       ctx.restore();
     } catch (e) {}
   }
 
-  // Floating hover tooltip when pointer hovers over the Red TOTAL Box
-  var tipEl170 = null;
-  function ensureTipEl170() {
-    if (tipEl170 && document.body.contains(tipEl170)) return tipEl170;
-    tipEl170 = document.createElement('div');
-    tipEl170.id = 'k170TotalHoverTip';
-    tipEl170.style.cssText = 'position:fixed;z-index:100200;pointer-events:none;display:none;background:rgba(15,23,42,0.94);color:#ffffff;padding:8px 11px;border-radius:8px;border:1.5px solid #ef4444;box-shadow:0 10px 26px rgba(0,0,0,0.35);font-size:11.5px;font-weight:700;line-height:1.45;white-space:nowrap;';
-    document.body.appendChild(tipEl170);
-    return tipEl170;
+  var tipEl171 = null;
+  function ensureTipEl171() {
+    if (tipEl171 && document.body.contains(tipEl171)) return tipEl171;
+    tipEl171 = document.createElement('div');
+    tipEl171.id = 'k171TotalHoverTip';
+    tipEl171.style.cssText = 'position:fixed;z-index:100210;pointer-events:none;display:none;background:rgba(15,23,42,0.95);color:#ffffff;padding:8px 11px;border-radius:8px;border:1.5px solid #ef4444;box-shadow:0 10px 26px rgba(0,0,0,0.35);font-size:11.5px;font-weight:700;line-height:1.45;white-space:nowrap;';
+    document.body.appendChild(tipEl171);
+    return tipEl171;
   }
 
   document.addEventListener('mousemove', function(ev) {
     var t = ev.target;
     if (!t || t.tagName !== 'CANVAS' || typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') {
-      if (tipEl170) tipEl170.style.display = 'none';
+      if (tipEl171) tipEl171.style.display = 'none';
       return;
     }
     var ch = window.Chart.getChart(t);
-    if (!ch || !ch._k170HitBox || !ch._k170TotalItems || !ch._k170TotalItems.length) {
-      if (tipEl170) tipEl170.style.display = 'none';
+    if (!ch || !ch._k171HitBox || !ch._k171TotalItems || !ch._k171TotalItems.length) {
+      if (tipEl171) tipEl171.style.display = 'none';
       return;
     }
     var rect = t.getBoundingClientRect();
-    var mx = ev.clientX - rect.left;
-    var my = ev.clientY - rect.top;
-    var hb = ch._k170HitBox;
+    var mx = ev.clientX - rect.left, my = ev.clientY - rect.top, hb = ch._k171HitBox;
     if (mx >= hb.x && mx <= hb.x + hb.w && my >= hb.y && my <= hb.y + hb.h) {
-      var tip = ensureTipEl170();
-      var isVal = !!ch._k170IsVal;
-      var items = ch._k170TotalItems;
+      var tip = ensureTipEl171(), isVal = !!ch._k171IsVal, items = ch._k171TotalItems;
       var lines = ['<div style="color:#fca5a5;font-size:10.5px;font-weight:900;margin-bottom:3px;border-bottom:1px solid rgba(255,255,255,0.16);padding-bottom:2px;">📊 OVERALL TOTAL</div>'];
       for (var i = 0; i < items.length; i++) {
-        var valStr = isVal ? fmtExactINR(items[i].val) : (fmtExactQty(items[i].val) + ' Pcs');
-        lines.push('<div><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + (items[i].bg || '#6366f1') + ';margin-right:6px;"></span>' + items[i].label + ': <b style="color:#f8fafc;">' + valStr + '</b></div>');
+        lines.push('<div><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + (items[i].bg || '#6366f1') + ';margin-right:6px;"></span>' + items[i].label + ': <b style="color:#f8fafc;">' + (isVal ? fmtExactINR(items[i].val) : (fmtExactQty(items[i].val) + ' Pcs')) + '</b></div>');
       }
       if (items.length >= 2 && items[1].val > 0) {
         var pct = (((items[0].val - items[1].val) / items[1].val) * 100).toFixed(1);
-        var pCol = Number(pct) >= 0 ? '#6ee7b7' : '#fda4af';
-        lines.push('<div style="margin-top:3px;color:' + pCol + ';font-weight:900;">Growth vs LY: ' + (Number(pct) >= 0 ? '+' : '') + pct + '%</div>');
+        lines.push('<div style="margin-top:3px;color:' + (Number(pct) >= 0 ? '#6ee7b7' : '#fda4af') + ';font-weight:900;">Growth vs LY: ' + (Number(pct) >= 0 ? '+' : '') + pct + '%</div>');
       }
       tip.innerHTML = lines.join('');
       tip.style.display = 'block';
       var left = ev.clientX - tip.offsetWidth - 14;
       if (left < 8) left = ev.clientX + 14;
-      var top = Math.max(8, Math.min(window.innerHeight - tip.offsetHeight - 8, ev.clientY - 24));
       tip.style.left = left + 'px';
-      tip.style.top = top + 'px';
-    } else if (tipEl170) {
-      tipEl170.style.display = 'none';
+      tip.style.top = Math.max(8, Math.min(window.innerHeight - tip.offsetHeight - 8, ev.clientY - 24)) + 'px';
+    } else if (tipEl171) {
+      tipEl171.style.display = 'none';
     }
   }, { passive: true });
 
-  // Compact non-clipping labels on all bars of Graph 1, Graph 2 & Graph 5
-  function drawCompactBars170(chart, isVal) {
+  function drawCleanBarLabels171(chart, isVal) {
     try {
       var ctx = chart.ctx; if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
       var area = chart.chartArea || { top: 20, bottom: chart.height, left: 0, right: chart.width };
       var dsCount = chart.data.datasets.length;
-      var totalBars = (chart.data.labels || []).length * dsCount;
-      var fSize = totalBars > 36 ? 8.5 : (totalBars > 20 ? 9.5 : 10);
-      var ultraTight = totalBars > 22;
+      var catCount = (chart.data.labels || []).length;
+      var totalBars = catCount * dsCount;
+      var fSize = totalBars > 40 ? 8 : (totalBars > 22 ? 8.8 : 9.8);
+      var ultraTight = (totalBars > 16 || (area.right - area.left) < 420);
 
       ctx.save();
       ctx.font = '700 ' + fSize + 'px Inter, Arial, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      var placed = [];
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
 
-      for (var d = 0; d < dsCount; d++) {
-        var meta = chart.getDatasetMeta(d); if (!meta || meta.hidden || !Array.isArray(meta.data)) continue;
-        var ds = chart.data.datasets[d], vals = ds.data || [];
-        var col = ds._k169TxtCol || (d === 0 ? '#0f172a' : (isVal ? '#047857' : '#92400e'));
-        for (var i = 0; i < meta.data.length && i < vals.length; i++) {
-          var v = Number(vals[i]) || 0; if (v <= 0) continue;
-          var el = meta.data[i]; if (!el || !isFinite(el.x) || !isFinite(el.y)) continue;
-          var txt = fmtCompact170(v, isVal, ultraTight);
+      var placed = [];
+      var minTopY = Math.max(fSize + 2, area.top - 10);
+
+      for (var i = 0; i < catCount; i++) {
+        for (var d = 0; d < dsCount; d++) {
+          var meta = chart.getDatasetMeta(d);
+          if (!meta || meta.hidden || !Array.isArray(meta.data) || i >= meta.data.length) continue;
+          var ds = chart.data.datasets[d];
+          var v = Number((ds.data || [])[i]) || 0;
+          if (v <= 0) continue;
+          var el = meta.data[i];
+          if (!el || !isFinite(el.x) || !isFinite(el.y)) continue;
+
+          var txt = fmtCompact171(v, isVal, ultraTight);
           var tw = ctx.measureText(txt).width + 3;
-          var x = Math.round(el.x);
+          var nudge = (dsCount === 2) ? (d === 0 ? -1.5 : 1.5) : 0;
+          var x = Math.round(el.x + nudge);
           var minX = area.left + tw / 2 + 1;
           var maxX = area.right - tw / 2 - 1;
           if (minX <= maxX) x = Math.max(minX, Math.min(maxX, x));
-          var y = Math.max(area.top + fSize + 2, Math.round(el.y) - 3);
+
+          var y = Math.max(minTopY, Math.round(el.y) - 3);
+          var stepY = Math.ceil(fSize + 3);
           var tries = 0;
-          while (tries < 3) {
+          while (tries < 5) {
             var hit = false;
             for (var p = 0; p < placed.length; p++) {
               var b = placed[p];
-              if ((x - tw / 2) < b.x2 && (x + tw / 2) > b.x1 && Math.abs(y - b.y) < (fSize + 2)) { hit = true; break; }
+              if ((x - tw / 2 - 1) < b.x2 && (x + tw / 2 + 1) > b.x1 && Math.abs(y - b.y) < stepY) {
+                hit = true;
+                break;
+              }
             }
             if (!hit) break;
-            y = Math.max(area.top + fSize + 1, y - (fSize + 2)); tries++;
+            var nextY = y - stepY;
+            if (nextY < minTopY) break;
+            y = nextY;
+            tries++;
           }
+
           placed.push({ x1: x - tw / 2, x2: x + tw / 2, y: y });
-          ctx.fillStyle = col;
+          ctx.fillStyle = ds._k169TxtCol || (d === 0 ? '#0f172a' : (isVal ? '#047857' : '#92400e'));
           ctx.fillText(txt, x, y);
         }
       }
@@ -73628,103 +73708,183 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     } catch (e) {}
   }
 
-  function installPluginAndHooks170() {
-    if (typeof window.Chart === 'undefined') return false;
-
-    // 1. Disarm old v16.169A red-box border & v16.169B fallback label plugin (zero duplicates!)
+  function drawCleanGrowthLabels171(chart) {
     try {
-      var old169 = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoTotalRedBoxV16169');
-      if (old169) {
-        old169.beforeDatasetsDraw = function() {};
-        old169.afterDraw = function() {};
+      var ctx = chart.ctx; if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
+      var area = chart.chartArea || { left: 0, right: chart.width, top: 0, bottom: chart.height };
+      var meta = chart.getDatasetMeta(0);
+      var vals = (chart.data.datasets[0] && chart.data.datasets[0].data) || [];
+      if (!meta || meta.hidden || !Array.isArray(meta.data)) return;
+
+      ctx.save();
+      ctx.font = '700 10px Inter, Arial, sans-serif';
+      ctx.textBaseline = 'middle';
+
+      for (var i = 0; i < meta.data.length && i < vals.length; i++) {
+        var v = Number(vals[i]);
+        if (!isFinite(v) || v === 0) continue;
+        var el = meta.data[i];
+        if (!el || !isFinite(el.x) || !isFinite(el.y)) continue;
+        var lbl = (v > 0 ? '+' : '') + Number(v.toFixed(1)) + '%';
+        var tw = ctx.measureText(lbl).width;
+
+        if (v < 0) {
+          if (el.x - tw - 5 >= area.left + 2) {
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#b91c1c';
+            ctx.fillText(lbl, el.x - 5, el.y);
+          } else {
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#b91c1c';
+            ctx.fillText(lbl, Math.max(area.left + 3, el.x + 5), el.y);
+          }
+        } else {
+          if (el.x + tw + 6 <= area.right - 2) {
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#065f46';
+            ctx.fillText(lbl, el.x + 5, el.y);
+          } else {
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(lbl, el.x - 5, el.y);
+          }
+        }
       }
-      var oldLbl = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoFifthLblV16169B');
-      if (oldLbl) {
-        oldLbl.afterDatasetsDraw = function() {};
-      }
+      ctx.restore();
     } catch (e) {}
+  }
 
-    // 2. Register clean Split-Scale Red-Box TOTAL Plugin
+  function ensureLabelPluginWrappedNow171() {
+    if (typeof window.Chart === 'undefined') return;
+    var p = null;
+    try { if (window.Chart.registry && window.Chart.registry.plugins) p = window.Chart.registry.plugins.get('kritoDataLabelsV1652'); } catch (e) {}
+    if (!p && window.Chart.plugins && typeof window.Chart.plugins.getAll === 'function') {
+      var all = window.Chart.plugins.getAll();
+      for (var i = 0; i < all.length; i++) if (all[i] && all[i].id === 'kritoDataLabelsV1652') { p = all[i]; break; }
+    }
+    if (!p || typeof p.afterDatasetsDraw !== 'function' || p.afterDatasetsDraw._v16171) return;
+
+    var prevDraw = p.afterDatasetsDraw;
+    p.afterDatasetsDraw = function(chart) {
+      var cid = (chart && chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+      if (cid === 'k169CatTrendChart' || cid === 'k169CatTrendExpCanvas' || cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar') {
+        drawCleanBarLabels171(chart, isValChart171(chart));
+        return;
+      }
+      if (cid === 'k97ChartGrowthBar') {
+        drawCleanGrowthLabels171(chart);
+        return;
+      }
+      return prevDraw.apply(this, arguments);
+    };
+    p.afterDatasetsDraw._v16171 = true;
+  }
+
+  function disarmOldPlugins171() {
+    if (typeof window.Chart === 'undefined' || !window.Chart.registry || !window.Chart.registry.plugins) return;
+    ['kritoTotalRedBoxV16169', 'kritoSplitScaleTotalBoxV16170', 'kritoFifthLblV16169B'].forEach(function(pid) {
+      try {
+        var op = window.Chart.registry.plugins.get(pid);
+        if (op) {
+          op.beforeUpdate = function() {};
+          op.beforeLayout = function() {};
+          op.beforeDatasetsDraw = function() {};
+          op.afterDatasetsDraw = function() {};
+          op.afterDraw = function() {};
+        }
+      } catch (e) {}
+    });
+  }
+
+  function installZeroLatencyEngine171() {
+    if (typeof window.Chart === 'undefined') return false;
+    disarmOldPlugins171();
+    ensureLabelPluginWrappedNow171();
+
+    if (typeof window.Chart.register === 'function' && !window.Chart.register._v16171) {
+      var origReg = window.Chart.register;
+      window.Chart.register = function() {
+        var res = origReg.apply(this, arguments);
+        disarmOldPlugins171();
+        ensureLabelPluginWrappedNow171();
+        return res;
+      };
+      window.Chart.register._v16171 = true;
+    }
+
     try {
-      var exists = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoSplitScaleTotalBoxV16170');
+      var exists = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoZeroLatencyCleanV16171');
       if (!exists && typeof window.Chart.register === 'function') {
         window.Chart.register({
-          id: 'kritoSplitScaleTotalBoxV16170',
+          id: 'kritoZeroLatencyCleanV16171',
           beforeUpdate: function(chart) {
-            extractAndStripTotalFromChart170(chart);
-            syncExpandedChartTotals170(chart);
+            disarmOldPlugins171();
+            ensureLabelPluginWrappedNow171();
+            extractAndStripTotal171(chart);
+            syncExpandedTotals171(chart);
+            applyAntiClipAxesAndLayout171(chart);
           },
           beforeLayout: function(chart) {
             try {
-              syncExpandedChartTotals170(chart);
-              if (chart && chart._k170TotalItems && chart._k170TotalItems.length > 0 && chart.options) {
-                var pw = getPanelWidth170(chart, chart._k170TotalItems.length);
+              syncExpandedTotals171(chart);
+              if (chart && chart._k171TotalItems && chart._k171TotalItems.length > 0 && chart.options) {
+                var pw = getPanelWidth171(chart, chart._k171TotalItems.length);
                 if (!chart.options.layout) chart.options.layout = {};
                 if (!chart.options.layout.padding || typeof chart.options.layout.padding !== 'object') {
-                  chart.options.layout.padding = { top: 28, right: pw + 18, bottom: 16, left: 4 };
+                  chart.options.layout.padding = { top: 28, right: pw + 18, bottom: 18, left: 4 };
                 } else {
                   chart.options.layout.padding.right = pw + 18;
-                  if ((chart.options.layout.padding.bottom || 0) < 16) chart.options.layout.padding.bottom = 16;
+                  if ((chart.options.layout.padding.bottom || 0) < 18) chart.options.layout.padding.bottom = 18;
                 }
               }
             } catch (e) {}
           },
+          beforeDatasetsDraw: function(chart) {
+            ensureLabelPluginWrappedNow171();
+          },
+          afterDatasetsDraw: function(chart) {
+            var has52 = false;
+            try { has52 = !!(window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoDataLabelsV1652')); } catch (e) {}
+            if (!has52) {
+              var cid = (chart && chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+              if (cid === 'k169CatTrendChart' || cid === 'k169CatTrendExpCanvas' || cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar') {
+                drawCleanBarLabels171(chart, isValChart171(chart));
+              } else if (cid === 'k97ChartGrowthBar') {
+                drawCleanGrowthLabels171(chart);
+              }
+            }
+          },
           afterDraw: function(chart) {
-            drawSplitTotalBox170(chart);
+            drawSplitTotalBox171(chart);
           }
         });
       }
     } catch (e) {}
 
-    // 3. Wrap Chart.prototype.update so v16.169A's 1200ms TOTAL push becomes a 0ms no-op when unchanged!
     var proto = window.Chart.prototype;
-    if (proto && typeof proto.update === 'function' && !proto.update._v16170) {
-      var prevUpd = proto.update;
-      var wrapped = function() {
+    if (proto && typeof proto.update === 'function' && !proto.update._v16171) {
+      var prevU = proto.update;
+      var wU = function() {
+        ensureLabelPluginWrappedNow171();
         if (this && this.data && Array.isArray(this.data.labels) && this.data.labels.length > 0) {
           var lastL = String(this.data.labels[this.data.labels.length - 1] || '').trim().toUpperCase();
           if (lastL === 'TOTAL') {
-            var hadPrev = !!(this._k170TotalItems && this._k170TotalItems.length);
-            var changed = extractAndStripTotalFromChart170(this);
+            var hadPrev = !!(this._k171TotalItems && this._k171TotalItems.length);
+            var changed = extractAndStripTotal171(this);
             if (hadPrev && !changed) return;
           }
         }
-        return prevUpd.apply(this, arguments);
+        return prevU.apply(this, arguments);
       };
-      wrapped._v16170 = true;
-      proto.update = wrapped;
+      wU._v16171 = true;
+      proto.update = wU;
     }
-
-    // 4. Hook kritoDataLabelsV1652 so Graph 1, Graph 2 & Graph 5 always use compact non-clipping labels
-    try {
-      var p = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoDataLabelsV1652');
-      if (p && typeof p.afterDatasetsDraw === 'function' && !p.afterDatasetsDraw._v16170) {
-        var prevD = p.afterDatasetsDraw;
-        p.afterDatasetsDraw = function(chart) {
-          var cid = (chart && chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
-          if (cid === 'k169CatTrendChart' || cid === 'k169CatTrendExpCanvas' || cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar') {
-            drawCompactBars170(chart, isValChart170(chart));
-            return;
-          }
-          return prevD.apply(this, arguments);
-        };
-        p.afterDatasetsDraw._v16170 = true;
-      }
-    } catch (e) {}
-
     return true;
   }
 
-  installPluginAndHooks170();
-  document.addEventListener('DOMContentLoaded', function() {
-    installPluginAndHooks170();
-    setTimeout(installPluginAndHooks170, 150);
-  });
-  window.addEventListener('load', function() {
-    installPluginAndHooks170();
-    setTimeout(installPluginAndHooks170, 600);
-  });
-  setInterval(installPluginAndHooks170, 1500);
+  installZeroLatencyEngine171();
+  document.addEventListener('DOMContentLoaded', installZeroLatencyEngine171);
+  window.addEventListener('load', installZeroLatencyEngine171);
 })();
 </script>
 </body>
