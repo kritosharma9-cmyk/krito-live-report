@@ -76686,5 +76686,670 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   setTimeout(watchCatModal180, 600);
 })();
 </script>
+<!-- ============================================================================
+     🟢🔴 SURGICAL ADDON: DYNAMIC GREEN/RED TOTAL BOX + NEGATIVE (-1/-2) GRAPH DATA (v16.182-LIVE)
+     - Paste right AFTER v16.180-LIVE & directly BEFORE </body> in live.html
+     - 0% change outside Category Sale Analytics Graphs (Graphs 1-5 & Expand)
+     - 1. TOTAL Box turns GREEN when Growth >= 0 / NEW, and RED when Growth < 0
+     - 2. Negative Qty/Value (-1, -2, -5, etc.) ALWAYS included & visible in Graphs 1, 2, 4, 5:
+          * Appends any negative categories below Top 10 onto Graphs 1, 2 & 4
+          * Sets negative Y-axis headroom + minBarLength:5 + 0-baseline so even -1 is clear
+          * Draws bold red labels below negative bars (no longer skips v <= 0)
+          * Supports negative totals cleanly inside the TOTAL box as well
+     - 3. Keeps Qty Y-axis ticks clean (no ₹ prefix on Qty charts)
+     ============================================================================ -->
+<script>
+(function installDynamicTotalBoxAndNegativeBarsV16182() {
+  if (window._kritoV16182DynTotalNegInstalled) return;
+  window._kritoV16182DynTotalNegInstalled = true;
+
+  function getCid182(chart) {
+    return (chart && chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+  }
+
+  function isCatModalChart182(chart) {
+    var cid = getCid182(chart);
+    return (
+      cid === 'k97ChartValBar' ||
+      cid === 'k97ChartQtyBar' ||
+      cid === 'k97ChartSharePie' ||
+      cid === 'k97ChartGrowthBar' ||
+      cid === 'k169CatTrendChart' ||
+      cid === 'k169CatTrendExpCanvas' ||
+      cid === 'k103ExpandedChartCanvas'
+    );
+  }
+
+  function isCatBarChart182(chart) {
+    if (!chart || !chart.config) return false;
+    var cid = getCid182(chart);
+    var cType = chart.config.type || 'bar';
+    var cOpt = chart.config.options || {};
+    var rOpt = chart.options || {};
+    var isHoriz = (cOpt.indexAxis === 'y') || (rOpt.indexAxis === 'y');
+    return (
+      cid === 'k97ChartValBar' ||
+      cid === 'k97ChartQtyBar' ||
+      cid === 'k169CatTrendChart' ||
+      cid === 'k169CatTrendExpCanvas' ||
+      (cid === 'k103ExpandedChartCanvas' && cType === 'bar' && !isHoriz)
+    );
+  }
+
+  function isValChart182(chart) {
+    if (!chart) return true;
+    var cid = getCid182(chart);
+    if (cid === 'k97ChartQtyBar') return false;
+    if (cid === 'k97ChartValBar') return true;
+    if (chart.config && chart.config._k169IsVal !== undefined) return !!chart.config._k169IsVal;
+    var ds0 = chart.data && chart.data.datasets && chart.data.datasets[0];
+    var lbl = ds0 ? String(ds0.label || '') : '';
+    if (/QTY|PCS/i.test(lbl)) return false;
+    if (lbl.indexOf('₹') !== -1 || /VAL/i.test(lbl)) return true;
+    return true;
+  }
+
+  function parseNum182(s) {
+    var m = String(s == null ? '' : s).replace(/[₹,\s]/g, '').match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : 0;
+  }
+
+  function fmtCompact182(v, isVal, ultraTight) {
+    var n = Number(v) || 0, a = Math.abs(n), sg = n < 0 ? '-' : '';
+    if (isVal) {
+      if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(ultraTight ? 1 : 2) + 'Cr';
+      if (a >= 100000)   return sg + '₹' + (a / 100000).toFixed(a >= 1000000 && ultraTight ? 0 : 1) + 'L';
+      if (a >= 1000)     return sg + '₹' + (a / 1000).toFixed(a >= 10000 ? 0 : 1) + 'k';
+      return sg + '₹' + Math.round(a);
+    } else {
+      if (a >= 10000000) return sg + (a / 10000000).toFixed(1) + 'Cr';
+      if (a >= 100000)   return sg + (a / 100000).toFixed(1) + 'L';
+      if (a >= 1000) {
+        var kStr = (a / 1000).toFixed(ultraTight ? 1 : 2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+        return sg + kStr + 'k';
+      }
+      return sg + Math.round(a);
+    }
+  }
+
+  function fmtTickY182(v, isVal) {
+    var n = Number(v) || 0, a = Math.abs(n), sg = n < 0 ? '-' : '';
+    if (isVal) {
+      if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(2) + 'Cr';
+      if (a >= 100000)   return sg + '₹' + (a / 100000).toFixed(2) + 'L';
+      if (a >= 1000)     return sg + '₹' + (a / 1000).toFixed(1) + 'k';
+      return sg + '₹' + Math.round(a);
+    }
+    return Math.round(n).toLocaleString('en-IN');
+  }
+
+  function getPanelWidth182(chart, k) {
+    var cid = getCid182(chart);
+    var isExp = (cid === 'k103ExpandedChartCanvas' || cid === 'k169CatTrendExpCanvas');
+    var base = isExp ? 148 : 112;
+    if (k >= 4) base = isExp ? 195 : 152;
+    else if (k === 3) base = isExp ? 172 : 132;
+    return base;
+  }
+
+  // =========================================================================
+  // 1. INCLUDE NEGATIVE (-1, -2, -5...) CATEGORIES BEYOND TOP-10 ON GRAPHS 1, 2 & 4
+  // =========================================================================
+  function readTableRowsFromModal182() {
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    if (!root || !root.innerHTML) return null;
+    var tbody = root.querySelector('.k129-tbl-card table tbody');
+    if (!tbody) return null;
+    var trs = tbody.querySelectorAll('tr');
+    var out = [];
+    for (var i = 0; i < trs.length; i++) {
+      var tr = trs[i];
+      if (tr.classList.contains('total-row')) continue;
+      if (tr.children.length < 10) continue;
+      var nm = String(tr.children[1].textContent || '').trim();
+      if (!nm) continue;
+      out.push({
+        name: nm,
+        cyNet: Math.round(parseNum182(tr.children[2].textContent)),
+        lyNet: Math.round(parseNum182(tr.children[3].textContent)),
+        cyQty: Math.round(parseNum182(tr.children[7].textContent)),
+        lyQty: Math.round(parseNum182(tr.children[8].textContent))
+      });
+    }
+    return out.length ? out : null;
+  }
+
+  function ensureNegativeRowsOnTopModalCharts182(chart) {
+    var cid = getCid182(chart);
+    if (cid !== 'k97ChartValBar' && cid !== 'k97ChartQtyBar' && cid !== 'k97ChartGrowthBar') return;
+    var allRows = readTableRowsFromModal182();
+    if (!allRows || allRows.length <= 10) return;
+
+    var top10 = allRows.slice(0, 10);
+    var extraNeg = [];
+    for (var i = 10; i < allRows.length; i++) {
+      var r = allRows[i];
+      if (r.cyQty < 0 || r.lyQty < 0 || r.cyNet < 0 || r.lyNet < 0) {
+        extraNeg.push(r);
+      }
+    }
+    if (extraNeg.length === 0) return;
+
+    var combined = top10.concat(extraNeg);
+    var sig = cid + '|' + combined.map(function(r) { return r.name + ':' + r.cyNet + ':' + r.lyNet + ':' + r.cyQty + ':' + r.lyQty; }).join(';');
+    if (chart._k182NegRowsSig === sig) return;
+
+    var lbls = combined.map(function(r) { return r.name.length > 20 ? (r.name.slice(0, 20) + '…') : r.name; });
+    if (cid === 'k97ChartValBar' && chart.data.datasets.length >= 2) {
+      chart.data.labels = lbls;
+      chart.data.datasets[0].data = combined.map(function(r) { return r.cyNet; });
+      chart.data.datasets[1].data = combined.map(function(r) { return r.lyNet; });
+      chart._k182NegRowsSig = sig;
+    } else if (cid === 'k97ChartQtyBar' && chart.data.datasets.length >= 2) {
+      chart.data.labels = lbls;
+      chart.data.datasets[0].data = combined.map(function(r) { return r.cyQty; });
+      chart.data.datasets[1].data = combined.map(function(r) { return r.lyQty; });
+      chart._k182NegRowsSig = sig;
+    } else if (cid === 'k97ChartGrowthBar' && chart.data.datasets[0]) {
+      var gArr = combined.map(function(r) {
+        var uV = (r.lyNet !== 0 || r.cyNet !== 0);
+        var c = uV ? r.cyNet : r.cyQty, l = uV ? r.lyNet : r.lyQty;
+        var p = l > 0 ? Number((((c - l) / l) * 100).toFixed(1)) : (l < 0 ? Number((((c - l) / Math.abs(l)) * 100).toFixed(1)) : (c > 0 ? 100 : (c < 0 ? -100 : 0)));
+        return { p: p, isN: (l === 0 && c > 0) };
+      });
+      chart.data.labels = lbls;
+      chart.data.datasets[0].data = gArr.map(function(g) { return g.p; });
+      chart.data.datasets[0].backgroundColor = gArr.map(function(g) { return g.isN ? '#0ea5e9' : (g.p >= 0 ? '#10b981' : '#ef4444'); });
+      chart._k182NegRowsSig = sig;
+    }
+  }
+
+  // =========================================================================
+  // 2. NEGATIVE Y-AXIS SCALE + VISIBLE NEGATIVE BARS + CLEAN QTY Y-TICKS
+  // =========================================================================
+  function lockNegativeScaleAndTicks182(chart) {
+    if (!isCatBarChart182(chart)) return;
+    var cOpt = chart.config.options || (chart.config.options = {});
+    var rOpt = chart.options || null;
+    var dss = (chart.data && Array.isArray(chart.data.datasets)) ? chart.data.datasets : [];
+    var isVal = isValChart182(chart);
+    chart._k172IsVal = isVal;
+
+    var maxV = 0, minV = 0;
+    for (var d = 0; d < dss.length; d++) {
+      var arr = dss[d].data || [];
+      for (var i = 0; i < arr.length; i++) {
+        var v = Number(arr[i]) || 0;
+        if (v > maxV) maxV = v;
+        if (v < minV) minV = v;
+      }
+    }
+
+    var hasNeg = (minV < 0);
+    chart._k182HasNeg = hasNeg;
+
+    for (var d2 = 0; d2 < dss.length; d2++) {
+      // Guarantees even -1 beside 1,300 draws a clearly visible bar below the 0-line
+      dss[d2].minBarLength = hasNeg ? 5 : 0;
+    }
+
+    if (!cOpt.scales) cOpt.scales = {};
+    if (!cOpt.scales.y) cOpt.scales.y = { beginAtZero: true };
+    cOpt.scales.y.beginAtZero = true;
+    delete cOpt.scales.y.grace;
+
+    var fixedMax = maxV > 0 ? Math.ceil(maxV * 1.25) : (hasNeg ? Math.max(1, Math.ceil(Math.abs(minV) * 0.15)) : undefined);
+    if (fixedMax !== undefined) cOpt.scales.y.suggestedMax = fixedMax;
+
+    var fixedMin = undefined;
+    if (hasNeg) {
+      var negSpan = Math.max(Math.abs(minV) * 1.38, maxV > 0 ? (maxV * 0.14) : Math.abs(minV) * 1.38);
+      fixedMin = -Math.ceil(negSpan);
+      cOpt.scales.y.suggestedMin = fixedMin;
+    } else {
+      delete cOpt.scales.y.suggestedMin;
+    }
+
+    if (!cOpt.scales.y.ticks) cOpt.scales.y.ticks = {};
+    cOpt.scales.y.ticks.callback = function(v) { return fmtTickY182(v, isVal); };
+
+    if (rOpt && rOpt.scales && rOpt.scales.y) {
+      delete rOpt.scales.y.grace;
+      if (fixedMax !== undefined) rOpt.scales.y.suggestedMax = fixedMax;
+      if (fixedMin !== undefined) rOpt.scales.y.suggestedMin = fixedMin;
+      else delete rOpt.scales.y.suggestedMin;
+      if (!rOpt.scales.y.ticks) rOpt.scales.y.ticks = {};
+      rOpt.scales.y.ticks.callback = function(v) { return fmtTickY182(v, isVal); };
+    }
+
+    var hasTot = !!(chart._k172TotalItems && chart._k172TotalItems.length > 0);
+    var padR = hasTot ? (getPanelWidth182(chart, chart._k172TotalItems.length) + 18) : 12;
+    var padB = hasNeg ? 24 : 18;
+    cOpt.layout = { padding: { top: 28, right: padR, bottom: padB, left: 4 } };
+    if (rOpt) rOpt.layout = { padding: { top: 28, right: padR, bottom: padB, left: 4 } };
+  }
+
+  // =========================================================================
+  // 3. DRAW BAR LABELS FOR BOTH POSITIVE (+ve ABOVE) & NEGATIVE (-1/-2 BELOW IN RED!)
+  // =========================================================================
+  function drawBarLabelsWithNegatives182(chart, isVal) {
+    try {
+      var ctx = chart.ctx;
+      if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
+      var area = chart.chartArea || { top: 20, bottom: chart.height, left: 0, right: chart.width };
+      var dsCount = chart.data.datasets.length;
+      var catCount = (chart.data.labels || []).length;
+      var totalBars = catCount * dsCount;
+      var fSize = totalBars > 40 ? 8 : (totalBars > 22 ? 8.8 : 9.8);
+      var ultraTight = (totalBars > 16 || (area.right - area.left) < 420);
+
+      ctx.save();
+
+      // Subtle crisp zero-line when negative bars are present
+      if (chart._k182HasNeg && chart.scales && chart.scales.y) {
+        var zeroY = Math.round(chart.scales.y.getPixelForValue(0)) + 0.5;
+        if (zeroY > area.top && zeroY < area.bottom) {
+          ctx.strokeStyle = 'rgba(71, 85, 105, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(area.left, zeroY);
+          ctx.lineTo(area.right, zeroY);
+          ctx.stroke();
+        }
+      }
+
+      ctx.font = '700 ' + fSize + 'px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+
+      var placedPos = [];
+      var placedNeg = [];
+      var minTopY = Math.max(fSize + 2, area.top - 10);
+      var maxBotY = Math.min((chart.height || area.bottom) - fSize - 2, area.bottom + 10);
+
+      for (var i = 0; i < catCount; i++) {
+        for (var d = 0; d < dsCount; d++) {
+          var meta = chart.getDatasetMeta(d);
+          if (!meta || meta.hidden || !Array.isArray(meta.data) || i >= meta.data.length) continue;
+          var ds = chart.data.datasets[d];
+          var v = Number((ds.data || [])[i]) || 0;
+          if (v === 0) continue; // Show BOTH positive (> 0) AND negative (< 0, e.g. -1, -2)!
+          var el = meta.data[i];
+          if (!el || !isFinite(el.x) || !isFinite(el.y)) continue;
+
+          var txt = fmtCompact182(v, isVal, ultraTight);
+          var tw = ctx.measureText(txt).width + 3;
+          var nudge = (dsCount === 2) ? (d === 0 ? -1.5 : 1.5) : 0;
+          var x = Math.round(el.x + nudge);
+          var minX = area.left + tw / 2 + 1;
+          var maxX = area.right - tw / 2 - 1;
+          if (minX <= maxX) x = Math.max(minX, Math.min(maxX, x));
+
+          var stepY = Math.ceil(fSize + 3);
+          if (v > 0) {
+            var y = Math.max(minTopY, Math.round(el.y) - 3);
+            var tries = 0;
+            while (tries < 5) {
+              var hit = false;
+              for (var p = 0; p < placedPos.length; p++) {
+                var b = placedPos[p];
+                if ((x - tw / 2 - 1) < b.x2 && (x + tw / 2 + 1) > b.x1 && Math.abs(y - b.y) < stepY) { hit = true; break; }
+              }
+              if (!hit) break;
+              var nextY = y - stepY;
+              if (nextY < minTopY) break;
+              y = nextY;
+              tries++;
+            }
+            placedPos.push({ x1: x - tw / 2, x2: x + tw / 2, y: y });
+            ctx.textBaseline = 'bottom';
+            ctx.fillStyle = ds._k169TxtCol || (d === 0 ? '#0f172a' : (isVal ? '#047857' : '#92400e'));
+            ctx.fillText(txt, x, y);
+          } else {
+            // Negative value (-1, -2, -₹3.5k): draw clearly BELOW the downward bar in bold crimson red!
+            var ny = Math.min(maxBotY, Math.round(el.y) + 3);
+            var nTries = 0;
+            while (nTries < 4) {
+              var nHit = false;
+              for (var q = 0; q < placedNeg.length; q++) {
+                var nb = placedNeg[q];
+                if ((x - tw / 2 - 1) < nb.x2 && (x + tw / 2 + 1) > nb.x1 && Math.abs(ny - nb.y) < stepY) { nHit = true; break; }
+              }
+              if (!nHit) break;
+              var nextNY = ny + stepY;
+              if (nextNY > maxBotY) break;
+              ny = nextNY;
+              nTries++;
+            }
+            placedNeg.push({ x1: x - tw / 2, x2: x + tw / 2, y: ny });
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = '#dc2626';
+            ctx.fillText(txt, x, ny);
+          }
+        }
+      }
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  // =========================================================================
+  // 4. DYNAMIC GREEN (POSITIVE GROWTH) / RED (NEGATIVE GROWTH) TOTAL BOX
+  // =========================================================================
+  function evalTotalGrowth182(items) {
+    var k = Array.isArray(items) ? items.length : 0;
+    if (k >= 2) {
+      var cy = Number(items[0].val) || 0;
+      var ly = Number(items[1].val) || 0;
+      var isNeg = false;
+      var gTxt = '';
+      if (ly > 0) {
+        var pct = ((cy - ly) / ly) * 100;
+        isNeg = (cy < ly);
+        gTxt = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+      } else if (ly < 0) {
+        var pctN = ((cy - ly) / Math.abs(ly)) * 100;
+        isNeg = (cy < ly);
+        gTxt = (pctN >= 0 ? '+' : '') + pctN.toFixed(1) + '%';
+      } else {
+        if (cy > 0) { isNeg = false; gTxt = '★ NEW'; }
+        else if (cy < 0) { isNeg = true; gTxt = '-100.0%'; }
+        else { isNeg = false; gTxt = '0.0%'; }
+      }
+      return { isNeg: isNeg, gTxt: gTxt };
+    }
+    if (k === 1) {
+      var v0 = Number(items[0].val) || 0;
+      return { isNeg: v0 < 0, gTxt: '' };
+    }
+    return { isNeg: false, gTxt: '' };
+  }
+
+  function drawDynamicTotalBox182(chart) {
+    try {
+      var items = chart && chart._k172TotalItems;
+      if (!Array.isArray(items) || items.length === 0) return;
+      var area = chart.chartArea;
+      if (!area || (area.bottom - area.top) < 30 || (area.right - area.left) < 30) return;
+      var ctx = chart.ctx;
+      if (!ctx) return;
+
+      var k = items.length;
+      var panelW = getPanelWidth182(chart, k);
+      var gap = 12;
+      var boxX = Math.round(area.right + gap);
+      var maxRight = (chart.width || (boxX + panelW)) - 4;
+      if (boxX + panelW > maxRight) panelW = Math.max(70, maxRight - boxX);
+      if (panelW < 62) return;
+
+      var boxTop = Math.round(area.top);
+      var boxBot = Math.round(area.bottom);
+      var boxH = boxBot - boxTop;
+      var isVal = chart._k172IsVal !== undefined ? !!chart._k172IsVal : isValChart182(chart);
+
+      var grInfo = evalTotalGrowth182(items);
+      var isNeg = grInfo.isNeg;
+      chart._k182TotalIsNeg = isNeg;
+      chart._k172HitBox = { x: boxX, y: boxTop, w: panelW, h: boxH };
+
+      // Dynamic Box Palette: Negative Growth = RED BOX | Positive Growth = GREEN BOX
+      var boxBg      = isNeg ? 'rgba(254, 242, 242, 0.84)' : 'rgba(240, 253, 244, 0.88)';
+      var boxStroke  = isNeg ? '#dc2626' : '#16a34a';
+      var hdrBg      = isNeg ? '#dc2626' : '#16a34a';
+      var captionCol = isNeg ? '#dc2626' : '#15803d';
+
+      ctx.save();
+      ctx.fillStyle = boxBg;
+      ctx.strokeStyle = boxStroke;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(boxX, boxTop, panelW, boxH, 7);
+      else ctx.rect(boxX, boxTop, panelW, boxH);
+      ctx.fill();
+      ctx.stroke();
+
+      var hdrH = 18;
+      ctx.fillStyle = hdrBg;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(boxX, boxTop, panelW, hdrH, [6, 6, 0, 0]);
+      else ctx.rect(boxX, boxTop, panelW, hdrH);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 9.5px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TOTAL', boxX + panelW / 2, boxTop + hdrH / 2 + 0.5);
+
+      var maxVal = 0, minVal = 0;
+      for (var m = 0; m < k; m++) {
+        var mv = Number(items[m].val) || 0;
+        if (mv > maxVal) maxVal = mv;
+        if (mv < minVal) minVal = mv;
+      }
+      var hasNegTot = (minVal < 0);
+
+      var padInX = 8;
+      var innerW = Math.max(24, panelW - padInX * 2);
+      var barGap = k > 3 ? 3 : 6;
+      var barW = Math.max(9, Math.min(36, Math.floor((innerW - barGap * (k - 1)) / k)));
+      var groupW = barW * k + barGap * (k - 1);
+      var startX = boxX + Math.round((panelW - groupW) / 2);
+
+      var labelZoneTop = boxTop + hdrH + 3;
+      var barCeilingY  = boxTop + hdrH + 34;
+      var barFloorY    = hasNegTot ? (boxBot - 16) : (boxBot - 2);
+      var availBarH    = Math.max(16, barFloorY - barCeilingY);
+
+      var spanTot = Math.max(1, maxVal - minVal);
+      var zeroY = hasNegTot
+        ? Math.round(barCeilingY + (maxVal / spanTot) * availBarH)
+        : barFloorY;
+
+      if (hasNegTot) {
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(boxX + 4, zeroY + 0.5);
+        ctx.lineTo(boxX + panelW - 4, zeroY + 0.5);
+        ctx.stroke();
+      }
+
+      var ultraTight = (k >= 3 || barW < 28);
+      var placed = [];
+
+      for (var i = 0; i < k; i++) {
+        var it = items[i];
+        var val = Number(it.val) || 0;
+        var bx = startX + i * (barW + barGap);
+        var bh = 0, by = zeroY;
+
+        if (val > 0) {
+          var maxUp = Math.max(4, zeroY - barCeilingY);
+          bh = Math.max(4, Math.round((val / Math.max(1, maxVal)) * maxUp));
+          by = zeroY - bh;
+          ctx.fillStyle = it.bg || '#4f46e5';
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, by, barW, bh, [4, 4, 0, 0]);
+          else ctx.rect(bx, by, barW, bh);
+          ctx.fill();
+        } else if (val < 0) {
+          var maxDn = Math.max(4, barFloorY - zeroY);
+          bh = Math.max(4, Math.round((Math.abs(val) / Math.max(1, Math.abs(minVal))) * maxDn));
+          by = zeroY;
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, by, barW, bh, [0, 0, 4, 4]);
+          else ctx.rect(bx, by, barW, bh);
+          ctx.fill();
+        }
+
+        if (val !== 0) {
+          var txt = fmtCompact182(val, isVal, ultraTight);
+          var fPx = ultraTight ? 8.5 : 9.2;
+          ctx.font = '800 ' + fPx + 'px Inter, Arial, sans-serif';
+          var tw = ctx.measureText(txt).width;
+          if (tw > panelW - 8 && fPx > 7.8) {
+            fPx = 7.8;
+            ctx.font = '800 ' + fPx + 'px Inter, Arial, sans-serif';
+            tw = ctx.measureText(txt).width;
+          }
+
+          var lx = bx + barW / 2;
+          var minLx = boxX + tw / 2 + 4;
+          var maxLx = boxX + panelW - tw / 2 - 4;
+          if (minLx <= maxLx) lx = Math.max(minLx, Math.min(maxLx, lx));
+          else lx = boxX + panelW / 2;
+
+          if (val > 0) {
+            var ly = Math.max(labelZoneTop + fPx + 1, by - 3);
+            for (var p = 0; p < placed.length; p++) {
+              var prev = placed[p];
+              if ((lx - tw / 2 - 2) < prev.x2 && (lx + tw / 2 + 2) > prev.x1 && Math.abs(ly - prev.y) < (fPx + 3)) {
+                ly = Math.max(labelZoneTop + fPx + 1, prev.y - (fPx + 3));
+              }
+            }
+            placed.push({ x1: lx - tw / 2, x2: lx + tw / 2, y: ly });
+            ctx.fillStyle = (i === 0) ? '#1e1b4b' : (i === 1 ? '#065f46' : (it.txtCol || '#92400e'));
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(txt, lx, ly);
+          } else {
+            var nly = Math.min(boxBot - 2, by + bh + 2);
+            ctx.fillStyle = '#dc2626';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(txt, lx, nly);
+          }
+        }
+      }
+
+      var capX = boxX + panelW / 2;
+      var capY = Math.min((chart.height || (boxBot + 24)) - 13, boxBot + 11);
+      ctx.font = '900 10px Inter, Arial, sans-serif';
+      ctx.fillStyle = captionCol;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TOTAL', capX, capY);
+
+      if (grInfo.gTxt && (capY + 11) < (chart.height || (capY + 20))) {
+        ctx.font = '800 9px Inter, Arial, sans-serif';
+        ctx.fillStyle = captionCol;
+        ctx.fillText(grInfo.gTxt, capX, capY + 11);
+      }
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  // Sync hover tooltip border/header color dynamically (Green for positive, Red for negative)
+  document.addEventListener('mousemove', function(ev) {
+    var tip = document.getElementById('k172TotalHoverTip');
+    if (!tip || tip.style.display === 'none') return;
+    var t = ev.target;
+    if (!t || t.tagName !== 'CANVAS' || !window.Chart || typeof window.Chart.getChart !== 'function') return;
+    var ch = window.Chart.getChart(t);
+    if (!ch || ch._k182TotalIsNeg === undefined) return;
+    var neg = !!ch._k182TotalIsNeg;
+    tip.style.borderColor = neg ? '#ef4444' : '#16a34a';
+    var hdr = tip.firstElementChild;
+    if (hdr) hdr.style.color = neg ? '#fca5a5' : '#6ee7b7';
+  }, { passive: true });
+
+  // =========================================================================
+  // 5. HOOK INTO v16.172 & kritoDataLabelsV1652 CLEANLY (ZERO FLICKER!)
+  // =========================================================================
+  function wrapLabelPluginForNegatives182() {
+    if (typeof window.Chart === 'undefined') return;
+    var p = null;
+    try { if (window.Chart.registry && window.Chart.registry.plugins) p = window.Chart.registry.plugins.get('kritoDataLabelsV1652'); } catch (e) {}
+    if (!p && window.Chart.plugins && typeof window.Chart.plugins.getAll === 'function') {
+      var all = window.Chart.plugins.getAll();
+      for (var i = 0; i < all.length; i++) if (all[i] && all[i].id === 'kritoDataLabelsV1652') { p = all[i]; break; }
+    }
+    if (p && typeof p.afterDatasetsDraw === 'function' && !p.afterDatasetsDraw._v16182) {
+      var prevDraw182 = p.afterDatasetsDraw;
+      var wrappedDraw182 = function(chart) {
+        if (isCatBarChart182(chart)) {
+          drawBarLabelsWithNegatives182(chart, isValChart182(chart));
+          return;
+        }
+        return prevDraw182.apply(this, arguments);
+      };
+      wrappedDraw182._v16172 = true;
+      wrappedDraw182._v16182 = true;
+      p.afterDatasetsDraw = wrappedDraw182;
+    }
+  }
+
+  function hookRockSolidPlugin182() {
+    if (typeof window.Chart === 'undefined') return false;
+    wrapLabelPluginForNegatives182();
+    try {
+      var p172 = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoRockSolidChartsV16172');
+      if (!p172) return false;
+
+      if (typeof p172.beforeUpdate === 'function' && !p172.beforeUpdate._v16182) {
+        var origBefore182 = p172.beforeUpdate;
+        var wrappedBefore182 = function(chart) {
+          var res = origBefore182.apply(this, arguments);
+          if (isCatModalChart182(chart)) {
+            ensureNegativeRowsOnTopModalCharts182(chart);
+            lockNegativeScaleAndTicks182(chart);
+            wrapLabelPluginForNegatives182();
+          }
+          return res;
+        };
+        wrappedBefore182._v16181 = true;
+        wrappedBefore182._v16182 = true;
+        p172.beforeUpdate = wrappedBefore182;
+      }
+
+      if (!p172.afterDatasetsDraw || !p172.afterDatasetsDraw._v16182) {
+        var origAfterDs182 = p172.afterDatasetsDraw;
+        var wrappedAfterDs182 = function(chart) {
+          var has52 = false;
+          try { has52 = !!(window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoDataLabelsV1652')); } catch (e) {}
+          if (!has52 && isCatBarChart182(chart)) {
+            drawBarLabelsWithNegatives182(chart, isValChart182(chart));
+            return;
+          }
+          if (typeof origAfterDs182 === 'function') return origAfterDs182.apply(this, arguments);
+        };
+        wrappedAfterDs182._v16182 = true;
+        p172.afterDatasetsDraw = wrappedAfterDs182;
+      }
+
+      if (!p172.afterDraw || !p172.afterDraw._v16182) {
+        var wrappedAfterDraw182 = function(chart) {
+          if (isCatModalChart182(chart)) {
+            chart._k172HasDrawn = true;
+            drawDynamicTotalBox182(chart);
+          }
+        };
+        wrappedAfterDraw182._v16182 = true;
+        p172.afterDraw = wrappedAfterDraw182;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function installRegisterHook182() {
+    if (typeof window.Chart === 'undefined') return;
+    if (!hookRockSolidPlugin182() && typeof window.Chart.register === 'function' && !window.Chart.register._v16182) {
+      var origReg182 = window.Chart.register;
+      window.Chart.register = function() {
+        var res = origReg182.apply(this, arguments);
+        hookRockSolidPlugin182();
+        return res;
+      };
+      window.Chart.register._v16182 = true;
+    }
+  }
+
+  installRegisterHook182();
+  document.addEventListener('DOMContentLoaded', installRegisterHook182);
+  window.addEventListener('load', installRegisterHook182);
+})();
+</script>
 </body>
 </html>
