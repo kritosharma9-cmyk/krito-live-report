@@ -73255,26 +73255,23 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 })();
 </script>
 <!-- ============================================================================
-     ⚡ SURGICAL FIX: ZERO-LATENCY INSTANT CHARTS + ZERO LABEL/GRAPH CUT (v16.171-LIVE)
-     - Replace v16.170-LIVE with this block (or paste right BEFORE </body> — auto-disarms v16.170)
-     - 1. ZERO LATENCY (0ms Frame-1 render): Hooks labels & Red TOTAL Box synchronously
-          inside beforeUpdate / beforeDatasetsDraw (fixes 1st-pic -> 2nd-pic 2-sec lag!)
-     - 2. ZERO OVERLAP / ZERO CUT-OFF across ALL 5 Category Sale Analytics graphs:
-          * Graph 1 & 2: Auto 32% top Y-headroom + smart multi-tier stagger + compact ₹/k labels
-          * Red TOTAL Box: Independent Y-scale + wide clean 2-tier label clearance (zero touching!)
-          * Graph 3 (Doughnut): Fits 100% inside box with compact legend (zero bottom clipping!)
-          * Graph 4 (Growth %): Auto left/right X-headroom so -62.1% never touches category names
-          * Graph 5 (Trend + Add Year): Instant compact labels + Red TOTAL Box on frame 1
+     🔒 SURGICAL FIX: ROCK-SOLID ZERO-FLUCTUATION CHARTS + RED TOTAL BOX (v16.172-LIVE)
+     - Replace v16.170 / v16.171 with this block right BEFORE </body> in live.html
+     - 1. Locks suggestedMax & Red TOTAL Box padding permanently in chart.config.options
+          (removes grace conflict -> permanently stops Y-axis 20k<->25k / 300<->400 jumping!)
+     - 2. Blocks redundant background resize()/update() storms when data & size are unchanged
+     - 3. Zero setInterval, 0ms Frame-1 compact labels, unclipped Doughnut & Growth % charts
      ============================================================================ -->
 <script>
-(function installZeroLatencyCleanChartsV16171() {
-  if (window._kritoV16171ZeroLatInstalled) return;
+(function installRockSolidZeroFluctuationChartsV16172() {
+  if (window._kritoV16172RockSolidInstalled) return;
+  window._kritoV16172RockSolidInstalled = true;
   window._kritoV16171ZeroLatInstalled = true;
   window._kritoV16170SplitTotalInstalled = true;
 
-  if (!document.getElementById('kritoV16171ChartFitCss')) {
+  if (!document.getElementById('kritoV16172ChartFitCss')) {
     var st = document.createElement('style');
-    st.id = 'kritoV16171ChartFitCss';
+    st.id = 'kritoV16172ChartFitCss';
     st.textContent = [
       '.k97-canvas-wrap { height: 258px !important; }',
       '.k169-canvas-wrap { height: 285px !important; }'
@@ -73284,12 +73281,12 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 
   function fmtExactINR(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
   function fmtExactQty(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
-  function parseNum171(s) {
+  function parseNum172(s) {
     var m = String(s || '').replace(/[₹,\s]/g, '').match(/-?\d+(\.\d+)?/);
     return m ? parseFloat(m[0]) : 0;
   }
 
-  function fmtCompact171(v, isVal, ultraTight) {
+  function fmtCompact172(v, isVal, ultraTight) {
     var n = Number(v) || 0, a = Math.abs(n), sg = n < 0 ? '-' : '';
     if (isVal) {
       if (a >= 10000000) return sg + '₹' + (a / 10000000).toFixed(ultraTight ? 1 : 2) + 'Cr';
@@ -73307,10 +73304,27 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     }
   }
 
-  function isValChart171(chart) {
+  function getCid172(chart) {
+    return (chart && chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+  }
+
+  function isCatModalChart172(chart) {
+    var cid = getCid172(chart);
+    return (
+      cid === 'k97ChartValBar' ||
+      cid === 'k97ChartQtyBar' ||
+      cid === 'k97ChartSharePie' ||
+      cid === 'k97ChartGrowthBar' ||
+      cid === 'k169CatTrendChart' ||
+      cid === 'k169CatTrendExpCanvas' ||
+      cid === 'k103ExpandedChartCanvas'
+    );
+  }
+
+  function isValChart172(chart) {
     if (!chart) return true;
     if (chart.config && chart.config._k169IsVal !== undefined) return !!chart.config._k169IsVal;
-    var cid = (chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+    var cid = getCid172(chart);
     if (cid === 'k97ChartQtyBar') return false;
     if (cid === 'k97ChartValBar') return true;
     var ds0 = chart.data && chart.data.datasets && chart.data.datasets[0];
@@ -73320,19 +73334,31 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return true;
   }
 
-  function totalsSig171(list) {
+  function totalsSig172(list) {
     if (!Array.isArray(list)) return '';
     return list.map(function(x) { return (x.label || '') + ':' + Math.round(Number(x.val) || 0); }).join('|');
   }
 
-  function readTableTotalsForTopCharts171(cid, chart) {
+  function fullChartSig172(chart) {
+    try {
+      var lbls = (chart.data && Array.isArray(chart.data.labels)) ? chart.data.labels.join('|') : '';
+      var dss = (chart.data && Array.isArray(chart.data.datasets)) ? chart.data.datasets : [];
+      var dp = [];
+      for (var i = 0; i < dss.length; i++) {
+        dp.push((dss[i].label || '') + ':' + (Array.isArray(dss[i].data) ? dss[i].data.join(',') : ''));
+      }
+      return lbls + '##' + dp.join(';;') + '##' + (chart._k172TotalSig || '');
+    } catch (e) { return ''; }
+  }
+
+  function readTableTotalsForTopCharts172(cid, chart) {
     if (cid !== 'k97ChartValBar' && cid !== 'k97ChartQtyBar') return null;
     var root = document.getElementById('kritoCatSaleModalRootV1697');
     var totTr = root ? root.querySelector('.k129-tbl-card tbody tr.total-row') : null;
     if (!totTr || totTr.children.length < 9) return null;
     var isVal = (cid === 'k97ChartValBar');
-    var cyV = Math.round(parseNum171(totTr.children[isVal ? 2 : 7].textContent));
-    var lyV = Math.round(parseNum171(totTr.children[isVal ? 3 : 8].textContent));
+    var cyV = Math.round(parseNum172(totTr.children[isVal ? 2 : 7].textContent));
+    var lyV = Math.round(parseNum172(totTr.children[isVal ? 3 : 8].textContent));
     var dss = (chart && chart.data && Array.isArray(chart.data.datasets)) ? chart.data.datasets : [];
     return [
       {
@@ -73350,13 +73376,13 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     ];
   }
 
-  function extractAndStripTotal171(chart) {
+  function extractAndStripTotal172(chart) {
     if (!chart || !chart.data || !Array.isArray(chart.data.labels) || !Array.isArray(chart.data.datasets)) return false;
     var cType = (chart.config && chart.config.type) || 'bar';
     if (cType === 'doughnut' || cType === 'pie') return false;
-    if (chart.options && chart.options.indexAxis === 'y') return false;
+    if ((chart.config && chart.config.options && chart.config.options.indexAxis === 'y') || (chart.options && chart.options.indexAxis === 'y')) return false;
 
-    var cid = (chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+    var cid = getCid172(chart);
     var lbls = chart.data.labels;
     var lastIdx = lbls.length - 1;
     var hasTrailingTotal = (lbls.length > 0 && String(lbls[lastIdx] || '').trim().toUpperCase() === 'TOTAL');
@@ -73383,21 +73409,21 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         if (ds2 && Array.isArray(ds2.backgroundColor) && ds2.backgroundColor.length > lbls.length) ds2.backgroundColor.pop();
       }
     } else if (cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar') {
-      items = readTableTotalsForTopCharts171(cid, chart);
+      items = readTableTotalsForTopCharts172(cid, chart);
     }
 
     if (!items || !items.length) return false;
-    var newSig = totalsSig171(items);
-    var changed = (newSig !== (chart._k171TotalSig || ''));
-    chart._k171TotalItems = items;
-    chart._k171TotalSig = newSig;
-    chart._k171IsVal = isValChart171(chart);
+    var newSig = totalsSig172(items);
+    var changed = (newSig !== (chart._k172TotalSig || ''));
+    chart._k172TotalItems = items;
+    chart._k172TotalSig = newSig;
+    chart._k172IsVal = isValChart172(chart);
     return changed;
   }
 
-  function syncExpandedTotals171(chart) {
-    if (!chart || !chart.canvas || chart.canvas.id !== 'k103ExpandedChartCanvas') return;
-    if (chart._k171TotalItems && chart._k171TotalItems.length) return;
+  function syncExpandedTotals172(chart) {
+    if (!chart || getCid172(chart) !== 'k103ExpandedChartCanvas') return;
+    if (chart._k172TotalItems && chart._k172TotalItems.length) return;
     if (typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') return;
     var cType = (chart.config && chart.config.type) || 'bar';
     if (cType === 'doughnut' || cType === 'pie' || (chart.options && chart.options.indexAxis === 'y')) return;
@@ -73405,23 +73431,42 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     if (!ds0) return;
     var srcId = (String(ds0.label || '').indexOf('₹') !== -1 || /VAL/i.test(String(ds0.label || ''))) ? 'k97ChartValBar' : 'k97ChartQtyBar';
     var srcCh = window.Chart.getChart(srcId);
-    if (srcCh && srcCh._k171TotalItems && srcCh._k171TotalItems.length) {
-      chart._k171TotalItems = srcCh._k171TotalItems.slice();
-      chart._k171TotalSig = srcCh._k171TotalSig;
-      chart._k171IsVal = srcCh._k171IsVal;
+    if (srcCh && srcCh._k172TotalItems && srcCh._k172TotalItems.length) {
+      chart._k172TotalItems = srcCh._k172TotalItems.slice();
+      chart._k172TotalSig = srcCh._k172TotalSig;
+      chart._k172IsVal = srcCh._k172IsVal;
     }
   }
 
-  function applyAntiClipAxesAndLayout171(chart) {
-    if (!chart || !chart.canvas || !chart.options) return;
-    var cid = String(chart.canvas.id || '');
-    var isCatBar = (cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar' || cid === 'k169CatTrendChart' || cid === 'k169CatTrendExpCanvas');
-    var isExpBar = (cid === 'k103ExpandedChartCanvas' && ((chart.config && chart.config.type) || 'bar') === 'bar' && (!chart.options.indexAxis || chart.options.indexAxis === 'x'));
-    var isPie = (cid === 'k97ChartSharePie' || (cid === 'k103ExpandedChartCanvas' && ((chart.config && chart.config.type) === 'doughnut' || (chart.config && chart.config.type) === 'pie')));
-    var isGrowth = (cid === 'k97ChartGrowthBar' || (cid === 'k103ExpandedChartCanvas' && chart.options.indexAxis === 'y'));
+  function getPanelWidth172(chart, k) {
+    var cw = (chart && chart.canvas && chart.canvas.parentElement && chart.canvas.parentElement.clientWidth)
+      ? chart.canvas.parentElement.clientWidth
+      : ((chart && chart.width) ? chart.width : 500);
+    var desired = k <= 1 ? 86 : (k === 2 ? 122 : Math.min(220, k * 44 + 26));
+    return Math.max(80, Math.min(desired, Math.floor(cw * 0.28)));
+  }
+
+  // Permanently lock options in chart.config.options (plain source object) so scale NEVER flips!
+  function lockPersistentConfigOptions172(chart) {
+    if (!chart || !chart.config) return;
+    if (!chart.config.options) chart.config.options = {};
+    var cOpt = chart.config.options;
+    var rOpt = chart.options || null;
+    var cid = getCid172(chart);
+    var dpr = window.devicePixelRatio || 1;
+
+    cOpt.animation = false;
+    cOpt.devicePixelRatio = dpr;
+    if (cOpt.animations === false) delete cOpt.animations;
+
+    var cType = chart.config.type || 'bar';
+    var isHoriz = (cOpt.indexAxis === 'y') || (rOpt && rOpt.indexAxis === 'y');
+    var isCatBar = (cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar' || cid === 'k169CatTrendChart' || cid === 'k169CatTrendExpCanvas' || (cid === 'k103ExpandedChartCanvas' && cType === 'bar' && !isHoriz));
+    var isPie = (cid === 'k97ChartSharePie' || (cid === 'k103ExpandedChartCanvas' && (cType === 'doughnut' || cType === 'pie')));
+    var isGrowth = (cid === 'k97ChartGrowthBar' || (cid === 'k103ExpandedChartCanvas' && isHoriz));
 
     try {
-      if (isCatBar || isExpBar) {
+      if (isCatBar) {
         var maxV = 0;
         var dss = (chart.data && Array.isArray(chart.data.datasets)) ? chart.data.datasets : [];
         for (var d = 0; d < dss.length; d++) {
@@ -73431,16 +73476,29 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
             if (v > maxV) maxV = v;
           }
         }
-        if (maxV > 0 && chart.options.scales && chart.options.scales.y) {
-          chart.options.scales.y.suggestedMax = maxV * 1.32;
-          chart.options.scales.y.grace = '12%';
+        var fixedMax = maxV > 0 ? Math.ceil(maxV * 1.25) : undefined;
+        if (!cOpt.scales) cOpt.scales = {};
+        if (!cOpt.scales.y) cOpt.scales.y = { beginAtZero: true };
+        cOpt.scales.y.beginAtZero = true;
+        delete cOpt.scales.y.grace;
+        if (fixedMax !== undefined) cOpt.scales.y.suggestedMax = fixedMax;
+
+        if (rOpt && rOpt.scales && rOpt.scales.y) {
+          delete rOpt.scales.y.grace;
+          if (fixedMax !== undefined) rOpt.scales.y.suggestedMax = fixedMax;
         }
+
+        var hasTot = !!(chart._k172TotalItems && chart._k172TotalItems.length > 0);
+        var padR = hasTot ? (getPanelWidth172(chart, chart._k172TotalItems.length) + 18) : 12;
+        cOpt.layout = { padding: { top: 28, right: padR, bottom: 18, left: 4 } };
+        if (rOpt) rOpt.layout = { padding: { top: 28, right: padR, bottom: 18, left: 4 } };
       } else if (isPie) {
-        chart.options.layout = { padding: { top: 6, right: 6, bottom: 10, left: 6 } };
-        if (chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
-          chart.options.plugins.legend.labels.font = { size: cid === 'k103ExpandedChartCanvas' ? 12 : 9.5, weight: '700' };
-          chart.options.plugins.legend.labels.padding = cid === 'k103ExpandedChartCanvas' ? 10 : 5;
-          chart.options.plugins.legend.labels.boxWidth = cid === 'k103ExpandedChartCanvas' ? 14 : 10;
+        cOpt.layout = { padding: { top: 6, right: 6, bottom: 10, left: 6 } };
+        if (rOpt) rOpt.layout = { padding: { top: 6, right: 6, bottom: 10, left: 6 } };
+        if (cOpt.plugins && cOpt.plugins.legend && cOpt.plugins.legend.labels) {
+          cOpt.plugins.legend.labels.font = { size: cid === 'k103ExpandedChartCanvas' ? 12 : 9.5, weight: '700' };
+          cOpt.plugins.legend.labels.padding = cid === 'k103ExpandedChartCanvas' ? 10 : 5;
+          cOpt.plugins.legend.labels.boxWidth = cid === 'k103ExpandedChartCanvas' ? 14 : 10;
         }
       } else if (isGrowth) {
         var minG = 0, maxG = 0;
@@ -73451,24 +73509,25 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
           if (gv > maxG) maxG = gv;
         }
         var span = Math.max(100, maxG - minG);
-        if (chart.options.scales && chart.options.scales.x) {
-          if (minG < 0) chart.options.scales.x.suggestedMin = Math.floor((minG - span * 0.28) / 10) * 10;
-          if (maxG > 0) chart.options.scales.x.suggestedMax = Math.ceil((maxG + span * 0.28) / 10) * 10;
+        if (!cOpt.scales) cOpt.scales = {};
+        if (!cOpt.scales.x) cOpt.scales.x = {};
+        if (minG < 0) cOpt.scales.x.suggestedMin = Math.floor((minG - span * 0.28) / 10) * 10;
+        if (maxG > 0) cOpt.scales.x.suggestedMax = Math.ceil((maxG + span * 0.28) / 10) * 10;
+        cOpt.layout = { padding: { top: 6, right: 16, bottom: 6, left: 6 } };
+        if (rOpt) {
+          if (rOpt.scales && rOpt.scales.x) {
+            if (minG < 0) rOpt.scales.x.suggestedMin = cOpt.scales.x.suggestedMin;
+            if (maxG > 0) rOpt.scales.x.suggestedMax = cOpt.scales.x.suggestedMax;
+          }
+          rOpt.layout = { padding: { top: 6, right: 16, bottom: 6, left: 6 } };
         }
-        chart.options.layout = { padding: { top: 6, right: 16, bottom: 6, left: 6 } };
       }
     } catch (e) {}
   }
 
-  function getPanelWidth171(chart, k) {
-    var cw = (chart && chart.width) ? chart.width : 500;
-    var desired = k <= 1 ? 86 : (k === 2 ? 122 : Math.min(220, k * 44 + 26));
-    return Math.max(80, Math.min(desired, Math.floor(cw * 0.28)));
-  }
-
-  function drawSplitTotalBox171(chart) {
+  function drawSplitTotalBox172(chart) {
     try {
-      var items = chart && chart._k171TotalItems;
+      var items = chart && chart._k172TotalItems;
       if (!Array.isArray(items) || items.length === 0) return;
       var area = chart.chartArea;
       if (!area || (area.bottom - area.top) < 30 || (area.right - area.left) < 30) return;
@@ -73476,7 +73535,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       if (!ctx) return;
 
       var k = items.length;
-      var panelW = getPanelWidth171(chart, k);
+      var panelW = getPanelWidth172(chart, k);
       var gap = 12;
       var boxX = Math.round(area.right + gap);
       var maxRight = (chart.width || (boxX + panelW)) - 4;
@@ -73486,9 +73545,9 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       var boxTop = Math.round(area.top);
       var boxBot = Math.round(area.bottom);
       var boxH = boxBot - boxTop;
-      var isVal = chart._k171IsVal !== undefined ? !!chart._k171IsVal : isValChart171(chart);
+      var isVal = chart._k172IsVal !== undefined ? !!chart._k172IsVal : isValChart172(chart);
 
-      chart._k171HitBox = { x: boxX, y: boxTop, w: panelW, h: boxH };
+      chart._k172HitBox = { x: boxX, y: boxTop, w: panelW, h: boxH };
 
       ctx.save();
       ctx.fillStyle = 'rgba(254, 242, 242, 0.78)';
@@ -73547,7 +73606,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         }
 
         if (it.val > 0) {
-          var txt = fmtCompact171(it.val, isVal, ultraTight);
+          var txt = fmtCompact172(it.val, isVal, ultraTight);
           var fPx = ultraTight ? 8.5 : 9.2;
           ctx.font = '800 ' + fPx + 'px Inter, Arial, sans-serif';
           var tw = ctx.measureText(txt).width;
@@ -73600,31 +73659,31 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     } catch (e) {}
   }
 
-  var tipEl171 = null;
-  function ensureTipEl171() {
-    if (tipEl171 && document.body.contains(tipEl171)) return tipEl171;
-    tipEl171 = document.createElement('div');
-    tipEl171.id = 'k171TotalHoverTip';
-    tipEl171.style.cssText = 'position:fixed;z-index:100210;pointer-events:none;display:none;background:rgba(15,23,42,0.95);color:#ffffff;padding:8px 11px;border-radius:8px;border:1.5px solid #ef4444;box-shadow:0 10px 26px rgba(0,0,0,0.35);font-size:11.5px;font-weight:700;line-height:1.45;white-space:nowrap;';
-    document.body.appendChild(tipEl171);
-    return tipEl171;
+  var tipEl172 = null;
+  function ensureTipEl172() {
+    if (tipEl172 && document.body.contains(tipEl172)) return tipEl172;
+    tipEl172 = document.createElement('div');
+    tipEl172.id = 'k172TotalHoverTip';
+    tipEl172.style.cssText = 'position:fixed;z-index:100220;pointer-events:none;display:none;background:rgba(15,23,42,0.95);color:#ffffff;padding:8px 11px;border-radius:8px;border:1.5px solid #ef4444;box-shadow:0 10px 26px rgba(0,0,0,0.35);font-size:11.5px;font-weight:700;line-height:1.45;white-space:nowrap;';
+    document.body.appendChild(tipEl172);
+    return tipEl172;
   }
 
   document.addEventListener('mousemove', function(ev) {
     var t = ev.target;
     if (!t || t.tagName !== 'CANVAS' || typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') {
-      if (tipEl171) tipEl171.style.display = 'none';
+      if (tipEl172) tipEl172.style.display = 'none';
       return;
     }
     var ch = window.Chart.getChart(t);
-    if (!ch || !ch._k171HitBox || !ch._k171TotalItems || !ch._k171TotalItems.length) {
-      if (tipEl171) tipEl171.style.display = 'none';
+    if (!ch || !ch._k172HitBox || !ch._k172TotalItems || !ch._k172TotalItems.length) {
+      if (tipEl172) tipEl172.style.display = 'none';
       return;
     }
     var rect = t.getBoundingClientRect();
-    var mx = ev.clientX - rect.left, my = ev.clientY - rect.top, hb = ch._k171HitBox;
+    var mx = ev.clientX - rect.left, my = ev.clientY - rect.top, hb = ch._k172HitBox;
     if (mx >= hb.x && mx <= hb.x + hb.w && my >= hb.y && my <= hb.y + hb.h) {
-      var tip = ensureTipEl171(), isVal = !!ch._k171IsVal, items = ch._k171TotalItems;
+      var tip = ensureTipEl172(), isVal = !!ch._k172IsVal, items = ch._k172TotalItems;
       var lines = ['<div style="color:#fca5a5;font-size:10.5px;font-weight:900;margin-bottom:3px;border-bottom:1px solid rgba(255,255,255,0.16);padding-bottom:2px;">📊 OVERALL TOTAL</div>'];
       for (var i = 0; i < items.length; i++) {
         lines.push('<div><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + (items[i].bg || '#6366f1') + ';margin-right:6px;"></span>' + items[i].label + ': <b style="color:#f8fafc;">' + (isVal ? fmtExactINR(items[i].val) : (fmtExactQty(items[i].val) + ' Pcs')) + '</b></div>');
@@ -73639,12 +73698,12 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       if (left < 8) left = ev.clientX + 14;
       tip.style.left = left + 'px';
       tip.style.top = Math.max(8, Math.min(window.innerHeight - tip.offsetHeight - 8, ev.clientY - 24)) + 'px';
-    } else if (tipEl171) {
-      tipEl171.style.display = 'none';
+    } else if (tipEl172) {
+      tipEl172.style.display = 'none';
     }
   }, { passive: true });
 
-  function drawCleanBarLabels171(chart, isVal) {
+  function drawCleanBarLabels172(chart, isVal) {
     try {
       var ctx = chart.ctx; if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
       var area = chart.chartArea || { top: 20, bottom: chart.height, left: 0, right: chart.width };
@@ -73672,7 +73731,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
           var el = meta.data[i];
           if (!el || !isFinite(el.x) || !isFinite(el.y)) continue;
 
-          var txt = fmtCompact171(v, isVal, ultraTight);
+          var txt = fmtCompact172(v, isVal, ultraTight);
           var tw = ctx.measureText(txt).width + 3;
           var nudge = (dsCount === 2) ? (d === 0 ? -1.5 : 1.5) : 0;
           var x = Math.round(el.x + nudge);
@@ -73687,10 +73746,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
             var hit = false;
             for (var p = 0; p < placed.length; p++) {
               var b = placed[p];
-              if ((x - tw / 2 - 1) < b.x2 && (x + tw / 2 + 1) > b.x1 && Math.abs(y - b.y) < stepY) {
-                hit = true;
-                break;
-              }
+              if ((x - tw / 2 - 1) < b.x2 && (x + tw / 2 + 1) > b.x1 && Math.abs(y - b.y) < stepY) { hit = true; break; }
             }
             if (!hit) break;
             var nextY = y - stepY;
@@ -73698,7 +73754,6 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
             y = nextY;
             tries++;
           }
-
           placed.push({ x1: x - tw / 2, x2: x + tw / 2, y: y });
           ctx.fillStyle = ds._k169TxtCol || (d === 0 ? '#0f172a' : (isVal ? '#047857' : '#92400e'));
           ctx.fillText(txt, x, y);
@@ -73708,7 +73763,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     } catch (e) {}
   }
 
-  function drawCleanGrowthLabels171(chart) {
+  function drawCleanGrowthLabels172(chart) {
     try {
       var ctx = chart.ctx; if (!ctx || !chart.data || !Array.isArray(chart.data.datasets)) return;
       var area = chart.chartArea || { left: 0, right: chart.width, top: 0, bottom: chart.height };
@@ -73729,32 +73784,18 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         var tw = ctx.measureText(lbl).width;
 
         if (v < 0) {
-          if (el.x - tw - 5 >= area.left + 2) {
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#b91c1c';
-            ctx.fillText(lbl, el.x - 5, el.y);
-          } else {
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#b91c1c';
-            ctx.fillText(lbl, Math.max(area.left + 3, el.x + 5), el.y);
-          }
+          if (el.x - tw - 5 >= area.left + 2) { ctx.textAlign = 'right'; ctx.fillStyle = '#b91c1c'; ctx.fillText(lbl, el.x - 5, el.y); }
+          else { ctx.textAlign = 'left'; ctx.fillStyle = '#b91c1c'; ctx.fillText(lbl, Math.max(area.left + 3, el.x + 5), el.y); }
         } else {
-          if (el.x + tw + 6 <= area.right - 2) {
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#065f46';
-            ctx.fillText(lbl, el.x + 5, el.y);
-          } else {
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(lbl, el.x - 5, el.y);
-          }
+          if (el.x + tw + 6 <= area.right - 2) { ctx.textAlign = 'left'; ctx.fillStyle = '#065f46'; ctx.fillText(lbl, el.x + 5, el.y); }
+          else { ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.fillText(lbl, el.x - 5, el.y); }
         }
       }
       ctx.restore();
     } catch (e) {}
   }
 
-  function ensureLabelPluginWrappedNow171() {
+  function ensureLabelPluginWrappedNow172() {
     if (typeof window.Chart === 'undefined') return;
     var p = null;
     try { if (window.Chart.registry && window.Chart.registry.plugins) p = window.Chart.registry.plugins.get('kritoDataLabelsV1652'); } catch (e) {}
@@ -73762,27 +73803,27 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       var all = window.Chart.plugins.getAll();
       for (var i = 0; i < all.length; i++) if (all[i] && all[i].id === 'kritoDataLabelsV1652') { p = all[i]; break; }
     }
-    if (!p || typeof p.afterDatasetsDraw !== 'function' || p.afterDatasetsDraw._v16171) return;
+    if (!p || typeof p.afterDatasetsDraw !== 'function' || p.afterDatasetsDraw._v16172) return;
 
     var prevDraw = p.afterDatasetsDraw;
     p.afterDatasetsDraw = function(chart) {
-      var cid = (chart && chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+      var cid = getCid172(chart);
       if (cid === 'k169CatTrendChart' || cid === 'k169CatTrendExpCanvas' || cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar') {
-        drawCleanBarLabels171(chart, isValChart171(chart));
+        drawCleanBarLabels172(chart, isValChart172(chart));
         return;
       }
       if (cid === 'k97ChartGrowthBar') {
-        drawCleanGrowthLabels171(chart);
+        drawCleanGrowthLabels172(chart);
         return;
       }
       return prevDraw.apply(this, arguments);
     };
-    p.afterDatasetsDraw._v16171 = true;
+    p.afterDatasetsDraw._v16172 = true;
   }
 
-  function disarmOldPlugins171() {
+  function disarmOldPlugins172() {
     if (typeof window.Chart === 'undefined' || !window.Chart.registry || !window.Chart.registry.plugins) return;
-    ['kritoTotalRedBoxV16169', 'kritoSplitScaleTotalBoxV16170', 'kritoFifthLblV16169B'].forEach(function(pid) {
+    ['kritoTotalRedBoxV16169', 'kritoSplitScaleTotalBoxV16170', 'kritoZeroLatencyCleanV16171', 'kritoFifthLblV16169B', 'kritoGlobalChartLockV16166'].forEach(function(pid) {
       try {
         var op = window.Chart.registry.plugins.get(pid);
         if (op) {
@@ -73796,95 +73837,127 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     });
   }
 
-  function installZeroLatencyEngine171() {
+  function installRockSolidEngine172() {
     if (typeof window.Chart === 'undefined') return false;
-    disarmOldPlugins171();
-    ensureLabelPluginWrappedNow171();
+    disarmOldPlugins172();
+    ensureLabelPluginWrappedNow172();
 
-    if (typeof window.Chart.register === 'function' && !window.Chart.register._v16171) {
+    if (typeof window.Chart.register === 'function' && !window.Chart.register._v16172) {
       var origReg = window.Chart.register;
       window.Chart.register = function() {
         var res = origReg.apply(this, arguments);
-        disarmOldPlugins171();
-        ensureLabelPluginWrappedNow171();
+        disarmOldPlugins172();
+        ensureLabelPluginWrappedNow172();
         return res;
       };
-      window.Chart.register._v16171 = true;
+      window.Chart.register._v16172 = true;
     }
 
     try {
-      var exists = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoZeroLatencyCleanV16171');
+      var exists = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoRockSolidChartsV16172');
       if (!exists && typeof window.Chart.register === 'function') {
         window.Chart.register({
-          id: 'kritoZeroLatencyCleanV16171',
+          id: 'kritoRockSolidChartsV16172',
           beforeUpdate: function(chart) {
-            disarmOldPlugins171();
-            ensureLabelPluginWrappedNow171();
-            extractAndStripTotal171(chart);
-            syncExpandedTotals171(chart);
-            applyAntiClipAxesAndLayout171(chart);
+            disarmOldPlugins172();
+            ensureLabelPluginWrappedNow172();
+            if (!isCatModalChart172(chart)) return;
+            extractAndStripTotal172(chart);
+            syncExpandedTotals172(chart);
+            lockPersistentConfigOptions172(chart);
           },
-          beforeLayout: function(chart) {
-            try {
-              syncExpandedTotals171(chart);
-              if (chart && chart._k171TotalItems && chart._k171TotalItems.length > 0 && chart.options) {
-                var pw = getPanelWidth171(chart, chart._k171TotalItems.length);
-                if (!chart.options.layout) chart.options.layout = {};
-                if (!chart.options.layout.padding || typeof chart.options.layout.padding !== 'object') {
-                  chart.options.layout.padding = { top: 28, right: pw + 18, bottom: 18, left: 4 };
-                } else {
-                  chart.options.layout.padding.right = pw + 18;
-                  if ((chart.options.layout.padding.bottom || 0) < 18) chart.options.layout.padding.bottom = 18;
-                }
-              }
-            } catch (e) {}
-          },
-          beforeDatasetsDraw: function(chart) {
-            ensureLabelPluginWrappedNow171();
+          beforeDatasetsDraw: function() {
+            ensureLabelPluginWrappedNow172();
           },
           afterDatasetsDraw: function(chart) {
             var has52 = false;
             try { has52 = !!(window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoDataLabelsV1652')); } catch (e) {}
             if (!has52) {
-              var cid = (chart && chart.canvas && chart.canvas.id) ? String(chart.canvas.id) : '';
+              var cid = getCid172(chart);
               if (cid === 'k169CatTrendChart' || cid === 'k169CatTrendExpCanvas' || cid === 'k97ChartValBar' || cid === 'k97ChartQtyBar') {
-                drawCleanBarLabels171(chart, isValChart171(chart));
+                drawCleanBarLabels172(chart, isValChart172(chart));
               } else if (cid === 'k97ChartGrowthBar') {
-                drawCleanGrowthLabels171(chart);
+                drawCleanGrowthLabels172(chart);
               }
             }
           },
           afterDraw: function(chart) {
-            drawSplitTotalBox171(chart);
+            if (isCatModalChart172(chart)) {
+              chart._k172HasDrawn = true;
+              drawSplitTotalBox172(chart);
+            }
           }
         });
       }
     } catch (e) {}
 
     var proto = window.Chart.prototype;
-    if (proto && typeof proto.update === 'function' && !proto.update._v16171) {
-      var prevU = proto.update;
-      var wU = function() {
-        ensureLabelPluginWrappedNow171();
-        if (this && this.data && Array.isArray(this.data.labels) && this.data.labels.length > 0) {
-          var lastL = String(this.data.labels[this.data.labels.length - 1] || '').trim().toUpperCase();
-          if (lastL === 'TOTAL') {
-            var hadPrev = !!(this._k171TotalItems && this._k171TotalItems.length);
-            var changed = extractAndStripTotal171(this);
-            if (hadPrev && !changed) return;
+    if (proto && typeof proto.resize === 'function' && !proto.resize._v16172) {
+      var prevR = proto.resize;
+      var wR = function(w, h) {
+        if (isCatModalChart172(this) && w === undefined && h === undefined && this.canvas && this.canvas.parentElement) {
+          var pw = this.canvas.parentElement.clientWidth || 0;
+          var ph = this.canvas.parentElement.clientHeight || 0;
+          var dpr = window.devicePixelRatio || 1;
+          // Skip redundant background resize storms when container dimensions haven't changed!
+          if (
+            this._k172HasDrawn &&
+            this.canvas.width >= 40 && this.canvas.height >= 40 &&
+            Math.abs(pw - (this._k172LastPW || 0)) <= 2 &&
+            Math.abs(ph - (this._k172LastPH || 0)) <= 2 &&
+            Math.abs((this.currentDevicePixelRatio || dpr) - dpr) < 0.05
+          ) {
+            return;
           }
+          this._k172LastPW = pw;
+          this._k172LastPH = ph;
+          lockPersistentConfigOptions172(this);
+        }
+        return prevR.apply(this, arguments);
+      };
+      wR._v16172 = true;
+      proto.resize = wR;
+    }
+
+    if (proto && typeof proto.update === 'function' && !proto.update._v16172) {
+      var prevU = proto.update;
+      var wU = function(mode) {
+        ensureLabelPluginWrappedNow172();
+        if (isCatModalChart172(this)) {
+          extractAndStripTotal172(this);
+          syncExpandedTotals172(this);
+          lockPersistentConfigOptions172(this);
+
+          var sig = fullChartSig172(this);
+          var pw = (this.canvas && this.canvas.parentElement) ? (this.canvas.parentElement.clientWidth || 0) : 0;
+          var ph = (this.canvas && this.canvas.parentElement) ? (this.canvas.parentElement.clientHeight || 0) : 0;
+
+          // Skip redundant background updates when data, totals & size are identical!
+          if (
+            mode !== 'active' &&
+            this._k172HasDrawn &&
+            this._k172LastSig === sig &&
+            Math.abs(pw - (this._k172LastPW || 0)) <= 2 &&
+            Math.abs(ph - (this._k172LastPH || 0)) <= 2 &&
+            this.canvas && this.canvas.width >= 40 && this.canvas.height >= 40
+          ) {
+            return;
+          }
+          this._k172LastSig = sig;
+          this._k172LastPW = pw;
+          this._k172LastPH = ph;
         }
         return prevU.apply(this, arguments);
       };
-      wU._v16171 = true;
+      wU._v16172 = true;
       proto.update = wU;
     }
     return true;
   }
 
-  installZeroLatencyEngine171();
-  document.addEventListener('DOMContentLoaded', installZeroLatencyEngine171);
-  window.addEventListener('load', installZeroLatencyEngine171);
+  installRockSolidEngine172();
+  document.addEventListener('DOMContentLoaded', installRockSolidEngine172);
+  window.addEventListener('load', installRockSolidEngine172);
 })();
 </script>
 </body>
