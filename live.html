@@ -75760,5 +75760,59 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   });
 })();
 </script>
+<!-- ============================================================================
+     🔧 SURGICAL FIX: PLANNING MATRIX HEADER OFFSET & 1ST ROW CUT FIX (v16.177-LIVE)
+     - Paste right AFTER v16.176-LIVE & directly BEFORE </body> in live.html
+     - Fixes white gap above header & stops dark header bar from cutting 1st row (SHIRTS)
+     - Strictly scoped ONLY to #kritoAsaRootV16126 table.k126-plan-tbl (0% change elsewhere!)
+     ============================================================================ -->
+<script>
+(function fixPlanningMatrixHeaderCutV16177() {
+  if (window._kritoV16177PlanHdrCutFixInstalled) return;
+  window._kritoV16177PlanHdrCutFixInstalled = true;
+
+  if (!document.getElementById('kritoV16177PlanHdrCutCss')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16177PlanHdrCutCss';
+    st.textContent = [
+      '#kritoAsaRootV16126 table.k126-plan-tbl { border-collapse: collapse !important; margin-top: 0 !important; }',
+      '#kritoAsaRootV16126 table.k126-plan-tbl > tfoot.krito-top-total-tfoot-v1639, #kritoAsaRootV16126 table.k126-plan-tbl > thead > tr.k117-excel-sub-row { display: none !important; height: 0 !important; }',
+      '#kritoAsaRootV16126 table.k126-plan-tbl > thead { display: table-header-group !important; }',
+      '#kritoAsaRootV16126 table.k126-plan-tbl > thead > tr > th { position: static !important; top: auto !important; left: auto !important; z-index: auto !important; }',
+      '#kritoAsaRootV16126 table.k126-plan-tbl > tbody > tr.k126-tot { display: table-row !important; }'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function cleanPlanMatrixHeader177() {
+    var tbl = document.querySelector('#kritoAsaRootV16126 table.k126-plan-tbl');
+    if (!tbl) return;
+    tbl.classList.remove('krito-has-top-total-v1639');
+    tbl.style.removeProperty('--krito-top-tot-h-v1639');
+    var tf = tbl.querySelector('tfoot.krito-top-total-tfoot-v1639');
+    if (tf) tf.remove();
+    var ths = tbl.querySelectorAll('thead th');
+    for (var i = 0; i < ths.length; i++) {
+      ths[i].style.removeProperty('top');
+      ths[i].style.removeProperty('position');
+      ths[i].style.removeProperty('left');
+    }
+    var totTr = tbl.querySelector('tbody tr.k126-tot');
+    if (totTr) totTr.classList.remove('krito-bottom-tot-hidden-v1639');
+  }
+
+  ['click', 'change'].forEach(function(evName) {
+    document.addEventListener(evName, function() {
+      setTimeout(cleanPlanMatrixHeader177, 160);
+      setTimeout(cleanPlanMatrixHeader177, 360);
+    }, true);
+  });
+  window.addEventListener('load', function() {
+    setTimeout(cleanPlanMatrixHeader177, 600);
+    setTimeout(cleanPlanMatrixHeader177, 1200);
+  });
+  setTimeout(cleanPlanMatrixHeader177, 250);
+})();
+</script>
 </body>
 </html>
