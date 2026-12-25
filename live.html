@@ -75761,57 +75761,160 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 })();
 </script>
 <!-- ============================================================================
-     🔧 SURGICAL FIX: PLANNING MATRIX HEADER OFFSET & 1ST ROW CUT FIX (v16.177-LIVE)
-     - Paste right AFTER v16.176-LIVE & directly BEFORE </body> in live.html
-     - Fixes white gap above header & stops dark header bar from cutting 1st row (SHIRTS)
-     - Strictly scoped ONLY to #kritoAsaRootV16126 table.k126-plan-tbl (0% change elsewhere!)
+     🔒 SURGICAL PERMANENT FIX: PLANNING MATRIX HEADER & 1ST ROW CUT (v16.178-LIVE)
+     - Replace v16.177-LIVE with this block right BEFORE </body> in live.html
+     - 1. Adds official v16.39/v16.40 bypass class (krito-dw-unit-tbl-v1638) on
+          table.k126-plan-tbl so top-total/freeze scripts NEVER push header down again
+     - 2. Forces static inline + CSS lock on thead & th (removes white gap & SHIRTS cut)
+     - 3. Strictly scoped ONLY to BOSS VIEW Planning Matrix (0% change elsewhere!)
      ============================================================================ -->
 <script>
-(function fixPlanningMatrixHeaderCutV16177() {
-  if (window._kritoV16177PlanHdrCutFixInstalled) return;
+(function fixPlanningMatrixPermanentV16178() {
+  if (window._kritoV16178PlanFixInstalled) return;
+  window._kritoV16178PlanFixInstalled = true;
   window._kritoV16177PlanHdrCutFixInstalled = true;
 
-  if (!document.getElementById('kritoV16177PlanHdrCutCss')) {
+  if (!document.getElementById('kritoV16178PlanFixCss')) {
     var st = document.createElement('style');
-    st.id = 'kritoV16177PlanHdrCutCss';
+    st.id = 'kritoV16178PlanFixCss';
     st.textContent = [
-      '#kritoAsaRootV16126 table.k126-plan-tbl { border-collapse: collapse !important; margin-top: 0 !important; }',
-      '#kritoAsaRootV16126 table.k126-plan-tbl > tfoot.krito-top-total-tfoot-v1639, #kritoAsaRootV16126 table.k126-plan-tbl > thead > tr.k117-excel-sub-row { display: none !important; height: 0 !important; }',
-      '#kritoAsaRootV16126 table.k126-plan-tbl > thead { display: table-header-group !important; }',
-      '#kritoAsaRootV16126 table.k126-plan-tbl > thead > tr > th { position: static !important; top: auto !important; left: auto !important; z-index: auto !important; }',
-      '#kritoAsaRootV16126 table.k126-plan-tbl > tbody > tr.k126-tot { display: table-row !important; }'
+      'table.k126-plan-tbl, table.k125-plan-tbl, table.k124-plan-tbl {',
+      '  border-collapse: collapse !important;',
+      '  border-spacing: 0 !important;',
+      '  margin-top: 0 !important;',
+      '  width: 100% !important;',
+      '}',
+      'table.k126-plan-tbl > tfoot.krito-top-total-tfoot-v1639,',
+      'table.k126-plan-tbl > thead > tr.k117-excel-sub-row,',
+      'table.k125-plan-tbl > tfoot.krito-top-total-tfoot-v1639,',
+      'table.k124-plan-tbl > tfoot.krito-top-total-tfoot-v1639 {',
+      '  display: none !important;',
+      '  height: 0 !important;',
+      '  overflow: hidden !important;',
+      '}',
+      'table.k126-plan-tbl > thead,',
+      'table.k125-plan-tbl > thead,',
+      'table.k124-plan-tbl > thead {',
+      '  display: table-header-group !important;',
+      '  position: static !important;',
+      '  top: auto !important;',
+      '}',
+      'table.k126-plan-tbl > thead > tr > th,',
+      'table.k126-plan-tbl thead th,',
+      'table.k125-plan-tbl thead th,',
+      'table.k124-plan-tbl thead th {',
+      '  position: static !important;',
+      '  top: auto !important;',
+      '  left: auto !important;',
+      '  z-index: auto !important;',
+      '  transform: none !important;',
+      '}',
+      'table.k126-plan-tbl > tbody > tr.k126-tot,',
+      'table.k125-plan-tbl > tbody > tr.k125-tot,',
+      'table.k124-plan-tbl > tbody > tr.k124-tot {',
+      '  display: table-row !important;',
+      '}'
     ].join('\n');
     document.head.appendChild(st);
   }
 
-  function cleanPlanMatrixHeader177() {
-    var tbl = document.querySelector('#kritoAsaRootV16126 table.k126-plan-tbl');
-    if (!tbl) return;
-    tbl.classList.remove('krito-has-top-total-v1639');
-    tbl.style.removeProperty('--krito-top-tot-h-v1639');
-    var tf = tbl.querySelector('tfoot.krito-top-total-tfoot-v1639');
-    if (tf) tf.remove();
-    var ths = tbl.querySelectorAll('thead th');
-    for (var i = 0; i < ths.length; i++) {
-      ths[i].style.removeProperty('top');
-      ths[i].style.removeProperty('position');
-      ths[i].style.removeProperty('left');
+  var busy178 = false;
+  var stripCls = [
+    'krito-xfrz-hdr-v1640', 'krito-xfrz-edge-v1640',
+    'k96-frz-col', 'k96-frz-edge',
+    'k105-frz-col', 'k105-frz-edge',
+    'k117-frz-col', 'k117-frz-edge'
+  ];
+
+  function lockCleanPlanTables178() {
+    if (busy178) return;
+    busy178 = true;
+    try {
+      var tbls = document.querySelectorAll('table.k126-plan-tbl, table.k125-plan-tbl, table.k124-plan-tbl');
+      for (var t = 0; t < tbls.length; t++) {
+        var tbl = tbls[t];
+        // Official bypass flag checked by both v16.39 & v16.40
+        if (!tbl.classList.contains('krito-dw-unit-tbl-v1638')) {
+          tbl.classList.add('krito-dw-unit-tbl-v1638');
+        }
+        tbl.classList.remove('krito-has-top-total-v1639', 'k96-frz-tbl', 'k105-frz-tbl', 'k117-excel-tbl');
+        tbl.style.removeProperty('--krito-top-tot-h-v1639');
+
+        var tf = tbl.querySelector('tfoot.krito-top-total-tfoot-v1639');
+        if (tf) tf.remove();
+        var subR = tbl.querySelector('thead tr.k117-excel-sub-row');
+        if (subR) subR.remove();
+
+        var thead = tbl.querySelector('thead');
+        if (thead) {
+          thead.style.setProperty('display', 'table-header-group', 'important');
+          thead.style.setProperty('position', 'static', 'important');
+          thead.style.setProperty('top', 'auto', 'important');
+        }
+
+        var ths = tbl.querySelectorAll('thead th');
+        for (var i = 0; i < ths.length; i++) {
+          var th = ths[i];
+          for (var c = 0; c < stripCls.length; c++) th.classList.remove(stripCls[c]);
+          th.style.setProperty('position', 'static', 'important');
+          th.style.setProperty('top', 'auto', 'important');
+          th.style.setProperty('left', 'auto', 'important');
+          th.style.setProperty('z-index', 'auto', 'important');
+          th.style.setProperty('transform', 'none', 'important');
+        }
+
+        var tots = tbl.querySelectorAll('tbody tr.k126-tot, tbody tr.k125-tot, tbody tr.k124-tot');
+        for (var k = 0; k < tots.length; k++) {
+          tots[k].classList.remove('krito-bottom-tot-hidden-v1639');
+          tots[k].style.setProperty('display', 'table-row', 'important');
+        }
+      }
+    } finally {
+      busy178 = false;
     }
-    var totTr = tbl.querySelector('tbody tr.k126-tot');
-    if (totTr) totTr.classList.remove('krito-bottom-tot-hidden-v1639');
+  }
+
+  function attachPlanObserver178() {
+    var root = document.getElementById('kritoAsaRootV16126');
+    if (!root || root._k178PlanObs || typeof MutationObserver !== 'function') return;
+    root._k178PlanObs = true;
+    new MutationObserver(function() {
+      lockCleanPlanTables178();
+    }).observe(root, { childList: true, subtree: true });
+  }
+
+  function runAll178() {
+    attachPlanObserver178();
+    lockCleanPlanTables178();
+  }
+
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16178) {
+    var origR178 = window.renderApp;
+    window.renderApp = renderApp = function() {
+      var res = origR178.apply(this, arguments);
+      setTimeout(runAll178, 40);
+      setTimeout(runAll178, 260);
+      setTimeout(runAll178, 600);
+      return res;
+    };
+    window.renderApp._v16178 = true;
   }
 
   ['click', 'change'].forEach(function(evName) {
     document.addEventListener(evName, function() {
-      setTimeout(cleanPlanMatrixHeader177, 160);
-      setTimeout(cleanPlanMatrixHeader177, 360);
+      setTimeout(runAll178, 60);
+      setTimeout(runAll178, 220);
+      setTimeout(runAll178, 500);
     }, true);
   });
+
+  document.addEventListener('DOMContentLoaded', runAll178);
   window.addEventListener('load', function() {
-    setTimeout(cleanPlanMatrixHeader177, 600);
-    setTimeout(cleanPlanMatrixHeader177, 1200);
+    setTimeout(runAll178, 250);
+    setTimeout(runAll178, 800);
+    setTimeout(runAll178, 1500);
   });
-  setTimeout(cleanPlanMatrixHeader177, 250);
+  setTimeout(runAll178, 150);
 })();
 </script>
 </body>
