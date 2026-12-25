@@ -75075,20 +75075,27 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 })();
 </script>
 <!-- ============================================================================
-     🎯 SURGICAL ADDON: BOSS VIEW — NEXT SEASON PURCHASE PLANNING MATRIX SYNC (v16.175-LIVE)
-     - Paste right AFTER v16.174-LIVE & directly BEFORE </body> in live.html
-     - 0% change outside BOSS VIEW Planning Matrix (table.k126-plan-tbl)
-     - 1. Syncs Planning Matrix with MRP (Default ON) / Net Value, Town, State, Status,
-          Primary Group/Category & 4th Dropdown (#k174StockSub2Sel)
-     - 2. Updates headers cleanly (MRP vs Value) + recalculates Sell In, Sell Out,
-          Tertiary (CY), Tert vs LY %, Market Stock, Sell-Thru % & Stock Cover
-     - 3. Fixes Top sticky "TOTAL (N)" row so it shows exact Totals instead of "-" dashes
-     - 4. Zero setInterval, zero flicker
+     🎯 SURGICAL FIX: BOSS VIEW PLANNING MATRIX + SELL OUT 2ND-GROUP EXACT SYNC (v16.176-LIVE)
+     - Replace v16.175-LIVE with this block right AFTER v16.174-LIVE & BEFORE </body>
+     - 0% change outside BOSS VIEW (Planning Matrix + Sell Out/Pipeline Breakdown Graphs)
+     - 1. Fixes Sell Out mismatch (KPI ₹24.00Cr/63,213 vs Matrix ₹26.67Cr/75,323) by applying
+          exact 2nd-Group (e.g. AW26) ratio in the attributes fallback when cube lacks 2nd header
+     - 2. Also syncs BOSS VIEW horizontal breakdown graphs (GRP_VAL / GRP_QTY) with exact same math
+     - 3. Removes the broken "-" dash top row ("TOTAL (11)") from table.k126-plan-tbl cleanly
      ============================================================================ -->
 <script>
-(function installBossPlanningMatrixSyncV16175() {
-  if (window._kritoV16175PlanMatrixSyncInstalled) return;
+(function installBossMatrixAndSellOutExactSyncV16176() {
+  if (window._kritoV16176PlanSyncInstalled) return;
+  window._kritoV16176PlanSyncInstalled = true;
   window._kritoV16175PlanMatrixSyncInstalled = true;
+
+  // Hide v16.39's broken "-" dash top tfoot row ONLY on BOSS VIEW Planning Matrix
+  if (!document.getElementById('kritoV16176PlanTblFixCss')) {
+    var st = document.createElement('style');
+    st.id = 'kritoV16176PlanTblFixCss';
+    st.textContent = 'table.k126-plan-tbl > tfoot.krito-top-total-tfoot-v1639, table.k126-plan-tbl > thead > tr.k117-excel-sub-row { display: none !important; }';
+    document.head.appendChild(st);
+  }
 
   var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
   var SHORT_MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -75285,7 +75292,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return String(st).trim();
   }
 
-  function readLiveBossFilters175() {
+  function readLiveBossFilters176() {
     var actFyBtn = document.querySelector('#kritoBossFyBarV16126 .k126-fy-tab.is-active');
     var selFy = actFyBtn ? (actFyBtn.getAttribute('data-k126-fy') || '2026-27') : '2026-27';
     var sHdrEl = document.getElementById('k126SalesHdrSel');
@@ -75310,6 +75317,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return {
       selFy: selFy,
       lyFy: shiftFy(selFy, -1),
+      salesHdr: salesHdr,
       planHdr: (salesHdr !== 'ALL_WITH_PROMO') ? salesHdr : defaultG5,
       subCat: sCatEl ? (sCatEl.value || 'ALL') : 'ALL',
       stk2Hdr: st2El ? (st2El.value || '') : '',
@@ -75321,14 +75329,14 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     };
   }
 
-  function unitMatches175(f, uName, pName, mName, expSt, expTown, expStatus) {
+  function unitMatches176(f, uName, pName, mName, expSt, expTown, expStatus) {
     if (f.state !== 'ALL' && normUp(getUnitState(uName, pName, mName, expSt)) !== normUp(f.state)) return false;
     if (f.town !== 'ALL' && normUp(getUnitTown(uName, pName, expTown)) !== normUp(f.town)) return false;
     if (f.status !== 'ALL' && normUp(getUnitStatus(pName, uName, expStatus)) !== normUp(f.status)) return false;
     return true;
   }
 
-  function periodHasRealMrp175(pObj) {
+  function periodHasRealMrp176(pObj) {
     if (!pObj) return false;
     var gt = pObj.grandTotal || pObj.summary;
     if (gt && Number(gt.mrp) > 0) return true;
@@ -75338,14 +75346,14 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return false;
   }
 
-  function periodSupportsHeader175(pObj, hdr) {
+  function periodSupportsHeader176(pObj, hdr) {
     if (!pObj || !hdr || hdr === 'ALL_WITH_PROMO') return false;
     if (pObj.cube && Array.isArray(pObj.cube.h) && pObj.cube.h.some(function(h) { return normUp(h) === normUp(hdr); })) return true;
     if (pObj.attributes && getCaseEntry(pObj.attributes, hdr)) return true;
     return false;
   }
 
-  function getStoreShare175(pObj, f, isSellIn) {
+  function getStoreShare176(pObj, f, isSellIn) {
     var hasGeo = (f.town !== 'ALL' || f.state !== 'ALL' || f.status !== 'ALL');
     if (!hasGeo || !pObj) return { active: false, qR: 1, nR: 1, mR: 1 };
     if (!Array.isArray(pObj.stores) || pObj.stores.length === 0 || (isSellIn && pObj.stores.length <= 1)) {
@@ -75359,7 +75367,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
         var su = subs[u]; if (!su) continue;
         var q = Number(su.qty) || 0, n = Number(su.net) || 0, m = Number(su.mrp) || 0;
         tQ += q; tN += n; tM += m;
-        if (unitMatches175(f, su.store || st.party, st.party, su.manager || st.manager, su.state || st.state, su.town || su.city || st.town || st.city, su.status || st.status)) {
+        if (unitMatches176(f, su.store || st.party, st.party, su.manager || st.manager, su.state || st.state, su.town || su.city || st.town || st.city, su.status || st.status)) {
           mQ += q; mN += n; mM += m;
         }
       }
@@ -75367,12 +75375,55 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return { active: true, qR: tQ > 0 ? (mQ / tQ) : 0, nR: tN > 0 ? (mN / tN) : 0, mR: tM > 0 ? (mM / tM) : (tN > 0 ? (mN / tN) : 0) };
   }
 
-  function getMatrixBreakdown175(ds, periodKeys, f, isStock, isSellIn, tillLastDay) {
+  // Exact cross-header share ratio from pObj.attributes (matches v16.174 KPI Cards 100% when cube lacks 2nd header!)
+  function getAttrCrossRatio176(pObj, crossHdr, crossSub) {
+    if (!pObj || !pObj.attributes || !crossHdr || !crossSub || crossSub === 'ALL') return { qR: 1, nR: 1, mR: 1 };
+    var aObj = getCaseEntry(pObj.attributes, crossHdr);
+    if (!aObj) return { qR: 1, nR: 1, mR: 1 };
+
+    var gt = pObj.grandTotal || pObj.summary || { qty: 0, net: 0, mrp: 0 };
+    var fullQ = Number(gt.qty) || 0, fullN = Number(gt.net) || 0, fullM = Number(gt.mrp) || 0;
+    if (!fullQ && !fullN && Array.isArray(pObj.stores)) {
+      for (var i = 0; i < pObj.stores.length; i++) {
+        fullQ += Number(pObj.stores[i].qty) || 0;
+        fullN += Number(pObj.stores[i].net) || 0;
+        fullM += Number(pObj.stores[i].mrp) || 0;
+      }
+    }
+
+    var allow = getAllowedSet(crossHdr);
+    var cQ = 0, cN = 0, cM = 0;
+    if (aObj.totalsMetrics) {
+      Object.keys(aObj.totalsMetrics).forEach(function(k) {
+        if (!isSubValOk(k, allow, crossSub)) return;
+        var arr = aObj.totalsMetrics[k]; if (!Array.isArray(arr)) return;
+        cQ += Number(arr[0]) || 0;
+        cN += Number(arr[1]) || 0;
+        cM += Number(arr[2]) || 0;
+      });
+      var qR = fullQ > 0 ? (cQ / fullQ) : 0;
+      var nR = fullN > 0 ? (cN / fullN) : qR;
+      var mR = fullM > 0 ? (cM / fullM) : nR;
+      return { qR: qR, nR: nR, mR: mR };
+    }
+    if (aObj.totals) {
+      var tQ = 0, sQ = 0;
+      Object.keys(aObj.totals).forEach(function(k) {
+        var q = Number(aObj.totals[k]) || 0; tQ += q;
+        if (isSubValOk(k, allow, crossSub)) sQ += q;
+      });
+      var r = tQ > 0 ? (sQ / tQ) : 0;
+      return { qR: r, nR: r, mR: r };
+    }
+    return { qR: 1, nR: 1, mR: 1 };
+  }
+
+  function getExactBreakdown176(ds, periodKeys, targetHdr, crossHdr, crossSub, f, isStock, isSellIn, tillLastDay) {
     var map = {};
-    if (!ds || !f.planHdr || f.planHdr === 'ALL_WITH_PROMO') return { map: map, activeMonths: 0 };
-    var allowT = getAllowedSet(f.planHdr);
-    var hasCross = !!(f.stk2Hdr && f.stkSub2 && f.stkSub2 !== 'ALL' && normUp(f.stk2Hdr) !== normUp(f.planHdr));
-    var allowC = hasCross ? getAllowedSet(f.stk2Hdr) : null;
+    if (!ds || !targetHdr || targetHdr === 'ALL_WITH_PROMO') return { map: map, activeMonths: 0 };
+    var allowT = getAllowedSet(targetHdr);
+    var hasCross = !!(crossHdr && crossSub && crossSub !== 'ALL' && normUp(crossHdr) !== normUp(targetHdr));
+    var allowC = hasCross ? getAllowedSet(crossHdr) : null;
 
     var keysToUse = periodKeys.slice();
     if (isStock) {
@@ -75387,9 +75438,9 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     var activeMonths = 0;
     for (var i = 0; i < keysToUse.length; i++) {
       var pk = keysToUse[i], pObj = ds[pk]; if (!pObj) continue;
-      var hasMrp = periodHasRealMrp175(pObj);
-      var stF = getStoreShare175(pObj, f, isSellIn);
-      var effCross = (hasCross && periodSupportsHeader175(pObj, f.stk2Hdr));
+      var hasMrp = periodHasRealMrp176(pObj);
+      var stF = getStoreShare176(pObj, f, isSellIn);
+      var effCross = (hasCross && periodSupportsHeader176(pObj, crossHdr));
       var monthHadData = false;
 
       var qDayR = 1, nDayR = 1, mDayR = 1;
@@ -75411,8 +75462,8 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
 
       var usedCube = false;
       if ((effCross || stF.active) && pObj.cube && Array.isArray(pObj.cube.h) && Array.isArray(pObj.cube.r)) {
-        var ciT = pObj.cube.h.findIndex(function(h) { return normUp(h) === normUp(f.planHdr); });
-        var ciC = effCross ? pObj.cube.h.findIndex(function(h) { return normUp(h) === normUp(f.stk2Hdr); }) : -1;
+        var ciT = pObj.cube.h.findIndex(function(h) { return normUp(h) === normUp(targetHdr); });
+        var ciC = effCross ? pObj.cube.h.findIndex(function(h) { return normUp(h) === normUp(crossHdr); }) : -1;
         if (ciT !== -1 && (!effCross || ciC !== -1)) {
           usedCube = true;
           var pDict = pObj.cube.p || [], vT = pObj.cube.v[ciT] || [], vC = ciC !== -1 ? (pObj.cube.v[ciC] || []) : null;
@@ -75426,7 +75477,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
               var tQ = 0, mQ = 0, tN = 0, mN = 0, tM = 0, mM = 0;
               for (var ui = 0; ui < subs.length; ui++) {
                 var su = subs[ui]; tQ += Number(su.qty)||0; tN += Number(su.net)||0; tM += Number(su.mrp)||0;
-                if (unitMatches175(f, su.store || st.party, st.party, su.manager || st.manager, su.state || st.state, su.town || su.city || st.town || st.city, su.status || st.status)) {
+                if (unitMatches176(f, su.store || st.party, st.party, su.manager || st.manager, su.state || st.state, su.town || su.city || st.town || st.city, su.status || st.status)) {
                   mQ += Number(su.qty)||0; mN += Number(su.net)||0; mM += Number(su.mrp)||0;
                 }
               }
@@ -75438,7 +75489,7 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
             if (pScale) { var ps = pScale[comp(pDict[tup[0]] || '')]; if (!ps) continue; sq = ps.q; sn = ps.n; sm = ps.m; }
             var tv = vT[tup[1 + ciT]];
             if (!isSubValOk(tv, allowT, 'ALL')) continue;
-            if (ciC !== -1 && !isSubValOk(vC[tup[1 + ciC]], allowC, f.stkSub2)) continue;
+            if (ciC !== -1 && !isSubValOk(vC[tup[1 + ciC]], allowC, crossSub)) continue;
             var vu = normUp(tv);
             if (!map[vu]) map[vu] = { name: tv, qty: 0, net: 0, mrp: 0 };
             var rq = (Number(tup[off]) || 0) * sq * qDayR;
@@ -75451,9 +75502,14 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       }
 
       if (!usedCube && pObj.attributes) {
-        var aObj = getCaseEntry(pObj.attributes, f.planHdr);
+        var aObj = getCaseEntry(pObj.attributes, targetHdr);
         if (!aObj) continue;
-        var sQ = stF.active ? stF.qR : 1, sN = stF.active ? stF.nR : 1, sM = stF.active ? stF.mR : 1;
+        // KEY FIX: Apply exact cross-header (AW26 / 4th dropdown) ratio when cube isn't present!
+        var cr = effCross ? getAttrCrossRatio176(pObj, crossHdr, crossSub) : { qR: 1, nR: 1, mR: 1 };
+        var sQ = (stF.active ? stF.qR : 1) * cr.qR;
+        var sN = (stF.active ? stF.nR : 1) * cr.nR;
+        var sM = (stF.active ? stF.mR : 1) * cr.mR;
+
         if (aObj.totalsMetrics) {
           Object.keys(aObj.totalsMetrics).forEach(function(v) {
             if (!isSubValOk(v, allowT, 'ALL')) return;
@@ -75492,36 +75548,91 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     return { map: map, activeMonths: activeMonths };
   }
 
-  function updateBossPlanningMatrix175() {
+  // Also sync BOSS VIEW horizontal breakdown graphs (GRP_VAL / GRP_QTY / G1_QTY / G2_QTY) with exact same AW26 ratio!
+  function syncHorizontalBreakdownGraphs176(root, f, fySpec) {
+    if (typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') return;
+    var fyMs = fyMonthsList(f.selFy).slice(0, fySpec.maxIdx + 1);
+    var lyMs = fyMonthsList(f.lyFy).slice(0, fySpec.maxIdx + 1);
+    var cutD = fySpec.isRunningFy ? fySpec.cutDay : 31;
+    var typeMap = { SI: 'SELL_IN', SO: 'SELL_OUT', TR: 'TERTIARY', ST: 'STOCK' };
+
+    var cvs = root.querySelectorAll('canvas[id^="k126Asa_"]');
+    for (var i = 0; i < cvs.length; i++) {
+      var cid = cvs[i].id;
+      var m = cid.match(/^k126Asa_(SI|SO|TR|ST)_(GRP_VAL|GRP_QTY|G1_QTY|G2_QTY)$/);
+      if (!m) continue;
+      var ch = window.Chart.getChart(cvs[i]);
+      if (!ch || !ch.data || !Array.isArray(ch.data.datasets) || !ch.data.datasets[0]) continue;
+
+      var code = m[1], kind = m[2];
+      var ds = getDatasetForType(typeMap[code]);
+      var isStock = (code === 'ST'), isSellIn = (code === 'SI');
+      var isVal = (kind === 'GRP_VAL');
+      var useMrp = !!(isVal && f.mrpOn);
+
+      var panel = cvs[i].closest('.k126-chart-panel');
+      var pLyBtn = panel ? panel.querySelector('.k127-g-ly-btn') : null;
+      var showLy = pLyBtn ? pLyBtn.classList.contains('is-on') : (ch.data.datasets.length > 1);
+
+      var targetHdr = (isStock && kind === 'G2_QTY') ? f.stk2Hdr : f.salesHdr;
+      var crossHdr  = (isStock && kind === 'G2_QTY') ? f.salesHdr : f.stk2Hdr;
+      var crossSub  = (isStock && kind === 'G2_QTY') ? f.subCat : f.stkSub2;
+      var selfSub   = (isStock && kind === 'G2_QTY') ? f.stkSub2 : f.subCat;
+      if (!targetHdr || targetHdr === 'ALL_WITH_PROMO') continue;
+
+      var cyM = getExactBreakdown176(ds, fyMs, targetHdr, crossHdr, crossSub, f, isStock, isSellIn, cutD).map;
+      var lyM = showLy ? getExactBreakdown176(ds, lyMs, targetHdr, crossHdr, crossSub, f, isStock, isSellIn, cutD).map : {};
+      var pick = function(o) { return isVal ? (useMrp ? o.mrp : o.net) : o.qty; };
+
+      var ks = Array.from(new Set([].concat(Object.keys(cyM), Object.keys(lyM))));
+      var allItems = ks.map(function(k) {
+        var c = cyM[k] || { name: '', qty: 0, net: 0, mrp: 0 }, l = lyM[k] || { name: '', qty: 0, net: 0, mrp: 0 };
+        return { name: c.name || l.name || k, cyV: pick(c), lyV: pick(l) };
+      }).filter(function(x) {
+        return (x.cyV || (showLy && x.lyV)) && (selfSub === 'ALL' || normUp(x.name) === normUp(selfSub));
+      });
+
+      var totCyAll = allItems.reduce(function(acc, x) { return acc + x.cyV; }, 0) || 1;
+      var topItems = allItems.sort(function(a, b) { return (b.cyV - a.cyV) || (b.lyV - a.lyV); }).slice(0, 8);
+      ch.data.labels = topItems.map(function(x) {
+        var sh = totCyAll > 0 ? Math.round((x.cyV / totCyAll) * 100) : 0;
+        var nm = x.name.length > 15 ? (x.name.slice(0, 15) + '…') : x.name;
+        return nm + ' (' + sh + '%)';
+      });
+      ch.data.datasets[0].data = topItems.map(function(x) { return x.cyV; });
+      if (showLy && ch.data.datasets[1]) ch.data.datasets[1].data = topItems.map(function(x) { return x.lyV; });
+      ch.update('none');
+    }
+  }
+
+  function updateBossPlanningMatrixAndCharts176() {
     var root = document.getElementById('kritoAsaRootV16126');
     if (!root) return;
     var modeSel = document.getElementById('kritoBossModeSelV16126');
     if (modeSel && modeSel.value !== 'ANNUAL_SUMMARY') return;
 
+    var f = readLiveBossFilters176();
+    var fySpec = getFySpec(f.selFy);
+
+    // 1. Sync horizontal breakdown charts (fixes Sell Out GRP_VAL / GRP_QTY for AW26 too!)
+    syncHorizontalBreakdownGraphs176(root, f, fySpec);
+
+    // 2. Sync Planning Matrix table
     var tbl = root.querySelector('table.k126-plan-tbl');
-    if (!tbl) return;
+    if (!tbl || !f.planHdr) return;
     var tbody = tbl.querySelector('tbody');
     if (!tbody) return;
 
-    var f = readLiveBossFilters175();
-    if (!f.planHdr) return;
-
-    var fySpec = getFySpec(f.selFy);
     var fyMs = fyMonthsList(f.selFy).slice(0, fySpec.maxIdx + 1);
     var lyMs = fyMonthsList(f.lyFy).slice(0, fySpec.maxIdx + 1);
     var cutD = fySpec.isRunningFy ? fySpec.cutDay : 31;
     var useMrp = !!f.mrpOn;
 
-    var dsSI = getDatasetForType('SELL_IN');
-    var dsSO = getDatasetForType('SELL_OUT');
-    var dsTR = getDatasetForType('TERTIARY');
-    var dsST = getDatasetForType('STOCK');
-
-    var bSI = getMatrixBreakdown175(dsSI, fyMs, f, false, true,  cutD);
-    var bSO = getMatrixBreakdown175(dsSO, fyMs, f, false, false, cutD);
-    var bTR = getMatrixBreakdown175(dsTR, fyMs, f, false, false, cutD);
-    var bST = getMatrixBreakdown175(dsST, fyMs, f, true,  false, cutD);
-    var bTR_ly = getMatrixBreakdown175(dsTR, lyMs, f, false, false, cutD);
+    var bSI = getExactBreakdown176(getDatasetForType('SELL_IN'),  fyMs, f.planHdr, f.stk2Hdr, f.stkSub2, f, false, true,  cutD);
+    var bSO = getExactBreakdown176(getDatasetForType('SELL_OUT'), fyMs, f.planHdr, f.stk2Hdr, f.stkSub2, f, false, false, cutD);
+    var bTR = getExactBreakdown176(getDatasetForType('TERTIARY'), fyMs, f.planHdr, f.stk2Hdr, f.stkSub2, f, false, false, cutD);
+    var bST = getExactBreakdown176(getDatasetForType('STOCK'),    fyMs, f.planHdr, f.stk2Hdr, f.stkSub2, f, true,  false, cutD);
+    var bTR_ly = getExactBreakdown176(getDatasetForType('TERTIARY'), lyMs, f.planHdr, f.stk2Hdr, f.stkSub2, f, false, false, cutD);
 
     var planSI = bSI.map, planSO = bSO.map, planTR = bTR.map, planST = bST.map, planTR_ly = bTR_ly.map;
     var activeTrMonths = Math.max(1, bTR.activeMonths || 0);
@@ -75572,18 +75683,20 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     var totAvgQ = activeTrMonths > 0 ? (pTot.trQ / activeTrMonths) : 0;
     var totCov = (totAvgQ > 0 && pTot.stQ > 0) ? (pTot.stQ / totAvgQ).toFixed(1) + ' M' : '-';
 
-    var totCellsHtml =
-      '<td>TOTAL (' + rows.length + ' Categories)</td>' +
-      '<td><b>' + fmtShortI(pTot.siV) + '</b><span class="k126-sub-mini">' + fmtQ(pTot.siQ) + ' Pcs</span></td>' +
-      '<td><b>' + fmtShortI(pTot.soV) + '</b><span class="k126-sub-mini">' + fmtQ(pTot.soQ) + ' Pcs</span></td>' +
-      '<td style="color:#047857;"><b>' + fmtShortI(pTot.trV) + '</b><span class="k126-sub-mini">' + fmtQ(pTot.trQ) + ' Pcs</span></td>' +
-      '<td>' + growthBadgeHtml(pTot.trV, pTot.trLV) + '</td>' +
-      '<td style="color:#b45309;"><b>' + fmtShortI(pTot.stV) + '</b><span class="k126-sub-mini">' + fmtQ(pTot.stQ) + ' Pcs</span></td>' +
-      '<td><b>' + totStPct + '</b></td>' +
-      '<td><b>' + totCov + '</b></td>';
+    var totRowHtml = rows.length > 0 ? (
+      '<tr class="k126-tot">' +
+        '<td>TOTAL (' + rows.length + ' Categories)</td>' +
+        '<td><b>' + fmtShortI(pTot.siV) + '</b><span class="k126-sub-mini">' + fmtQ(pTot.siQ) + ' Pcs</span></td>' +
+        '<td><b>' + fmtShortI(pTot.soV) + '</b><span class="k126-sub-mini">' + fmtQ(pTot.soQ) + ' Pcs</span></td>' +
+        '<td style="color:#047857;"><b>' + fmtShortI(pTot.trV) + '</b><span class="k126-sub-mini">' + fmtQ(pTot.trQ) + ' Pcs</span></td>' +
+        '<td>' + growthBadgeHtml(pTot.trV, pTot.trLV) + '</td>' +
+        '<td style="color:#b45309;"><b>' + fmtShortI(pTot.stV) + '</b><span class="k126-sub-mini">' + fmtQ(pTot.stQ) + ' Pcs</span></td>' +
+        '<td><b>' + totStPct + '</b></td>' +
+        '<td><b>' + totCov + '</b></td>' +
+      '</tr>'
+    ) : '';
 
-    var botTotHtml = rows.length > 0 ? ('<tr class="k126-tot">' + totCellsHtml + '</tr>') : '';
-    tbody.innerHTML = rowsHtml + botTotHtml;
+    tbody.innerHTML = rowsHtml + totRowHtml;
 
     var thRow = tbl.querySelector('thead tr:first-child');
     if (thRow && thRow.children.length >= 8) {
@@ -75591,11 +75704,6 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       thRow.children[2].textContent = useMrp ? '📤 Sell Out (MRP)' : '📤 Sell Out';
       thRow.children[3].textContent = useMrp ? '🔥 Tertiary (CY MRP)' : '🔥 Tertiary (CY)';
       thRow.children[5].textContent = useMrp ? '📦 Market Stock (MRP)' : '📦 Market Stock';
-    }
-
-    var topTotTr = tbl.querySelector('tfoot.krito-top-total-tfoot-v1639 tr') || tbl.querySelector('thead tr.k117-excel-sub-row');
-    if (topTotTr && rows.length > 0) {
-      topTotTr.innerHTML = totCellsHtml;
     }
 
     var secCard = tbl.closest('.k126-sec-card');
@@ -75611,16 +75719,16 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
     }
   }
 
-  var t175 = null;
-  function schedulePlanSync175(ms) {
-    if (t175) clearTimeout(t175);
-    t175 = setTimeout(updateBossPlanningMatrix175, ms || 120);
+  var t176 = null;
+  function scheduleSync176(ms) {
+    if (t176) clearTimeout(t176);
+    t176 = setTimeout(updateBossPlanningMatrixAndCharts176, ms || 130);
   }
 
   document.addEventListener('click', function(ev) {
     var t = ev.target; if (!t || !t.closest) return;
-    if (t.closest('#k174BossMrpBtn, #k173BossMrpBtn, [data-k126-fy], [data-k126-gran], #k126GlobalLyBtn')) {
-      schedulePlanSync175(130);
+    if (t.closest('#k174BossMrpBtn, #k173BossMrpBtn, [data-k126-fy], [data-k126-gran], #k126GlobalLyBtn, [data-k127-cid]')) {
+      scheduleSync176(140);
     }
   }, true);
 
@@ -75631,24 +75739,24 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
       el.id === 'k173BossTownSel' || el.id === 'k173BossStateSel' || el.id === 'k173BossStatusSel' || el.id === 'k173StockSub2Sel' ||
       el.id === 'k126SalesHdrSel' || el.id === 'k126SubCatSel' || el.id === 'k126StockHdr2Sel' || el.id === 'kritoBossModeSelV16126'
     ) {
-      schedulePlanSync175(130);
+      scheduleSync176(140);
     }
   }, true);
 
-  if (typeof window.renderApp === 'function' && !window.renderApp._v16175) {
-    var origR175 = window.renderApp;
+  if (typeof window.renderApp === 'function' && !window.renderApp._v16176) {
+    var origR176 = window.renderApp;
     window.renderApp = renderApp = function() {
-      var res = origR175.apply(this, arguments);
-      schedulePlanSync175(180);
-      setTimeout(updateBossPlanningMatrix175, 520);
+      var res = origR176.apply(this, arguments);
+      scheduleSync176(190);
+      setTimeout(updateBossPlanningMatrixAndCharts176, 540);
       return res;
     };
-    window.renderApp._v16175 = true;
+    window.renderApp._v16176 = true;
   }
 
   window.addEventListener('load', function() {
-    setTimeout(updateBossPlanningMatrix175, 550);
-    setTimeout(updateBossPlanningMatrix175, 1100);
+    setTimeout(updateBossPlanningMatrixAndCharts176, 560);
+    setTimeout(updateBossPlanningMatrixAndCharts176, 1150);
   });
 })();
 </script>
