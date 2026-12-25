@@ -76508,5 +76508,197 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   setTimeout(attachModalObs179, 2000);
 })();
 </script>
+<!-- ============================================================================
+     🛡️ SURGICAL FIX: PERMANENT BLANK-GRAPH GUARD (ALL CHARTS) (v16.180-LIVE)
+     - Paste right BEFORE </body> in live.html (after v16.179-LIVE)
+     - 0% change to calculations, tables, BOSS View, or catDaily exact logic!
+     - Fixes the Chart.js v4 resize() -> update('resize') blank-canvas deadlock
+       between v16.166 & v16.172:
+       1. Never drops update('resize') after canvas.width clears the canvas
+       2. Clears stale v16.100 & v16.172 caches whenever a canvas is blank or unstyled
+       3. Removes v16.166's animations=false Chart.js v4 conflict cleanly
+       4. Instant zero-flicker recovery if any visible chart ever blanks out
+     ============================================================================ -->
+<script>
+(function installPermanentBlankGraphGuardV16180() {
+  if (window._kritoV16180BlankGraphGuardInstalled) return;
+  window._kritoV16180BlankGraphGuardInstalled = true;
+
+  function isCanvasActuallyBlank180(cv) {
+    try {
+      if (!cv || cv.width < 16 || cv.height < 16) return true;
+      var ctx = cv.getContext('2d');
+      if (!ctx) return false;
+      var w = cv.width, h = cv.height;
+      var ys = [Math.floor(h * 0.25), Math.floor(h * 0.5), Math.floor(h * 0.75)];
+      for (var yi = 0; yi < ys.length; yi++) {
+        var row = ctx.getImageData(0, ys[yi], w, 1).data;
+        for (var i = 3; i < row.length; i += 24) {
+          if (row[i] > 0) return false;
+        }
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasDrawableData180(ch) {
+    try {
+      if (!ch || !ch.data || !Array.isArray(ch.data.datasets)) return false;
+      for (var d = 0; d < ch.data.datasets.length; d++) {
+        var arr = ch.data.datasets[d].data || [];
+        for (var i = 0; i < arr.length; i++) {
+          var v = Number(arr[i]);
+          if (isFinite(v) && Math.abs(v) > 0.001) return true;
+        }
+      }
+      return false;
+    } catch (e) { return false; }
+  }
+
+  function cleanSafeAnimOptions180(ch) {
+    try {
+      if (window.Chart && window.Chart.defaults) {
+        window.Chart.defaults.animation = false;
+        if (window.Chart.defaults.animations === false) window.Chart.defaults.animations = {};
+      }
+      if (ch && ch.config && ch.config.options) {
+        ch.config.options.animation = false;
+        if (ch.config.options.animations === false) delete ch.config.options.animations;
+      }
+    } catch (e) {}
+  }
+
+  function clearAllSkipCaches180(ch) {
+    if (!ch) return;
+    ch._k172HasDrawn = false;
+    ch._k172LastSig = '';
+    ch._k172LastPW = 0;
+    ch._k172LastPH = 0;
+    ch._k100LastSig = '';
+    ch._k100LastUpdMs = 0;
+    ch._k100LastW = 0;
+    ch._k100LastH = 0;
+  }
+
+  function installOutermostChartGuard180() {
+    if (typeof window.Chart === 'undefined' || !window.Chart.prototype) return false;
+    cleanSafeAnimOptions180(null);
+
+    try {
+      var p166 = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoGlobalChartLockV16166');
+      if (p166) { p166.beforeUpdate = function() {}; p166.beforeLayout = function() {}; }
+    } catch (e) {}
+
+    var proto = window.Chart.prototype;
+
+    if (typeof proto.resize === 'function' && !proto.resize._v16180) {
+      var prevResize180 = proto.resize;
+      var wrappedResize180 = function(w, h) {
+        cleanSafeAnimOptions180(this);
+        var cv = this && this.canvas;
+        if (
+          w !== undefined || h !== undefined ||
+          !cv || !cv.style.width || !cv.style.height ||
+          isCanvasActuallyBlank180(cv)
+        ) {
+          clearAllSkipCaches180(this);
+          this._k180ForceNextUpdate = true;
+        }
+        return prevResize180.apply(this, arguments);
+      };
+      wrappedResize180._v16180 = true;
+      proto.resize = wrappedResize180;
+    }
+
+    if (typeof proto.update === 'function' && !proto.update._v16180) {
+      var prevUpdate180 = proto.update;
+      var wrappedUpdate180 = function(mode) {
+        cleanSafeAnimOptions180(this);
+        var cv = this && this.canvas;
+        if (
+          mode === 'resize' ||
+          this._k180ForceNextUpdate ||
+          (cv && isCanvasActuallyBlank180(cv))
+        ) {
+          this._k180ForceNextUpdate = false;
+          clearAllSkipCaches180(this);
+        }
+        return prevUpdate180.apply(this, arguments);
+      };
+      wrappedUpdate180._v16180 = true;
+      proto.update = wrappedUpdate180;
+    }
+
+    return true;
+  }
+
+  function repairOnlyBlankVisibleCharts180() {
+    if (!installOutermostChartGuard180() || typeof window.Chart.getChart !== 'function') return;
+    var cvs = document.querySelectorAll('canvas');
+    for (var i = 0; i < cvs.length; i++) {
+      var cv = cvs[i];
+      if (!cv || !cv.parentElement) continue;
+      var wr = cv.parentElement.getBoundingClientRect();
+      if (wr.width < 40 || wr.height < 40) continue;
+      var ch = window.Chart.getChart(cv);
+      if (!ch || ch._k180Repairing) continue;
+      if (!hasDrawableData180(ch)) continue;
+
+      if (isCanvasActuallyBlank180(cv)) {
+        ch._k180Repairing = true;
+        try {
+          clearAllSkipCaches180(ch);
+          cleanSafeAnimOptions180(ch);
+          ch._k180ForceNextUpdate = true;
+          ch.resize(Math.floor(wr.width), Math.floor(wr.height));
+          if (isCanvasActuallyBlank180(cv)) {
+            clearAllSkipCaches180(ch);
+            ch._k180ForceNextUpdate = true;
+            ch.update('none');
+            if (typeof ch.draw === 'function') ch.draw();
+          }
+        } catch (e) {
+        } finally {
+          ch._k180Repairing = false;
+        }
+      }
+    }
+  }
+
+  function scheduleBlankCheckBurst180() {
+    setTimeout(repairOnlyBlankVisibleCharts180, 140);
+    setTimeout(repairOnlyBlankVisibleCharts180, 420);
+    setTimeout(repairOnlyBlankVisibleCharts180, 900);
+  }
+
+  installOutermostChartGuard180();
+  document.addEventListener('DOMContentLoaded', function() {
+    installOutermostChartGuard180();
+    scheduleBlankCheckBurst180();
+  });
+  window.addEventListener('load', function() {
+    installOutermostChartGuard180();
+    scheduleBlankCheckBurst180();
+  });
+  document.addEventListener('click', scheduleBlankCheckBurst180, true);
+  document.addEventListener('change', scheduleBlankCheckBurst180, true);
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) scheduleBlankCheckBurst180();
+  });
+
+  function watchCatModal180() {
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    if (!root || root._k180Obs || typeof MutationObserver !== 'function') return;
+    root._k180Obs = true;
+    new MutationObserver(function() {
+      scheduleBlankCheckBurst180();
+    }).observe(root, { childList: true, subtree: false });
+  }
+  watchCatModal180();
+  setTimeout(watchCatModal180, 600);
+})();
+</script>
 </body>
 </html>
