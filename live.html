@@ -75917,5 +75917,596 @@ window._kritoV16115ExcelSubtotalFreezeInstalled = true;
   setTimeout(runAll178, 150);
 })();
 </script>
+<!-- ============================================================================
+     ✅ SURGICAL LIVE ADDON: 100% EXCEL-EXACT DAILY CATEGORY ENGINE (v16.179-LIVE)
+     - Paste right BEFORE </body> in live.html (after v16.178-LIVE)
+     - 1. Uses exact pObj.catDaily (from v16.179-INDEX) for Date Wise 5th Graph & Expand:
+          * Shows true Excel day-by-day Category sales (0 on days with 0 sale, exact bill totals!)
+          * Works for Overall, Party, Unit/Location, CY, LY & all "+ Add Year" series
+          * Zero rounding drift: sum(Daily Bars) === Red-Box TOTAL === Table Total!
+     - 2. Reconciles Category Sale Analytics Modal (4 KPI Cards + Graphs 1-4 + Detailed Table)
+          to exact 1..cutDay catDaily totals when "Till Date" is ON (exact CY & exact LY!)
+     - 3. Clean fallback before first push: Largest-Remainder integer rounding fixes 114 vs 115
+          & 56 vs 53 drift immediately + labels whether data is "✓ Exact Daily" or "≈ Est."
+     ============================================================================ -->
+<script>
+(function installExactCatDailyLiveEngineV16179() {
+  if (window._kritoV16179ExactCatDailyInstalled) return;
+  window._kritoV16179ExactCatDailyInstalled = true;
+
+  var MON_NUM = { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 };
+  var SHORT_MON = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MON_UP = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
+  function normUp(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' '); }
+  function stripBrand(s) {
+    return normUp(s).replace(/[-–—]?\s*\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)\s*$/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function comp(s) { return stripBrand(s).replace(/[^A-Z0-9]/g, ''); }
+  function fmtQ(v) { return Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function fmtI(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function parseMon(pk) {
+    var m = String(pk || '').match(/^([A-Z]{3})-(\d{4})$/);
+    return (m && MON_NUM[m[1]]) ? { mon3: m[1], monNum: MON_NUM[m[1]], year: parseInt(m[2], 10) } : null;
+  }
+  function daysInMon(y, m1) { return new Date(y, m1, 0).getDate(); }
+  function shiftMon(pk, dy) { var p = parseMon(pk); return p ? (p.mon3 + '-' + (p.year + dy)) : ''; }
+  function monToFy(pk) { var p = parseMon(pk); if (!p) return ''; var sy = p.monNum <= 3 ? (p.year - 1) : p.year; return sy + '-' + pad2((sy + 1) % 100); }
+  function fyStart(fy) { var m = String(fy || '').match(/^(\d{4})-(\d{2})$/); return m ? parseInt(m[1], 10) : 0; }
+  function mapMonthToFy(monKey, baseFy, targetFy) {
+    var bSy = fyStart(baseFy), tSy = fyStart(targetFy);
+    if (bSy && tSy) return shiftMon(monKey, tSy - bSy);
+    var pm = parseMon(monKey); if (!pm || !tSy) return '';
+    return pm.mon3 + '-' + (pm.monNum <= 3 ? (tSy + 1) : tSy);
+  }
+  function growthBadgeHtml(cy, ly) {
+    var c = Number(cy) || 0, l = Number(ly) || 0;
+    if (l <= 0 && c > 0) return '<span class="gr-new">★ NEW</span>';
+    if (l <= 0 && c <= 0) return '<span class="gr-flat">0.0%</span>';
+    var p = ((c - l) / Math.abs(l)) * 100;
+    return '<span class="' + (p >= 0 ? 'gr-pos' : 'gr-neg') + '">' + (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1) + '%</span>';
+  }
+  function trendPillHtml(cy, ly) {
+    var c = Number(cy) || 0, l = Number(ly) || 0;
+    if (l <= 0 && c > 0) return '<span class="k129-trend-pill k129-tp-new">★ New / Growth</span>';
+    if (l > 0) {
+      var p = ((c - l) / Math.abs(l)) * 100;
+      if (p > 0.05) return '<span class="k129-trend-pill k129-tp-grow">📈 Growth</span>';
+      if (p < -0.05) return '<span class="k129-trend-pill k129-tp-down">📉 De-Growth</span>';
+    }
+    return '<span class="k129-trend-pill k129-tp-flat">➖ Flat</span>';
+  }
+  function getTillDateSpec() {
+    var now = new Date();
+    var ny = now.getFullYear(), nm = now.getMonth() + 1, nd = now.getDate();
+    var cutDay = Math.max(1, Math.min(nd - 1, daysInMon(ny, nm)));
+    return { year: ny, monNum: nm, cutDay: cutDay, curMonKey: (MON_UP[nm] || 'DEC') + '-' + ny };
+  }
+  function getBrandDs(typeKey, brandName) {
+    try {
+      if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return {};
+      var ds = LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[typeKey];
+      if (ds && ds[brandName]) return ds[brandName];
+      if (typeKey === 'TERTIARY' && LIVE_PAYLOAD.brands && LIVE_PAYLOAD.brands[brandName]) return LIVE_PAYLOAD.brands[brandName];
+    } catch (e) {}
+    return {};
+  }
+  function isGrp5Header(hName) {
+    var u = normUp(hName);
+    return !u || u.indexOf('GROUP NAME5') !== -1 || u === 'GROUP5' || u === 'MASTER_GROUP5';
+  }
+
+  function roundPreservingSum179(rawArr, targetSum) {
+    var tgt = Math.round(Number(targetSum) || 0);
+    var floors = rawArr.map(function(v) { return Math.floor(Math.max(0, Number(v) || 0)); });
+    var rem = tgt - floors.reduce(function(a, x) { return a + x; }, 0);
+    if (rem === 0) return floors;
+    var order = rawArr.map(function(v, idx) {
+      var nv = Math.max(0, Number(v) || 0);
+      return { idx: idx, frac: nv - Math.floor(nv), val: nv };
+    });
+    if (rem > 0) {
+      order.sort(function(a, b) { return (b.frac - a.frac) || (b.val - a.val); });
+      for (var i = 0; i < rem && i < order.length; i++) {
+        if (order[i].val > 0 || rem <= order.length) floors[order[i].idx] += 1;
+      }
+    } else {
+      order.sort(function(a, b) { return (a.frac - b.frac) || (b.val - a.val); });
+      var toSub = -rem;
+      for (var j = 0; j < order.length && toSub > 0; j++) {
+        if (floors[order[j].idx] > 0) { floors[order[j].idx] -= 1; toSub--; }
+      }
+    }
+    return floors;
+  }
+
+  function queryCatDaily179(pObj, isOverall, partyName, unitSet, catFilterSet, maxDayOpt) {
+    if (!pObj || !pObj.catDaily || !Array.isArray(pObj.catDaily.r) || !Array.isArray(pObj.catDaily.u) || !Array.isArray(pObj.catDaily.c)) {
+      return null;
+    }
+    var cd = pObj.catDaily;
+    var uList = cd.u, cList = cd.c, rows = cd.r;
+    var pUp = normUp(partyName), pCp = comp(partyName);
+    var hasUnits = !isOverall && !!(unitSet && unitSet.size > 0);
+    var maxDay = (maxDayOpt && maxDayOpt > 0 && maxDayOpt < 31) ? maxDayOpt : 31;
+
+    var matchedU = null;
+    if (!isOverall) {
+      matchedU = new Set();
+      for (var ui = 0; ui < uList.length; ui++) {
+        var pts = String(uList[ui] || '').split('||');
+        var uP = pts[0] || '', uN = pts[1] || pts[0] || '';
+        if (normUp(uP) !== pUp && comp(uP) !== pCp) continue;
+        if (hasUnits && !unitSet.has(normUp(uN)) && !unitSet.has(comp(uN))) continue;
+        matchedU.add(ui);
+      }
+    }
+
+    var matchedC = null;
+    if (catFilterSet && catFilterSet.size > 0) {
+      matchedC = new Set();
+      for (var ci = 0; ci < cList.length; ci++) {
+        if (catFilterSet.has(normUp(cList[ci]))) matchedC.add(ci);
+      }
+    }
+
+    var byDay = {}, byCat = {}, tot = { qty: 0, net: 0, mrp: 0, disc: 0 };
+    for (var ri = 0; ri < rows.length; ri++) {
+      var dr = rows[ri];
+      var dayN = Number(dr[0]) || 0;
+      if (dayN < 1 || dayN > maxDay) continue;
+      var ents = Array.isArray(dr[1]) ? dr[1] : [];
+      for (var ei = 0; ei < ents.length; ei++) {
+        var t = ents[ei];
+        if (matchedU && !matchedU.has(t[0])) continue;
+        if (matchedC && !matchedC.has(t[1])) continue;
+        var q = Number(t[2]) || 0, n = Number(t[3]) || 0, m = Number(t[4]) || 0, d = Number(t[5]) || 0;
+        if (!byDay[dayN]) byDay[dayN] = { qty: 0, net: 0, mrp: 0, disc: 0 };
+        byDay[dayN].qty += q; byDay[dayN].net += n; byDay[dayN].mrp += m; byDay[dayN].disc += d;
+
+        var cName = cList[t[1]] || '(ENTER ATTRIBUTES)';
+        if (!byCat[cName]) byCat[cName] = { qty: 0, net: 0, mrp: 0, disc: 0 };
+        byCat[cName].qty += q; byCat[cName].net += n; byCat[cName].mrp += m; byCat[cName].disc += d;
+
+        tot.qty += q; tot.net += n; tot.mrp += m; tot.disc += d;
+      }
+    }
+    return { byDay: byDay, byCat: byCat, tot: tot, header: cd.h || 'Master_GROUP NAME5' };
+  }
+
+  var LAST_TICKED_ITEMS_179 = [];
+  var LAST_TICKED_UNITS_179 = [];
+
+  function readModalContext179(root) {
+    if (!root || !root.innerHTML) return null;
+    var isOverall = (root.getAttribute('data-k169-overall') === '1');
+    var brand = 'ARROW', dataType = 'TERTIARY', grpHdr = 'Master_GROUP NAME5', splitHdr = '', party = '', units = [], items = [], tillDate = true;
+
+    if (isOverall && window._kritoOverallCatCtxV16169 && window._kritoOverallCatCtxV16169.open) {
+      var ov = window._kritoOverallCatCtxV16169;
+      brand = ov.brand; dataType = ov.dataType; grpHdr = ov.groupHeader || grpHdr;
+      splitHdr = ov.splitHeader || ''; items = ov.selectedItems.slice(); tillDate = !!ov.tillDate;
+    } else {
+      var bBtn = root.querySelector('[data-k129-brand].is-brand-on');
+      if (bBtn) brand = bBtn.getAttribute('data-k129-brand') || brand;
+      var tBtn = root.querySelector('[data-k129-dtype].is-type-on');
+      if (tBtn) dataType = tBtn.getAttribute('data-k129-dtype') || dataType;
+      var gSel = document.getElementById('k129GroupSel');
+      if (gSel && gSel.value) grpHdr = gSel.value;
+      var spSel = document.getElementById('k129SplitSel');
+      if (spSel) splitHdr = spSel.value || '';
+      var tdChk = document.getElementById('k129TillDateChk');
+      if (tdChk) tillDate = !!tdChk.checked;
+
+      var hDiv = root.querySelector('.k129-head-left > div');
+      var rawH = hDiv ? String(hDiv.textContent || '') : '';
+      var uMatch = rawH.match(/🏪\s*(.+?)\s*\[([^\]]+)\]\s*$/);
+      if (uMatch) {
+        units = [uMatch[1].trim()];
+        party = stripBrand(uMatch[2]);
+      } else {
+        var pMatch = rawH.match(/🏢\s*(.+?)(?:\s*·\s*\d+\s*Units?)?\s*$/);
+        if (pMatch && pMatch[1]) party = stripBrand(pMatch[1]);
+        var uBtn = root.querySelector('[data-k129-toggle-menu="UNIT"]');
+        if (uBtn && uBtn.classList.contains('is-unit-on')) units = LAST_TICKED_UNITS_179.slice();
+      }
+
+      var iBtn = root.querySelector('[data-k129-toggle-menu="ITEM"]');
+      if (iBtn && iBtn.classList.contains('is-item-on')) {
+        if (LAST_TICKED_ITEMS_179.length > 0) {
+          items = LAST_TICKED_ITEMS_179.slice();
+        } else {
+          var iTxt = String(iBtn.textContent || '').replace(/🏷️|▾/g, '').trim();
+          if (iTxt && iTxt.indexOf('Items') === -1 && iTxt.indexOf('All') !== 0) items = [iTxt];
+        }
+      }
+    }
+
+    var unitSet = null;
+    if (!isOverall && units.length > 0) {
+      unitSet = new Set();
+      units.forEach(function(u) { unitSet.add(normUp(u)); unitSet.add(comp(u)); });
+    }
+    var itemSet = items.length > 0 ? new Set(items.map(normUp)) : null;
+
+    var mBtn = root.querySelector('[data-k129-toggle-menu="MONTH"], [data-k169-ov-menu="MONTH"]');
+    var mTxt = mBtn ? String(mBtn.textContent || '') : '';
+    var mm = mTxt.match(/\b([A-Z]{3}-\d{4})\b/);
+    var activeSingleMon = (mm && mm[1]) ? mm[1] : '';
+
+    return {
+      isOverall: isOverall, brand: brand, dataType: dataType, grpHdr: grpHdr, splitHdr: splitHdr,
+      party: party, units: units, unitSet: unitSet, items: items, itemSet: itemSet,
+      tillDate: tillDate, activeSingleMon: activeSingleMon
+    };
+  }
+
+  function upgradeFifthGraphToExactCatDaily179() {
+    if (typeof window.Chart === 'undefined' || typeof window.Chart.getChart !== 'function') return;
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    var card = document.getElementById('k169FifthGraphCard');
+    if (!root || !card) return;
+
+    var cv = document.getElementById('k169CatTrendChart');
+    var ch = cv ? window.Chart.getChart(cv) : null;
+    if (!ch || !ch.data || !Array.isArray(ch.data.datasets) || ch.data.datasets.length === 0) return;
+
+    var ctx = readModalContext179(root);
+    if (!ctx || ctx.dataType === 'STOCK') return;
+
+    var modeBtn = card.querySelector('.k169-pill.is-on[data-k169-mode]');
+    var mode = modeBtn ? (modeBtn.getAttribute('data-k169-mode') || 'MONTH') : 'MONTH';
+    var metBtn = card.querySelector('.k169-pill.is-metric-on[data-k169-metric]');
+    var isVal = !metBtn || metBtn.getAttribute('data-k169-metric') === 'VAL';
+    var metricKey = isVal ? 'net' : 'qty';
+    var ds = getBrandDs(ctx.dataType, ctx.brand);
+    var tdSpec = getTillDateSpec();
+    var subPill = card.querySelector('.k169-sub-pill');
+
+    function setSubStatusTag(tagTxt) {
+      if (!subPill) return;
+      var base = String(subPill.textContent || '').replace(/\s*·\s*(?:✓ Exact Daily|≈ Est\. \(Push Live Data\))/g, '').trim();
+      subPill.textContent = tagTxt ? (base + ' · ' + tagTxt) : base;
+    }
+
+    if (mode === 'DATE' && isGrp5Header(ctx.grpHdr)) {
+      var dateSel = document.getElementById('k169DateMonthSel');
+      var targetMon = (dateSel && dateSel.value) ? dateSel.value : ctx.activeSingleMon;
+      var pm = parseMon(targetMon);
+      if (!pm) return;
+
+      var totalDays = daysInMon(pm.year, pm.monNum);
+      var isCurRunMon = (ctx.tillDate && pm.year === tdSpec.year && pm.monNum === tdSpec.monNum);
+      var maxDayShow = isCurRunMon ? Math.min(tdSpec.cutDay, totalDays) : totalDays;
+
+      var anyExactUsed = false, allExactUsed = true, anyChanged = false;
+      var totalItemsNew = [];
+
+      for (var d = 0; d < ch.data.datasets.length; d++) {
+        var dsItem = ch.data.datasets[d];
+        var lMatch = String(dsItem.label || '').match(/\b([A-Z]{3}-\d{4})\b/);
+        var monK = lMatch ? lMatch[1] : (d === 0 ? targetMon : (d === 1 ? shiftMon(targetMon, -1) : ''));
+        if (!monK) { allExactUsed = false; continue; }
+
+        var pObj = ds[monK];
+        var cdRes = queryCatDaily179(pObj, ctx.isOverall, ctx.party, ctx.unitSet, ctx.itemSet, maxDayShow);
+
+        if (cdRes) {
+          anyExactUsed = true;
+          var dayArr = [];
+          for (var day = 1; day <= maxDayShow; day++) {
+            dayArr.push(Math.round(cdRes.byDay[day] ? cdRes.byDay[day][metricKey] : 0));
+          }
+          var exactSum = dayArr.reduce(function(a, x) { return a + x; }, 0);
+          dsItem.data = dayArr;
+          totalItemsNew.push({
+            label: dsItem.label, val: exactSum,
+            bg: Array.isArray(dsItem.backgroundColor) ? dsItem.backgroundColor[0] : dsItem.backgroundColor,
+            txtCol: dsItem._k169TxtCol || (d === 0 ? '#1e1b4b' : '#065f46')
+          });
+          anyChanged = true;
+        } else {
+          allExactUsed = false;
+          var curData = Array.isArray(dsItem.data) ? dsItem.data.slice(0, maxDayShow) : [];
+          var targetTotal = curData.reduce(function(a, x) { return a + (Number(x) || 0); }, 0);
+          if ((d === 0 || d === 1) && targetMon === ctx.activeSingleMon) {
+            var totTr = root.querySelector('.k129-tbl-card tbody tr.total-row');
+            if (totTr && totTr.children.length >= 9) {
+              var colIdx = isVal ? (d === 0 ? 2 : 3) : (d === 0 ? 7 : 8);
+              var tblTot = Math.round(parseFloat(String(totTr.children[colIdx].textContent || '').replace(/[₹,\s]/g, '')) || 0);
+              if (tblTot > 0 && targetTotal > 0 && tblTot !== targetTotal) {
+                var scaledRaw = curData.map(function(v) { return (Number(v) || 0) * (tblTot / targetTotal); });
+                curData = roundPreservingSum179(scaledRaw, tblTot);
+                targetTotal = tblTot;
+                dsItem.data = curData;
+                anyChanged = true;
+              }
+            }
+          }
+          totalItemsNew.push({
+            label: dsItem.label, val: Math.round(targetTotal),
+            bg: Array.isArray(dsItem.backgroundColor) ? dsItem.backgroundColor[0] : dsItem.backgroundColor,
+            txtCol: dsItem._k169TxtCol || (d === 0 ? '#1e1b4b' : '#065f46')
+          });
+        }
+      }
+
+      if (anyChanged && totalItemsNew.length === ch.data.datasets.length) {
+        var mShort = SHORT_MON[pm.monNum] || pm.mon3;
+        var lbls = [];
+        for (var d2 = 1; d2 <= maxDayShow; d2++) lbls.push(d2 + ' ' + mShort);
+        lbls.push('TOTAL');
+        ch.data.labels = lbls;
+        for (var k = 0; k < ch.data.datasets.length; k++) {
+          ch.data.datasets[k].data = ch.data.datasets[k].data.slice(0, maxDayShow).concat([totalItemsNew[k].val]);
+        }
+        ch._k172LastSig = '';
+        ch._k172TotalSig = '';
+        ch.update('none');
+      }
+
+      if (ctx.itemSet && ctx.itemSet.size > 0) {
+        setSubStatusTag(allExactUsed && anyExactUsed ? '✓ Exact Daily' : '≈ Est. (Push Live Data)');
+      } else {
+        setSubStatusTag(anyExactUsed ? '✓ Exact Daily' : '');
+      }
+      return;
+    }
+
+    if (mode === 'MONTH' && ctx.tillDate && isGrp5Header(ctx.grpHdr) && ctx.itemSet && ctx.itemSet.size > 0) {
+      var lblsM = ch.data.labels || [];
+      var curRunIdx = -1;
+      for (var li = 0; li < lblsM.length; li++) {
+        var cleanL = String(lblsM[li] || '').replace(/^★\s*/, '').trim();
+        if (cleanL === tdSpec.curMonKey) { curRunIdx = li; break; }
+      }
+      if (curRunIdx >= 0) {
+        var changedM = false, baseFyM = monToFy(tdSpec.curMonKey), totalsM = [];
+        for (var dm = 0; dm < ch.data.datasets.length; dm++) {
+          var dsM = ch.data.datasets[dm];
+          var fyMatch = String(dsM.label || '').match(/(\d{4}-\d{2})/);
+          var targetFy = fyMatch ? fyMatch[1] : baseFyM;
+          var mkM = mapMonthToFy(tdSpec.curMonKey, baseFyM, targetFy);
+          var cdM = mkM ? queryCatDaily179(ds[mkM], ctx.isOverall, ctx.party, ctx.unitSet, ctx.itemSet, tdSpec.cutDay) : null;
+          if (cdM && Array.isArray(dsM.data) && curRunIdx < dsM.data.length) {
+            var newV = Math.round(cdM.tot[metricKey]);
+            if (dsM.data[curRunIdx] !== newV) { dsM.data[curRunIdx] = newV; changedM = true; }
+          }
+          totalsM.push((dsM.data || []).reduce(function(a, x) { return a + (Number(x) || 0); }, 0));
+        }
+        if (changedM) {
+          ch.data.labels = lblsM.slice().concat(['TOTAL']);
+          for (var dm2 = 0; dm2 < ch.data.datasets.length; dm2++) {
+            ch.data.datasets[dm2].data = ch.data.datasets[dm2].data.slice(0, lblsM.length).concat([Math.round(totalsM[dm2])]);
+          }
+          ch._k172LastSig = '';
+          ch._k172TotalSig = '';
+          ch.update('none');
+        }
+      }
+    }
+  }
+
+  function reconcileCatModalTillDateWithCatDaily179() {
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    if (!root || !root.innerHTML) return;
+    var ctx = readModalContext179(root);
+    if (!ctx || !ctx.tillDate || ctx.dataType === 'STOCK' || !isGrp5Header(ctx.grpHdr) || ctx.splitHdr) return;
+
+    var tdSpec = getTillDateSpec();
+    if (ctx.activeSingleMon !== tdSpec.curMonKey) return;
+
+    var ds = getBrandDs(ctx.dataType, ctx.brand);
+    var cyObj = ds[tdSpec.curMonKey];
+    var lyMon = shiftMon(tdSpec.curMonKey, -1);
+    var lyObj = lyMon ? ds[lyMon] : null;
+
+    var cyCd = queryCatDaily179(cyObj, ctx.isOverall, ctx.party, ctx.unitSet, ctx.itemSet, tdSpec.cutDay);
+    var lyCd = queryCatDaily179(lyObj, ctx.isOverall, ctx.party, ctx.unitSet, ctx.itemSet, tdSpec.cutDay);
+    if (!cyCd && !lyCd) return;
+
+    var tbl = root.querySelector('.k129-tbl-card table');
+    var tbody = tbl ? tbl.querySelector('tbody') : null;
+    if (!tbody) return;
+
+    var cyMap = cyCd ? cyCd.byCat : {};
+    var lyMap = lyCd ? lyCd.byCat : {};
+    var allCats = Array.from(new Set(Object.keys(cyMap).concat(Object.keys(lyMap))));
+    var searchInp = document.getElementById('k129CatSearchInp') || document.getElementById('k169OvTblSearch');
+    var qSearch = searchInp ? String(searchInp.value || '').trim().toLowerCase() : '';
+
+    var rows = allCats.map(function(cn) {
+      var c = cyMap[cn] || { qty: 0, net: 0, mrp: 0, disc: 0 };
+      var l = lyMap[cn] || { qty: 0, net: 0, mrp: 0, disc: 0 };
+      return {
+        name: cn,
+        cyQty: Math.round(c.qty), lyQty: Math.round(l.qty),
+        cyNet: Math.round(c.net), lyNet: Math.round(l.net),
+        cyMrp: Math.round(c.mrp), lyMrp: Math.round(l.mrp),
+        cyDisc: Math.round(c.disc)
+      };
+    }).filter(function(r) {
+      return (r.cyQty || r.lyQty || r.cyNet || r.lyNet) && (!qSearch || r.name.toLowerCase().indexOf(qSearch) !== -1);
+    }).sort(function(a, b) {
+      return (b.cyNet - a.cyNet) || (b.cyQty - a.cyQty) || (b.lyNet - a.lyNet);
+    });
+    if (!rows.length) return;
+
+    var tot = { cyQty: 0, lyQty: 0, cyNet: 0, lyNet: 0, cyMrp: 0, lyMrp: 0, cyDisc: 0 };
+    rows.forEach(function(r) {
+      tot.cyQty += r.cyQty; tot.lyQty += r.lyQty;
+      tot.cyNet += r.cyNet; tot.lyNet += r.lyNet;
+      tot.cyMrp += r.cyMrp; tot.lyMrp += r.lyMrp;
+      tot.cyDisc += r.cyDisc;
+    });
+    var totDisPct = tot.cyMrp > 0 ? ((tot.cyDisc / tot.cyMrp) * 100).toFixed(2) : '0.00';
+
+    var totTrHtml = '<tr class="total-row"><td>Σ</td><td>TOTAL (' + rows.length + ' Items)</td><td class="num" style="color:#0369a1;">' + fmtI(tot.cyNet) + '</td><td class="num">' + fmtI(tot.lyNet) + '</td><td class="num">' + growthBadgeHtml(tot.cyNet, tot.lyNet) + '</td><td style="text-align:center;">' + trendPillHtml(tot.cyNet, tot.lyNet) + '</td><td class="num">100.0%</td><td class="num">' + fmtQ(tot.cyQty) + '</td><td class="num">' + fmtQ(tot.lyQty) + '</td><td class="num">' + growthBadgeHtml(tot.cyQty, tot.lyQty) + '</td><td class="num">100.0%</td><td class="num">' + fmtI(tot.cyMrp) + '</td><td class="num">' + fmtI(tot.lyMrp) + '</td><td class="num" style="color:#dc2626;">' + totDisPct + '%</td></tr>';
+    var bodyHtml = rows.map(function(r, idx) {
+      var vs = tot.cyNet > 0 ? ((r.cyNet / tot.cyNet) * 100).toFixed(1) : '0.0';
+      var qs = tot.cyQty > 0 ? ((r.cyQty / tot.cyQty) * 100).toFixed(1) : '0.0';
+      var dp = r.cyMrp > 0 ? ((r.cyDisc / r.cyMrp) * 100).toFixed(2) : '0.00';
+      var uV = (r.cyNet > 0 || r.lyNet > 0);
+      return '<tr><td>' + (idx + 1) + '</td><td><b>' + r.name + '</b></td><td class="num" style="color:#0284c7;"><b>' + fmtI(r.cyNet) + '</b></td><td class="ly-td">' + fmtI(r.lyNet) + '</td><td class="num">' + growthBadgeHtml(r.cyNet, r.lyNet) + '</td><td style="text-align:center;">' + trendPillHtml(uV ? r.cyNet : r.cyQty, uV ? r.lyNet : r.lyQty) + '</td><td class="num" style="color:#6d28d9;font-weight:700;">' + vs + '%</td><td class="num"><b>' + fmtQ(r.cyQty) + '</b></td><td class="ly-td">' + fmtQ(r.lyQty) + '</td><td class="num">' + growthBadgeHtml(r.cyQty, r.lyQty) + '</td><td class="num" style="color:#0f766e;font-weight:700;">' + qs + '%</td><td class="num">' + fmtI(r.cyMrp) + '</td><td class="ly-td">' + fmtI(r.lyMrp) + '</td><td class="num" style="color:#dc2626;font-weight:700;">' + dp + '%</td></tr>';
+    }).join('');
+    tbody.innerHTML = totTrHtml + bodyHtml;
+
+    var kCards = root.querySelectorAll('.k97-kpi-card');
+    if (kCards.length >= 3) {
+      var kv0 = kCards[0].querySelector('.k97-kpi-val'), ks0 = kCards[0].querySelector('.k97-kpi-sub');
+      if (kv0) kv0.textContent = fmtI(tot.cyNet);
+      if (ks0) ks0.innerHTML = '<span>LY: ' + fmtI(tot.lyNet) + '</span>' + growthBadgeHtml(tot.cyNet, tot.lyNet);
+
+      var kv1 = kCards[1].querySelector('.k97-kpi-val'), ks1 = kCards[1].querySelector('.k97-kpi-sub');
+      if (kv1) kv1.textContent = fmtQ(tot.cyQty) + ' Pcs';
+      if (ks1) ks1.innerHTML = '<span>LY: ' + fmtQ(tot.lyQty) + '</span>' + growthBadgeHtml(tot.cyQty, tot.lyQty);
+
+      var kv2 = kCards[2].querySelector('.k97-kpi-val'), ks2 = kCards[2].querySelector('.k97-kpi-sub');
+      if (kv2) kv2.textContent = fmtI(tot.cyMrp);
+      if (ks2) ks2.innerHTML = '<span>Disc: ' + fmtI(tot.cyDisc) + ' (' + totDisPct + '%)</span>';
+    }
+
+    if (typeof window.Chart !== 'undefined' && typeof window.Chart.getChart === 'function') {
+      var top = rows.slice(0, 10);
+      var lbls = top.map(function(r) { return r.name.length > 20 ? (r.name.slice(0, 20) + '…') : r.name; });
+
+      var ch1 = window.Chart.getChart('k97ChartValBar');
+      if (ch1 && ch1.data && ch1.data.datasets && ch1.data.datasets.length >= 2) {
+        ch1.data.labels = lbls.concat(['TOTAL']);
+        ch1.data.datasets[0].data = top.map(function(r) { return r.cyNet; }).concat([tot.cyNet]);
+        ch1.data.datasets[1].data = top.map(function(r) { return r.lyNet; }).concat([tot.lyNet]);
+        ch1._k172LastSig = ''; ch1._k172TotalSig = '';
+        ch1.update('none');
+      }
+
+      var ch2 = window.Chart.getChart('k97ChartQtyBar');
+      if (ch2 && ch2.data && ch2.data.datasets && ch2.data.datasets.length >= 2) {
+        ch2.data.labels = lbls.concat(['TOTAL']);
+        ch2.data.datasets[0].data = top.map(function(r) { return r.cyQty; }).concat([tot.cyQty]);
+        ch2.data.datasets[1].data = top.map(function(r) { return r.lyQty; }).concat([tot.lyQty]);
+        ch2._k172LastSig = ''; ch2._k172TotalSig = '';
+        ch2.update('none');
+      }
+
+      var ch3 = window.Chart.getChart('k97ChartSharePie');
+      if (ch3 && ch3.data && ch3.data.datasets && ch3.data.datasets[0]) {
+        var pSrc = rows.filter(function(r) { return r.cyNet > 0 || r.cyQty > 0; });
+        var useN = pSrc.some(function(r) { return r.cyNet > 0; });
+        var tp = pSrc.slice(0, 8);
+        if (pSrc.length > 8) tp = tp.concat([{ name: 'OTHERS', cyNet: pSrc.slice(8).reduce(function(a, x) { return a + x.cyNet; }, 0), cyQty: pSrc.slice(8).reduce(function(a, x) { return a + x.cyQty; }, 0) }]);
+        var sumP = tp.reduce(function(a, x) { return a + (useN ? x.cyNet : x.cyQty); }, 0) || 1;
+        ch3.data.labels = tp.map(function(x) { var v = useN ? x.cyNet : x.cyQty; return x.name + ' (' + ((v / sumP) * 100).toFixed(1) + '%)'; });
+        ch3.data.datasets[0].data = tp.map(function(x) { return useN ? x.cyNet : x.cyQty; });
+        ch3._k172LastSig = '';
+        ch3.update('none');
+      }
+
+      var ch4 = window.Chart.getChart('k97ChartGrowthBar');
+      if (ch4 && ch4.data && ch4.data.datasets && ch4.data.datasets[0]) {
+        var gArr = top.map(function(r) {
+          var uV = (r.lyNet > 0 || r.cyNet > 0), c = uV ? r.cyNet : r.cyQty, l = uV ? r.lyNet : r.lyQty;
+          return { p: l > 0 ? Number((((c - l) / l) * 100).toFixed(1)) : (c > 0 ? 100 : 0), isN: (l <= 0 && c > 0) };
+        });
+        ch4.data.labels = lbls;
+        ch4.data.datasets[0].data = gArr.map(function(g) { return g.p; });
+        ch4.data.datasets[0].backgroundColor = gArr.map(function(g) { return g.isN ? '#0ea5e9' : (g.p >= 0 ? '#10b981' : '#ef4444'); });
+        ch4._k172LastSig = '';
+        ch4.update('none');
+      }
+    }
+  }
+
+  function runExactSync179() {
+    reconcileCatModalTillDateWithCatDaily179();
+    upgradeFifthGraphToExactCatDaily179();
+  }
+
+  var t179 = null;
+  function scheduleExactSync179(ms) {
+    if (t179) clearTimeout(t179);
+    t179 = setTimeout(runExactSync179, ms || 75);
+  }
+
+  function hookFifthMount179() {
+    if (typeof window._kritoMountFifthGraphV16169B === 'function' && !window._kritoMountFifthGraphV16169B._v16179) {
+      var origM = window._kritoMountFifthGraphV16169B;
+      window._kritoMountFifthGraphV16169B = function() {
+        var res = origM.apply(this, arguments);
+        runExactSync179();
+        return res;
+      };
+      window._kritoMountFifthGraphV16169B._v16179 = true;
+    }
+  }
+  hookFifthMount179();
+  setTimeout(hookFifthMount179, 300);
+
+  document.addEventListener('change', function(ev) {
+    var el = ev.target; if (!el) return;
+    var iv = el.getAttribute('data-k129-itemchk');
+    if (iv !== null) {
+      var si = new Set(LAST_TICKED_ITEMS_179);
+      if (el.checked) si.add(iv); else si.delete(iv);
+      LAST_TICKED_ITEMS_179 = Array.from(si);
+      scheduleExactSync179(95);
+      return;
+    }
+    var uv = el.getAttribute('data-k129-unitchk');
+    if (uv !== null) {
+      var su = new Set(LAST_TICKED_UNITS_179);
+      if (el.checked) su.add(uv); else su.delete(uv);
+      LAST_TICKED_UNITS_179 = Array.from(su);
+      scheduleExactSync179(95);
+      return;
+    }
+    if (el.id === 'k169DateMonthSel' || el.id === 'k129TillDateChk' || el.id === 'k129GroupSel' || el.id === 'k129SplitSel' || el.getAttribute('data-k169-addyr-chk') !== null) {
+      scheduleExactSync179(95);
+    }
+  }, true);
+
+  window.addEventListener('click', function(ev) {
+    var t = ev.target; if (!t || !t.closest) return;
+    if (t.closest('[data-k97-open-cat="1"], [data-k169-open-overall="1"], [data-k129-reset-drill="1"], [data-k129-item-clr="1"]')) {
+      LAST_TICKED_ITEMS_179 = [];
+    }
+    if (t.closest('[data-k97-open-cat="1"], [data-k169-open-overall="1"], [data-k129-reset-drill="1"], [data-k129-unit-clr="1"], [data-k129-pick-party], [data-k129-brand]')) {
+      LAST_TICKED_UNITS_179 = [];
+    }
+    if (t.closest('#kritoCatSaleModalRootV1697, [data-k97-open-cat="1"], [data-k169-open-overall="1"]')) {
+      scheduleExactSync179(110);
+    }
+    if (t.closest('[data-k169-expand="1"]')) {
+      setTimeout(function() {
+        var srcCh = window.Chart && window.Chart.getChart('k169CatTrendChart');
+        var expCh = window.Chart && window.Chart.getChart('k169CatTrendExpCanvas');
+        if (srcCh && expCh && srcCh.data && expCh.data) {
+          var srcTot = srcCh._k172TotalItems || [];
+          expCh.data.labels = srcCh.data.labels.slice().concat(srcTot.length ? ['TOTAL'] : []);
+          for (var i = 0; i < expCh.data.datasets.length && i < srcCh.data.datasets.length; i++) {
+            var arr = srcCh.data.datasets[i].data.slice();
+            if (srcTot[i]) arr.push(srcTot[i].val);
+            expCh.data.datasets[i].data = arr;
+          }
+          expCh._k172LastSig = ''; expCh._k172TotalSig = '';
+          expCh.update('none');
+        }
+      }, 90);
+    }
+  }, true);
+
+  function attachModalObs179() {
+    var root = document.getElementById('kritoCatSaleModalRootV1697');
+    if (!root || root._k179Obs || typeof MutationObserver !== 'function') return;
+    root._k179Obs = true;
+    new MutationObserver(function() {
+      scheduleExactSync179(95);
+    }).observe(root, { childList: true, subtree: false });
+  }
+  attachModalObs179();
+  setTimeout(attachModalObs179, 600);
+  setTimeout(attachModalObs179, 2000);
+})();
+</script>
 </body>
 </html>
