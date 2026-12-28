@@ -6281,168 +6281,280 @@
   // =========================================================================
   // PART 1: PERMANENT ZERO-BLINK & COMPLETE DATA ON FRAME 1
   // =========================================================================
-  var IDB_NAME_129 = 'krito_shards_v16108', IDB_STORE_129 = 'shards', idb129 = null;
-  var fullCacheVer129 = '', fullCachePayload129 = null;
+  var IDB_NAME_129 = 'krito_shards_v16185', IDB_STORE_129 = 'shards', idb129 = null;
+var fullCacheVer129 = '', fullCachePayload129 = null;
 
-  function openIdb129() {
-    if (idb129) return Promise.resolve(idb129);
-    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
-    return new Promise(function(resolve) {
-      var done = false;
-      var t = setTimeout(function() { if (!done) { done = true; resolve(null); } }, 1500);
-      try {
-        var req = indexedDB.open(IDB_NAME_129, 1);
-        req.onupgradeneeded = function(e) {
-          var db = e.target.result;
-          if (!db.objectStoreNames.contains(IDB_STORE_129)) db.createObjectStore(IDB_STORE_129, { keyPath: 'k' });
-        };
-        req.onsuccess = function(e) { if (!done) { done = true; clearTimeout(t); idb129 = e.target.result; resolve(idb129); } };
-        req.onerror = function() { if (!done) { done = true; clearTimeout(t); resolve(null); } };
-      } catch (e) { if (!done) { done = true; clearTimeout(t); resolve(null); } }
-    });
-  }
-
-  async function idbReadAll129(verKey) {
-    if (!verKey) return {};
-    var db = await openIdb129();
-    if (!db) return {};
-    return new Promise(function(resolve) {
-      var done = false, out = {};
-      var t = setTimeout(function() { if (!done) { done = true; resolve(out); } }, 2000);
-      try {
-        var tx = db.transaction(IDB_STORE_129, 'readonly');
-        var req = tx.objectStore(IDB_STORE_129).openCursor();
-        req.onsuccess = function(ev) {
-          var c = ev.target.result;
-          if (!c) { if (!done) { done = true; clearTimeout(t); resolve(out); } return; }
-          var r = c.value;
-          if (r && r.v === verKey && r.p && r.d) out[r.p] = r.d;
-          c.continue();
-        };
-        req.onerror = function() { if (!done) { done = true; clearTimeout(t); resolve(out); } };
-      } catch (e) { if (!done) { done = true; clearTimeout(t); resolve(out); } }
-    });
-  }
-
-  async function idbSaveAll129(verKey, items) {
-    if (!verKey || !items || !items.length) return;
-    var db = await openIdb129();
-    if (!db) return;
+function openIdb129() {
+  if (idb129) return Promise.resolve(idb129);
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise(function(resolve) {
+    var done = false;
+    var t = setTimeout(function() { if (!done) { done = true; resolve(null); } }, 1800);
     try {
-      var tx = db.transaction(IDB_STORE_129, 'readwrite');
-      var st = tx.objectStore(IDB_STORE_129);
-      for (var i = 0; i < items.length; i++) {
-        st.put({ k: verKey + '|' + items[i].path, v: verKey, p: items[i].path, d: items[i].data });
-      }
-    } catch (e) {}
-  }
-
-  function xhrText129(url) {
-    return new Promise(function(resolve, reject) {
-      var x = new XMLHttpRequest();
-      x.open('GET', url, true);
-      x.timeout = 22000;
-      x.onload = function() {
-        if (x.status >= 200 && x.status < 300) resolve(x.responseText);
-        else reject(new Error('HTTP ' + x.status));
+      var req = indexedDB.open(IDB_NAME_129, 1);
+      req.onupgradeneeded = function(e) {
+        var db = e.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE_129)) db.createObjectStore(IDB_STORE_129, { keyPath: 'k' });
       };
-      x.onerror = function() { reject(new Error('Network error')); };
-      x.ontimeout = function() { reject(new Error('Timeout')); };
-      x.send();
-    });
+      req.onsuccess = function(e) { if (!done) { done = true; clearTimeout(t); idb129 = e.target.result; resolve(idb129); } };
+      req.onerror = function() { if (!done) { done = true; clearTimeout(t); resolve(null); } };
+    } catch (e) { if (!done) { done = true; clearTimeout(t); resolve(null); } }
+  });
+}
+
+async function idbReadMeta129() {
+  var db = await openIdb129();
+  if (!db) return {};
+  return new Promise(function(resolve) {
+    var done = false, out = {};
+    var t = setTimeout(function() { if (!done) { done = true; resolve(out); } }, 4000);
+    try {
+      var tx = db.transaction(IDB_STORE_129, 'readonly');
+      var req = tx.objectStore(IDB_STORE_129).openCursor();
+      req.onsuccess = function(ev) {
+        var c = ev.target.result;
+        if (!c) { if (!done) { done = true; clearTimeout(t); resolve(out); } return; }
+        var r = c.value;
+        if (r && r.k && r.d) out[r.k] = r;
+        c.continue();
+      };
+      req.onerror = function() { if (!done) { done = true; clearTimeout(t); resolve(out); } };
+    } catch (e) { if (!done) { done = true; clearTimeout(t); resolve(out); } }
+  });
+}
+
+async function idbSaveAll129(items) {
+  if (!items || !items.length) return;
+  var db = await openIdb129();
+  if (!db) return;
+  try {
+    var tx = db.transaction(IDB_STORE_129, 'readwrite');
+    var st = tx.objectStore(IDB_STORE_129);
+    for (var i = 0; i < items.length; i++) { st.put(items[i]); }
+  } catch (e) {}
+}
+
+function xhrText129(url) {
+  return new Promise(function(resolve, reject) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.timeout = 22000;
+    x.onload = function() {
+      if (x.status >= 200 && x.status < 300) resolve(x.responseText);
+      else reject(new Error('HTTP ' + x.status));
+    };
+    x.onerror = function() { reject(new Error('Network error')); };
+    x.ontimeout = function() { reject(new Error('Timeout')); };
+    x.send();
+  });
+}
+
+function yieldFrame129() {
+  return new Promise(function(r) {
+    if (typeof requestAnimationFrame === 'function') {
+      var done = false;
+      var t = setTimeout(function() { if (!done) { done = true; r(); } }, 32);
+      requestAnimationFrame(function() { if (!done) { done = true; clearTimeout(t); r(); } });
+    } else setTimeout(r, 16);
+  });
+}
+
+function isGateVisible129() {
+  var g = document.getElementById('kritoGateOverlayV16157');
+  if (!g || g.classList.contains('is-exiting')) return false;
+  var cs = window.getComputedStyle ? window.getComputedStyle(g) : null;
+  return !(cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0'));
+}
+
+async function waitGateMediaHeadStart129() {
+  if (!isGateVisible129()) return;
+  var start = Date.now();
+  var hasYt = !!document.querySelector('#kritoGateOverlayV16157 iframe[data-k157-yt]');
+  while (Date.now() - start < 1600 && isGateVisible129()) {
+    var vids = document.querySelectorAll('#kritoGateOverlayV16157 video');
+    var allVidReady = true;
+    for (var i = 0; i < vids.length; i++) { if (vids[i].readyState < 2) { allVidReady = false; break; } }
+    if (allVidReady && (!hasYt || Date.now() - start >= 800)) break;
+    await new Promise(function(r) { setTimeout(r, 150); });
   }
+}
 
-  async function fetchShard129(url) {
-    for (var att = 1; att <= 3; att++) {
-      try { return JSON.parse(await xhrText129(url)); }
-      catch (e) { if (att < 3) await new Promise(function(r) { setTimeout(r, att * 350); }); }
-    }
-    return null;
-  }
-
-  function mergeDatasets129(dst, src) {
-    if (!src || typeof src !== 'object') return;
-    Object.keys(src).forEach(function(tk) {
-      var bm = src[tk]; if (!bm || typeof bm !== 'object') return;
-      if (!dst[tk]) dst[tk] = {};
-      Object.keys(bm).forEach(function(br) {
-        var pm = bm[br]; if (!pm || typeof pm !== 'object') return;
-        if (!dst[tk][br]) dst[tk][br] = {};
-        Object.keys(pm).forEach(function(pk) { dst[tk][br][pk] = pm[pk]; });
-      });
-    });
-  }
-
-  async function hydrateAllShardsComplete129(manifest, baseUrl) {
-    if (!manifest || typeof manifest !== 'object') return manifest;
-    var meta = manifest._kritoSplitV1686;
-    if (!meta || !Array.isArray(meta.files) || meta.files.length === 0) {
-      if (!manifest.brands && manifest.datasets && manifest.datasets.TERTIARY) manifest.brands = manifest.datasets.TERTIARY;
-      manifest._kritoAllShardsReady108 = true;
-      return manifest;
-    }
-
-    var verKey = String(meta.generatedAtIso || manifest.generatedAtIso || '');
-    if (verKey && fullCacheVer129 === verKey && fullCachePayload129) return fullCachePayload129;
-
-    var baseObj;
-    try { baseObj = new URL(baseUrl || './live_data.json', window.location.href); }
-    catch (e) { baseObj = new URL('./live_data.json', window.location.href); }
-
-    var cached = await idbReadAll129(verKey);
-    var merged = {};
-    if (manifest.datasets) mergeDatasets129(merged, manifest.datasets);
-
-    var allF = meta.files.filter(function(f) { return f && f.path; });
-    var missing = [];
-    for (var i = 0; i < allF.length; i++) {
-      if (cached[allF[i].path]) mergeDatasets129(merged, cached[allF[i].path]);
-      else missing.push(allF[i]);
-    }
-
-    if (missing.length > 0) {
-      var appEl = document.getElementById('app');
-      var doneCnt = 0, totalMiss = missing.length;
-      function showLoadProg() {
-        if (!appEl || appEl.querySelector('table') || document.getElementById('viewerPinInp')) return;
-        appEl.innerHTML = '<div class="lock-screen">⚡ Loading Complete Live Data (' + doneCnt + ' / ' + totalMiss + ')...</div>';
+async function fetchShardSmart129(url, oldRec, verKey) {
+  if (typeof fetch === 'function') {
+    for (var a = 1; a <= 2; a++) {
+      try {
+        var hdrs = {};
+        if (oldRec && oldRec.e) hdrs['If-None-Match'] = oldRec.e;
+        else if (oldRec && oldRec.lm) hdrs['If-Modified-Since'] = oldRec.lm;
+        var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var tm = ctrl ? setTimeout(function() { ctrl.abort(); }, 22000) : null;
+        var resp = await fetch(url, { cache: 'no-cache', headers: hdrs, signal: ctrl ? ctrl.signal : undefined });
+        if (tm) clearTimeout(tm);
+        if (resp.status === 304 && oldRec && oldRec.d) {
+          return { datasets: oldRec.d, etag: oldRec.e || '', lm: oldRec.lm || '', reused: true };
+        }
+        if (resp.ok) {
+          var txt = await resp.text();
+          await yieldFrame129();
+          var parsed = JSON.parse(txt);
+          return {
+            datasets: parsed && parsed.datasets ? parsed.datasets : null,
+            etag: resp.headers.get('etag') || '',
+            lm: resp.headers.get('last-modified') || '',
+            reused: false
+          };
+        }
+      } catch (e) {
+        if (a < 2) await new Promise(function(r) { setTimeout(r, a * 350); });
       }
-      showLoadProg();
-
-      var fetched = [], cursor = 0, workers = [];
-      var conc = Math.min(8, missing.length);
-      for (var w = 0; w < conc; w++) {
-        workers.push((async function() {
-          while (cursor < missing.length) {
-            var idx = cursor++;
-            var fe = missing[idx];
-            var u = new URL(fe.path, baseObj);
-            u.searchParams.set('_v', verKey || String(Date.now()));
-            var sh = await fetchShard129(u.toString());
-            doneCnt++;
-            showLoadProg();
-            if (sh && sh.datasets) {
-              mergeDatasets129(merged, sh.datasets);
-              fetched.push({ path: fe.path, data: sh.datasets });
-            }
-          }
-        })());
-      }
-      await Promise.all(workers);
-      if (fetched.length) idbSaveAll129(verKey, fetched);
     }
-
-    var complete = Object.assign({}, manifest, {
-      datasets: merged,
-      brands: merged.TERTIARY || {},
-      _kritoSplitMergedV1686: true,
-      _kritoAllShardsReady108: true,
-      _kritoComplete129: true
-    });
-    fullCacheVer129 = verKey;
-    fullCachePayload129 = complete;
-    return complete;
   }
+  try {
+    var u2 = new URL(url, window.location.href);
+    u2.searchParams.set('_v', verKey || String(Date.now()));
+    var t2 = await xhrText129(u2.toString());
+    await yieldFrame129();
+    var p2 = JSON.parse(t2);
+    return { datasets: p2 && p2.datasets ? p2.datasets : null, etag: '', lm: '', reused: false };
+  } catch (e) { return null; }
+}
+
+function mergeDatasets129(dst, src) {
+  if (!src || typeof src !== 'object') return;
+  Object.keys(src).forEach(function(tk) {
+    var bm = src[tk]; if (!bm || typeof bm !== 'object') return;
+    if (!dst[tk]) dst[tk] = {};
+    Object.keys(bm).forEach(function(br) {
+      var pm = bm[br]; if (!pm || typeof pm !== 'object') return;
+      if (!dst[tk][br]) dst[tk][br] = {};
+      Object.keys(pm).forEach(function(pk) { dst[tk][br][pk] = pm[pk]; });
+    });
+  });
+}
+
+function shardRank129(fe, maxFy) {
+  var fy = String(fe.fy || '');
+  var p = String(fe.path || '').toUpperCase();
+  var isT = p.indexOf('TERTIARY') >= 0;
+  var isStk = p.indexOf('STOCK') >= 0;
+  if (fy === maxFy && isT) return 1;
+  if (fy < maxFy && isT && fy >= String(parseInt(maxFy, 10) - 1)) return 2;
+  if (fy === maxFy && !isStk) return 3;
+  if (fy === maxFy) return 4;
+  if (isT) return 5;
+  if (!isStk) return 6;
+  return 7;
+}
+
+async function hydrateAllShardsComplete129(manifest, baseUrl) {
+  if (!manifest || typeof manifest !== 'object') return manifest;
+  var meta = manifest._kritoSplitV1686;
+  if (!meta || !Array.isArray(meta.files) || meta.files.length === 0) {
+    if (!manifest.brands && manifest.datasets && manifest.datasets.TERTIARY) manifest.brands = manifest.datasets.TERTIARY;
+    manifest._kritoAllShardsReady108 = true;
+    return manifest;
+  }
+
+  var verKey = String(meta.generatedAtIso || manifest.generatedAtIso || '');
+  if (verKey && fullCacheVer129 === verKey && fullCachePayload129) return fullCachePayload129;
+
+  var baseObj;
+  try { baseObj = new URL(baseUrl || './live_data.json', window.location.href); }
+  catch (e) { baseObj = new URL('./live_data.json', window.location.href); }
+
+  var cachedMap = await idbReadMeta129();
+  var merged = {};
+  if (manifest.datasets) mergeDatasets129(merged, manifest.datasets);
+
+  var allF = meta.files.filter(function(f) { return f && f.path; });
+  var maxFy = '';
+  for (var fi = 0; fi < allF.length; fi++) {
+    var fv = String(allF[fi].fy || '');
+    if (fv > maxFy) maxFy = fv;
+  }
+
+  var missing = [];
+  for (var i = 0; i < allF.length; i++) {
+    var fe = allF[i];
+    var rec = cachedMap[fe.path];
+    if (rec && rec.v === verKey && rec.d) {
+      mergeDatasets129(merged, rec.d);
+      if (i % 6 === 5) await yieldFrame129();
+    } else {
+      missing.push(fe);
+    }
+  }
+
+  if (missing.length > 0) {
+    missing.sort(function(a, b) {
+      var ra = shardRank129(a, maxFy), rb = shardRank129(b, maxFy);
+      if (ra !== rb) return ra - rb;
+      return (a.bytes || 0) - (b.bytes || 0);
+    });
+
+    var appEl = document.getElementById('app');
+    var progSpan = null;
+    var doneCnt = 0, totalMiss = missing.length, lastPaint = 0;
+    function showLoadProg(force) {
+      if (!appEl || appEl.querySelector('table') || document.getElementById('viewerPinInp')) return;
+      var now = Date.now();
+      if (!force && now - lastPaint < 120) return;
+      lastPaint = now;
+      var msg = '\u26A1 Loading Live Data (' + doneCnt + ' / ' + totalMiss + ')...';
+      if (!progSpan || !appEl.contains(progSpan)) {
+        appEl.innerHTML = '<div class="lock-screen" id="kritoV2ProgText">' + msg + '</div>';
+        progSpan = document.getElementById('kritoV2ProgText');
+      } else {
+        progSpan.textContent = msg;
+      }
+    }
+    showLoadProg(true);
+    await waitGateMediaHeadStart129();
+
+    var toSave = [], cursor = 0, activeWorkers = 0;
+    await new Promise(function(resolveAll) {
+      function pump() {
+        var limit = isGateVisible129() ? 2 : 4;
+        while (cursor < missing.length && activeWorkers < limit) {
+          (function(fe) {
+            activeWorkers++;
+            var u = new URL(fe.path, baseObj).toString();
+            var oldRec = cachedMap[fe.path] || null;
+            fetchShardSmart129(u, oldRec, verKey).then(function(res) {
+              doneCnt++;
+              showLoadProg(doneCnt === totalMiss);
+              if (res && res.datasets) {
+                mergeDatasets129(merged, res.datasets);
+                toSave.push({ k: fe.path, p: fe.path, v: verKey, b: fe.bytes || 0, e: res.etag || '', lm: res.lm || '', d: res.datasets });
+              } else if (oldRec && oldRec.d) {
+                mergeDatasets129(merged, oldRec.d);
+              }
+              if (toSave.length >= 8) { var batch = toSave.splice(0, toSave.length); idbSaveAll129(batch); }
+            }).catch(function() { doneCnt++; }).then(function() {
+              activeWorkers--;
+              if (cursor >= missing.length && activeWorkers === 0) resolveAll();
+              else setTimeout(pump, 16);
+            });
+          })(missing[cursor++]);
+        }
+        if (cursor >= missing.length && activeWorkers === 0) resolveAll();
+      }
+      pump();
+    });
+    if (toSave.length) await idbSaveAll129(toSave);
+  }
+
+  var complete = Object.assign({}, manifest, {
+    datasets: merged,
+    brands: merged.TERTIARY || {},
+    _kritoSplitMergedV1686: true,
+    _kritoAllShardsReady108: true,
+    _kritoComplete129: true
+  });
+  fullCacheVer129 = verKey;
+  fullCachePayload129 = complete;
+  return complete;
+}
 
   window.fetchLiveReportData = async function(isAutoTick) {
     if (typeof IS_FETCHING_NOW !== 'undefined' && IS_FETCHING_NOW) return;
