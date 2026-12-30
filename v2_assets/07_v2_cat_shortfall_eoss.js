@@ -307,8 +307,52 @@
     } catch (e) {}
   }
 
+  function blockGlobalLabelsOnEoss186() {
+    if (typeof window.Chart === 'undefined') return;
+    try {
+      var list = [];
+      if (window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.items) {
+        var itm = window.Chart.registry.plugins.items;
+        Object.keys(itm).forEach(function(k) { if (itm[k]) list.push(itm[k]); });
+      }
+      if (window.Chart.plugins && typeof window.Chart.plugins.getAll === 'function') {
+        var all = window.Chart.plugins.getAll() || [];
+        for (var j = 0; j < all.length; j++) if (all[j]) list.push(all[j]);
+      }
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        if (!p || !p.id || p.id === 'k186MiniLbl' || p.id === 'kritoRockSolidChartsV16172') continue;
+        if (/label|krito/i.test(String(p.id))) {
+          if (typeof p.afterDatasetsDraw === 'function' && !p.afterDatasetsDraw._k186SkipEoss) {
+            (function(plg, origFn) {
+              var wf = function(ch) {
+                if (ch && ch.canvas && /^k185Chart/.test(String(ch.canvas.id || ''))) return;
+                return origFn.apply(this, arguments);
+              };
+              wf._k186SkipEoss = true;
+              wf._v16172 = origFn._v16172;
+              wf._v16182 = origFn._v16182;
+              plg.afterDatasetsDraw = wf;
+            })(p, p.afterDatasetsDraw);
+          }
+          if (typeof p.afterDraw === 'function' && !p.afterDraw._k186SkipEoss) {
+            (function(plg, origFn2) {
+              var wf2 = function(ch) {
+                if (ch && ch.canvas && /^k185Chart/.test(String(ch.canvas.id || ''))) return;
+                return origFn2.apply(this, arguments);
+              };
+              wf2._k186SkipEoss = true;
+              plg.afterDraw = wf2;
+            })(p, p.afterDraw);
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
   function hookChartsPlugin186() {
     if (typeof window.Chart === 'undefined') return false;
+    blockGlobalLabelsOnEoss186();
     try {
       var p172 = window.Chart.registry && window.Chart.registry.plugins && window.Chart.registry.plugins.get('kritoRockSolidChartsV16172');
       if (!p172) return false;
@@ -459,8 +503,14 @@
 
     var tdChk = document.getElementById('k129TillDateChk');
     if (tdChk) tillDate = !!tdChk.checked;
-    var tdLbl = (tdChk && tdChk.parentElement) ? tdChk.parentElement.textContent : '';
-    var dm = /(\d{1,2})\s+[A-Za-z]{3}/.exec(tdLbl);
+    var cutSources = [];
+    if (tdChk && tdChk.parentElement) cutSources.push(tdChk.parentElement.textContent || '');
+    var ctrlBar = root.querySelector('.k129-ctrl-bar');
+    if (ctrlBar) cutSources.push(ctrlBar.textContent || '');
+    var headLeft = root.querySelector('.k129-head-left');
+    if (headLeft) cutSources.push(headLeft.textContent || '');
+    var cutBlob = cutSources.join(' | ');
+    var dm = /Till\s*(?:Date\s*)?\(?\s*(\d{1,2})\s+[A-Za-z]{3}/i.exec(cutBlob) || /(\d{1,2})\s+[A-Za-z]{3}\s+vs\s+LY/i.exec(cutBlob);
     if (dm) cutDay = Math.max(1, Math.min(31, Number(dm[1])));
 
     var fyBtn = root.querySelector('[data-k129-toggle-menu="FY"]');
@@ -695,6 +745,7 @@
   function renderEossMiniCharts186(cyA, lyA, isVal) {
     destroyEossCharts186();
     if (typeof window.Chart === 'undefined') return;
+    blockGlobalLabelsOnEoss186();
 
     var cyE = isVal ? cyA.eoss.net : cyA.eoss.qty;
     var lyE = isVal ? lyA.eoss.net : lyA.eoss.qty;
@@ -703,16 +754,30 @@
     var cyTot = cyE + cyF;
     var lyTot = lyE + lyF;
 
+    var disableGlobalPlgs = {
+      kritoDataLabelsV1652: false,
+      kritoRockSolidChartsV16172: false
+    };
+
+    var tipFmt = function(c) {
+      var lbl = (c.dataset && c.dataset.label) ? c.dataset.label : '';
+      var val = Number(c.raw) || 0;
+      return lbl + ': ' + fmtFullVal186(val, isVal) + (isVal ? '' : ' Pcs');
+    };
+
     var miniLblPlugin = {
       id: 'k186MiniLbl',
       afterDatasetsDraw: function(ch) {
-        var c = ch.ctx, t = ch.config.type;
-        if (t !== 'bar' || ch.canvas.id === 'k185ChartDaily') return;
-        c.save();
-        c.font = '800 9px Inter, Arial, sans-serif';
-        c.textAlign = 'center';
-        var isHoriz = ch.options && ch.options.indexAxis === 'y';
+        var cid = (ch && ch.canvas) ? String(ch.canvas.id || '') : '';
+        if (!cid || cid === 'k185ChartDaily') return;
+        var c = ch.ctx;
+        if (!c || ch.config.type !== 'bar') return;
+        var isMix = (cid === 'k185ChartMix');
+        var isHoriz = !!(ch.options && ch.options.indexAxis === 'y');
         var isStacked = !!(ch.options && ch.options.scales && ch.options.scales.x && ch.options.scales.x.stacked);
+        c.save();
+        c.font = '800 10px Inter, Arial, sans-serif';
+        c.textAlign = 'center';
         for (var di = 0; di < ch.data.datasets.length; di++) {
           var meta = ch.getDatasetMeta(di);
           if (!meta || meta.hidden) continue;
@@ -721,18 +786,19 @@
             var v = Number(arr[i]) || 0;
             if (Math.abs(v) < 0.5) continue;
             var el = meta.data[i];
-            if (!el) continue;
-            var txt = ch.config._isPct ? (v.toFixed(0) + '%') : fmtCompact186(v, isVal, true);
+            if (!el || !isFinite(el.x) || !isFinite(el.y)) continue;
+            var txt = isMix ? (v.toFixed(1).replace(/\.0$/, '') + '%') : fmtCompact186(v, isVal, true);
             if (isHoriz && isStacked) {
               var bw = Math.abs(el.x - el.base);
-              if (bw < 28) continue;
+              var tw = c.measureText(txt).width;
+              if (bw < tw + 10) continue;
               c.fillStyle = '#ffffff';
               c.textBaseline = 'middle';
               c.fillText(txt, (el.x + el.base) / 2, el.y);
             } else if (!isHoriz) {
               c.fillStyle = di === 0 ? '#0f172a' : '#475569';
               c.textBaseline = 'bottom';
-              c.fillText(txt, el.x, Math.max(12, el.y - 2));
+              c.fillText(txt, el.x, Math.max(14, el.y - 4));
             }
           }
         }
@@ -763,10 +829,14 @@
         },
         options: {
           responsive: true, maintainAspectRatio: false, animation: false,
-          plugins: { legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10, weight: '700' } } } },
+          layout: { padding: { top: 20, right: 6, left: 4, bottom: 2 } },
+          plugins: Object.assign({}, disableGlobalPlgs, {
+            legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10, weight: '700' } } },
+            tooltip: { callbacks: { label: tipFmt } }
+          }),
           scales: {
             x: { ticks: { font: { size: 9.5, weight: '700' }, color: '#1e293b' }, grid: { display: false } },
-            y: { beginAtZero: true, ticks: { font: { size: 9.5 }, callback: function(v) { return fmtCompact186(v, isVal, true); } } }
+            y: { beginAtZero: true, grace: '14%', ticks: { font: { size: 9.5 }, callback: function(v) { return fmtCompact186(v, isVal, true); } } }
           }
         }
       });
@@ -780,7 +850,6 @@
       var lyFp = lyTot > 0 ? Number(((lyF / lyTot) * 100).toFixed(1)) : 0;
       EOSS_CHARTS.c2 = new window.Chart(cv2.getContext('2d'), {
         type: 'bar',
-        _isPct: true,
         plugins: [miniLblPlugin],
         data: {
           labels: ['Current Year (CY)', 'Last Year (LY)'],
@@ -791,10 +860,11 @@
         },
         options: {
           indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
-          plugins: {
+          layout: { padding: { top: 4, right: 12, left: 4, bottom: 2 } },
+          plugins: Object.assign({}, disableGlobalPlgs, {
             legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10, weight: '700' } } },
             tooltip: { callbacks: { label: function(c) { return c.dataset.label + ': ' + c.raw + '%'; } } }
-          },
+          }),
           scales: {
             x: { stacked: true, max: 100, ticks: { font: { size: 9.5 }, callback: function(v) { return v + '%'; } } },
             y: { stacked: true, ticks: { font: { size: 10.5, weight: '800' }, color: '#0f172a' }, grid: { display: false } }
@@ -830,7 +900,11 @@
         },
         options: {
           responsive: true, maintainAspectRatio: false, animation: false,
-          plugins: { legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10, weight: '700' } } } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: Object.assign({}, disableGlobalPlgs, {
+            legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10, weight: '700' } } },
+            tooltip: { callbacks: { label: tipFmt } }
+          }),
           scales: {
             x: { stacked: true, ticks: { font: { size: 8.5, weight: '700' }, maxRotation: 45, autoSkip: true }, grid: { display: false } },
             y: { stacked: true, beginAtZero: true, ticks: { font: { size: 9.5 }, callback: function(v) { return fmtCompact186(v, isVal, true); } } }
@@ -863,7 +937,11 @@
         },
         options: {
           indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
-          plugins: { legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10, weight: '700' } } } },
+          layout: { padding: { top: 4, right: 12, left: 4, bottom: 2 } },
+          plugins: Object.assign({}, disableGlobalPlgs, {
+            legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10, weight: '700' } } },
+            tooltip: { callbacks: { label: tipFmt } }
+          }),
           scales: {
             x: { stacked: true, beginAtZero: true, ticks: { font: { size: 9 }, callback: function(v) { return fmtCompact186(v, isVal, true); } } },
             y: { stacked: true, ticks: { font: { size: 9.5, weight: '700' }, color: '#0f172a' }, grid: { display: false } }
