@@ -9186,6 +9186,43 @@ start30SecCountdownLoop();
     return null;
   }
 
+  function normPartyKey199(s) {
+    return String(s == null ? '' : s).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  function resolvePendingPeriodObj199(typeKey, brand) {
+    var curPk = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
+    var direct = getPeriodObj37(typeKey, brand, curPk);
+    if (direct && (Array.isArray(direct.pending) || Array.isArray(direct.stores))) {
+      return { obj: direct, period: curPk, fallback: false };
+    }
+    var ds = (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[typeKey])
+      ? LIVE_PAYLOAD.datasets[typeKey]
+      : ((typeKey === 'TERTIARY' && typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.brands) ? LIVE_PAYLOAD.brands : null);
+    var brMap = ds && ds[brand];
+    if (!brMap || typeof brMap !== 'object') return { obj: null, period: curPk, fallback: false };
+
+    var pKeys = Object.keys(brMap).filter(function(k) { return /^[A-Z]{3}-\d{4}$/.test(String(k).toUpperCase()); });
+    if (!pKeys.length) pKeys = Object.keys(brMap);
+    pKeys.sort(function(a, b) {
+      var ma = /^([A-Z]{3})-(\d{4})$/.exec(String(a).toUpperCase());
+      var mb = /^([A-Z]{3})-(\d{4})$/.exec(String(b).toUpperCase());
+      if (ma && mb) {
+        var ya = parseInt(ma[2], 10) * 100 + (MON_NUM[ma[1]] || 0);
+        var yb = parseInt(mb[2], 10) * 100 + (MON_NUM[mb[1]] || 0);
+        return yb - ya;
+      }
+      return String(b).localeCompare(String(a));
+    });
+    for (var i = 0; i < pKeys.length; i++) {
+      var cand = brMap[pKeys[i]];
+      if (cand && (Array.isArray(cand.pending) || Array.isArray(cand.stores))) {
+        return { obj: cand, period: pKeys[i], fallback: pKeys[i] !== curPk };
+      }
+    }
+    return { obj: null, period: curPk, fallback: false };
+  }
+
   function renderPendingStoresSwitcherAndList37() {
     var found = findPendingCardV1637();
     if (!found || !found.card) return;
@@ -9195,9 +9232,14 @@ start30SecCountdownLoop();
     var pendTypes = ['TERTIARY', 'STOCK'].filter(function(t) { return allowedTypesRaw.indexOf(t) !== -1; });
     if (pendTypes.length === 0) pendTypes = ['TERTIARY'];
 
+    var dsRoot = (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.datasets) ? LIVE_PAYLOAD.datasets : {};
+    var dynBrandsSet = {};
+    pendTypes.forEach(function(tk) {
+      Object.keys(dsRoot[tk] || {}).forEach(function(b) { if (b) dynBrandsSet[b] = true; });
+    });
     var allowedBrands = (lnk && Array.isArray(lnk.brands) && lnk.brands.length > 0)
       ? lnk.brands
-      : (LIVE_PAYLOAD && LIVE_PAYLOAD.brands ? Object.keys(LIVE_PAYLOAD.brands) : ['ARROW', 'FLYING MACHINE', 'BENSHERMAN']);
+      : (Object.keys(dynBrandsSet).length > 0 ? Object.keys(dynBrandsSet).sort() : ['ARROW', 'FLYING MACHINE', 'BENSHERMAN']);
 
     if (!PEND_STATE.manual) {
       var pageType = (typeof ACTIVE_DATA_TYPE !== 'undefined') ? ACTIVE_DATA_TYPE : 'TERTIARY';
@@ -9219,7 +9261,7 @@ start30SecCountdownLoop();
 
     var typeBtnsHtml = pendTypes.map(function(tk) {
       var on = (PEND_STATE.typeKey === tk);
-      return '<button type="button" class="krito-pend-type-btn-v1637' + (on ? ' is-on' : '') + '" data-pend-type-v1637="' + tk + '">' + (tk === 'TERTIARY' ? '🔥 Tertiary Data' : '📦 Stock Data') + '</button>';
+      return '<button type="button" class="krito-pend-type-btn-v1637' + (on ? ' is-on' : '') + '" data-pend-type-v1637="' + tk + '">' + (tk === 'TERTIARY' ? '\uD83D\uDD25 Tertiary Data' : '\uD83D\uDCE6 Stock Data') + '</button>';
     }).join('');
 
     var brandBtnsHtml = allowedBrands.map(function(br) {
@@ -9231,8 +9273,24 @@ start30SecCountdownLoop();
       '<div class="krito-pend-sw-row-v1637">' + typeBtnsHtml + '</div>' +
       '<div class="krito-pend-sw-row-v1637">' + brandBtnsHtml + '</div>';
 
-    var pObj = getPeriodObj37(PEND_STATE.typeKey, PEND_STATE.brand);
-    var pendingArr = (pObj && Array.isArray(pObj.pending)) ? pObj.pending.slice() : [];
+    var resolved = resolvePendingPeriodObj199(PEND_STATE.typeKey, PEND_STATE.brand);
+    var pObj = resolved.obj;
+    var usedPeriod = resolved.period || '';
+    var shardsLoading = !!(typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD._kritoSplitV1686 && !LIVE_PAYLOAD._kritoAllShardsReady108);
+
+    // Build normalized uploaded store set so already-uploaded parties NEVER show as pending!
+    var uploadedNorm = {};
+    if (pObj && Array.isArray(pObj.stores)) {
+      for (var si = 0; si < pObj.stores.length; si++) {
+        var sp = pObj.stores[si] && pObj.stores[si].party;
+        if (sp) uploadedNorm[normPartyKey199(sp)] = true;
+      }
+    }
+
+    var pendingArr = (pObj && Array.isArray(pObj.pending)) ? pObj.pending.filter(function(it) {
+      if (!it || !it.party) return false;
+      return !uploadedNorm[normPartyKey199(it.party)];
+    }) : [];
 
     if (GF.cluster) {
       var cUp = GF.cluster.trim().toUpperCase();
@@ -9242,16 +9300,25 @@ start30SecCountdownLoop();
     }
 
     var typeNice = (PEND_STATE.typeKey === 'STOCK') ? 'STOCK DATA' : 'TERTIARY DATA';
+    var periodTag = usedPeriod ? (' \u2022 ' + usedPeriod) : '';
     if (found.headEl) {
-      found.headEl.innerHTML = '⏳ PENDING STORES (' + pendingArr.length + ' Stores Not Uploaded Yet) <span style="font-size:11px;font-weight:800;color:#4f46e5;margin-left:6px;">[' + esc37(PEND_STATE.brand) + ' • ' + typeNice + ']</span>';
+      found.headEl.innerHTML = '\u23F3 PENDING STORES (' + pendingArr.length + ' Stores Not Uploaded Yet) <span style="font-size:11px;font-weight:800;color:#4f46e5;margin-left:6px;">[' + esc37(PEND_STATE.brand) + ' \u2022 ' + typeNice + esc37(periodTag) + ']</span>';
     }
 
     var oldWrap = found.card.querySelector('.krito-pending-cluster-wrap-v1623') || (found.headEl ? found.headEl.nextElementSibling : null);
+    if (oldWrap && oldWrap.id === 'kritoPendStatusSumBarV1670') {
+      oldWrap = oldWrap.nextElementSibling;
+    }
     var newWrap = document.createElement('div');
     newWrap.className = 'krito-pending-cluster-wrap-v1623';
 
-    if (pendingArr.length === 0) {
-      newWrap.innerHTML = '<div style="background:#ecfdf5;border:1px solid #86efac;color:#166534;border-radius:8px;padding:12px;text-align:center;font-size:12px;font-weight:800;">🎉 All Stores Uploaded for ' + esc37(PEND_STATE.brand) + ' (' + typeNice + ')!</div>';
+    if (!pObj && shardsLoading) {
+      newWrap.innerHTML = '<div style="background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;border-radius:8px;padding:12px;text-align:center;font-size:12px;font-weight:800;">\u23F3 Loading ' + esc37(PEND_STATE.brand) + ' (' + typeNice + ') data shard...</div>';
+      setTimeout(renderPendingStoresSwitcherAndList37, 800);
+    } else if (!pObj) {
+      newWrap.innerHTML = '<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:12px;text-align:center;font-size:12px;font-weight:800;">\u2139\uFE0F No ' + typeNice + ' period data available yet for ' + esc37(PEND_STATE.brand) + '.</div>';
+    } else if (pendingArr.length === 0) {
+      newWrap.innerHTML = '<div style="background:#ecfdf5;border:1px solid #86efac;color:#166534;border-radius:8px;padding:12px;text-align:center;font-size:12px;font-weight:800;">\uD83C\uDF89 All Stores Uploaded for ' + esc37(PEND_STATE.brand) + ' (' + typeNice + esc37(periodTag) + ')!</div>';
     } else {
       var cMap = {};
       for (var i = 0; i < pendingArr.length; i++) {
@@ -9273,12 +9340,12 @@ start30SecCountdownLoop();
         cCard.className = 'krito-pending-cluster-card-v1623';
         cCard.innerHTML =
           '<div class="krito-pending-cluster-head-v1623">' +
-            '<span class="krito-pending-cluster-title-v1623">📍 CLUSTER: ' + esc37(grp.label) + '</span>' +
+            '<span class="krito-pending-cluster-title-v1623">\uD83D\uDCCD CLUSTER: ' + esc37(grp.label) + '</span>' +
             '<span class="krito-pending-cluster-count-v1623">' + grp.stores.length + ' Pending</span>' +
           '</div>' +
           '<div class="krito-pending-cluster-grid-v1623">' +
             grp.stores.map(function(s) {
-              return '<div class="krito-pending-store-pill-v1623" title="' + esc37(s + ' (' + grp.label + ')') + '">• ' + esc37(s) + '</div>';
+              return '<div class="krito-pending-store-pill-v1623" title="' + esc37(s + ' (' + grp.label + ')') + '">\u2022 ' + esc37(s) + '</div>';
             }).join('') +
           '</div>';
         newWrap.appendChild(cCard);
@@ -9288,6 +9355,7 @@ start30SecCountdownLoop();
     if (oldWrap) oldWrap.replaceWith(newWrap);
     else found.card.appendChild(newWrap);
   }
+  window.renderPendingStoresSwitcherAndListV1637 = renderPendingStoresSwitcherAndList37;
 
   document.addEventListener('click', function(ev) {
     var t = ev.target;
