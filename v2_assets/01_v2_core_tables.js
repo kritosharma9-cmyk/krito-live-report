@@ -9197,104 +9197,13 @@ start30SecCountdownLoop();
       .replace(/[^A-Z0-9]/g, '');
   }
 
-  var FS_PROJ_200 = 'krito-8feb5';
-  var FS_KEY_200  = 'AIzaSyA6mTlRGDuCcAYhxe10XzfXhv3JzETAxSw';
-  var FS_COL_200  = 'krito_ba_sales';
-  var FS_DOC_200  = 'CFG_PARTY_STATUS_V1644';
-  var LS_ST_200   = 'krito_live_party_status_cache_v200';
-  var CLOUD_STATUS_200 = { loaded: false, loading: false, map: {} };
   var LAST_RPT_CACHE_200 = {};
 
-  function fsStatusUrl200() {
-    return 'https://firestore.googleapis.com/v1/projects/' + FS_PROJ_200 + '/databases/(default)/documents/' + FS_COL_200 + '/' + encodeURIComponent(FS_DOC_200) + '?key=' + encodeURIComponent(FS_KEY_200);
-  }
-  function loadLocalStatusCache200() {
-    try {
-      var raw = localStorage.getItem(LS_ST_200);
-      if (raw) {
-        var obj = JSON.parse(raw);
-        if (obj && typeof obj === 'object') return obj;
-      }
-    } catch (e) {}
-    return {};
-  }
-  function saveLocalStatusCache200(map) {
-    try { localStorage.setItem(LS_ST_200, JSON.stringify(map || {})); } catch (e) {}
-  }
-  CLOUD_STATUS_200.map = loadLocalStatusCache200();
-
-  function syncMergedStatusesToPayload200() {
-    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return;
-    if (!LIVE_PAYLOAD.pendingPartyStatuses || typeof LIVE_PAYLOAD.pendingPartyStatuses !== 'object') {
-      LIVE_PAYLOAD.pendingPartyStatuses = {};
-    }
-    var m = CLOUD_STATUS_200.map || {};
-    Object.keys(m).forEach(function(k) {
-      var v = String(m[k] || '').trim();
-      if (v) LIVE_PAYLOAD.pendingPartyStatuses[k] = v;
-    });
-  }
-
-  function fetchCloudPartyStatuses200(force) {
-    if (CLOUD_STATUS_200.loading) return;
-    if (CLOUD_STATUS_200.loaded && !force) return;
-    CLOUD_STATUS_200.loading = true;
-    fetch(fsStatusUrl200() + '&_t=' + Date.now(), { cache: 'no-store' })
-      .then(function(r) { return r.ok ? r.json() : null; })
-      .then(function(j) {
-        CLOUD_STATUS_200.loaded = true;
-        var f = j && j.fields;
-        if (f && f.statusesJson && f.statusesJson.stringValue) {
-          try {
-            var parsed = JSON.parse(f.statusesJson.stringValue);
-            if (parsed && typeof parsed === 'object') {
-              CLOUD_STATUS_200.map = parsed;
-              saveLocalStatusCache200(parsed);
-            }
-          } catch (e) {}
-        }
-        syncMergedStatusesToPayload200();
-        renderPendingStoresSwitcherAndList37();
-      })
-      .catch(function() { CLOUD_STATUS_200.loaded = true; })
-      .finally(function() { CLOUD_STATUS_200.loading = false; });
-  }
-
-  function saveCloudPartyStatuses200(newMap) {
-    CLOUD_STATUS_200.map = newMap || {};
-    saveLocalStatusCache200(CLOUD_STATUS_200.map);
-    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
-      LIVE_PAYLOAD.pendingPartyStatuses = Object.assign({}, CLOUD_STATUS_200.map);
-    }
-    return fetch(fsStatusUrl200(), {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        fields: {
-          statusesJson: { stringValue: JSON.stringify(CLOUD_STATUS_200.map) },
-          updatedAt: { stringValue: new Date().toISOString() }
-        }
-      })
-    }).then(function(r) {
-      if (!r.ok) throw new Error('Firestore HTTP ' + r.status);
-      return true;
-    });
-  }
-
-  function getMergedStatusMap200() {
-    var out = {};
+  function getCompilerStatusMap201() {
     if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.pendingPartyStatuses && typeof LIVE_PAYLOAD.pendingPartyStatuses === 'object') {
-      Object.keys(LIVE_PAYLOAD.pendingPartyStatuses).forEach(function(k) {
-        var v = String(LIVE_PAYLOAD.pendingPartyStatuses[k] || '').trim();
-        if (v) out[k] = v;
-      });
+      return LIVE_PAYLOAD.pendingPartyStatuses;
     }
-    Object.keys(CLOUD_STATUS_200.map || {}).forEach(function(k) {
-      var v = String(CLOUD_STATUS_200.map[k] || '').trim();
-      if (v) out[k] = v;
-      else delete out[k];
-    });
-    return out;
+    return {};
   }
 
   function isClosedStatus200(st) {
@@ -9332,34 +9241,36 @@ start30SecCountdownLoop();
     return '';
   }
 
-  function fmtDateNice200(rawDate) {
-    var s = String(rawDate || '').trim();
-    if (!s) return '';
-    var MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    var m1 = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
-    if (m1) {
-      var mm = parseInt(m1[2], 10);
-      if (mm >= 1 && mm <= 12) return String(parseInt(m1[3], 10)).padStart(2, '0') + ' ' + MONS[mm - 1] + ' ' + m1[1];
-    }
-    var m2 = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/.exec(s);
-    if (m2) {
-      var mm2 = parseInt(m2[2], 10);
-      var yy2 = m2[3].length === 2 ? ('20' + m2[3]) : m2[3];
-      if (mm2 >= 1 && mm2 <= 12) return String(parseInt(m2[1], 10)).padStart(2, '0') + ' ' + MONS[mm2 - 1] + ' ' + yy2;
-    }
-    return s;
-  }
-
   function toIsoSortable200(rawDate) {
     var s = String(rawDate || '').trim();
+    if (!s || s.indexOf('9999') !== -1) return '';
     var m1 = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
-    if (m1) return m1[1] + '-' + String(m1[2]).padStart(2, '0') + '-' + String(m1[3]).padStart(2, '0');
+    if (m1) {
+      var y1 = parseInt(m1[1], 10), mo1 = parseInt(m1[2], 10), d1 = parseInt(m1[3], 10);
+      if (y1 >= 2000 && y1 <= 2099 && mo1 >= 1 && mo1 <= 12 && d1 >= 1 && d1 <= 31) {
+        return y1 + '-' + String(mo1).padStart(2, '0') + '-' + String(d1).padStart(2, '0');
+      }
+      return '';
+    }
     var m2 = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/.exec(s);
     if (m2) {
-      var yy = m2[3].length === 2 ? ('20' + m2[3]) : m2[3];
-      return yy + '-' + String(m2[2]).padStart(2, '0') + '-' + String(m2[1]).padStart(2, '0');
+      var d2 = parseInt(m2[1], 10), mo2 = parseInt(m2[2], 10);
+      var y2 = parseInt(m2[3].length === 2 ? ('20' + m2[3]) : m2[3], 10);
+      if (y2 >= 2000 && y2 <= 2099 && mo2 >= 1 && mo2 <= 12 && d2 >= 1 && d2 <= 31) {
+        return y2 + '-' + String(mo2).padStart(2, '0') + '-' + String(d2).padStart(2, '0');
+      }
     }
     return '';
+  }
+
+  function fmtDateNice200(isoDate) {
+    var s = String(isoDate || '').trim();
+    var MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (!m) return '';
+    var y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+    if (y < 2000 || y > 2099 || mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    return String(d).padStart(2, '0') + ' ' + MONS[mo - 1] + ' ' + y;
   }
 
   function getLastReportMap200(typeKey, brand) {
@@ -9391,7 +9302,6 @@ start30SecCountdownLoop();
       var mo = brMap[mk];
       if (!mo || !Array.isArray(mo.stores)) continue;
 
-      // Extract exact latest bill date per party inside this month from mo.daily
       var maxDateByParty = {};
       if (mo.daily && Array.isArray(mo.daily.r) && Array.isArray(mo.daily.p)) {
         var pDict = mo.daily.p;
@@ -9417,7 +9327,8 @@ start30SecCountdownLoop();
         var nk = normPartyKey199(st.party);
         if (map[nk]) continue;
         var bestIso = maxDateByParty[nk] || '';
-        var lbl = bestIso ? fmtDateNice200(bestIso) : mk;
+        var niceD = bestIso ? fmtDateNice200(bestIso) : '';
+        var lbl = niceD || mk;
         map[nk] = { month: mk, dateLbl: lbl, lastUpd: String(st.lastUpd || '').trim() };
       }
     }
@@ -9427,147 +9338,16 @@ start30SecCountdownLoop();
   }
 
   function ensurePendV200Css() {
-    if (document.getElementById('kritoPendV200Css')) return;
+    if (document.getElementById('kritoPendV201Css')) return;
+    var oldSt = document.getElementById('kritoPendV200Css');
+    if (oldSt) oldSt.remove();
     var st = document.createElement('style');
-    st.id = 'kritoPendV200Css';
+    st.id = 'kritoPendV201Css';
     st.textContent =
       '.kpend200-meta{display:block;margin-top:3px;font-size:10px;font-weight:700;color:#64748b;}' +
       '.kpend200-meta.is-old{color:#b45309;}' +
-      '.kpend200-meta.is-none{color:#dc2626;}' +
-      '.kpend200-mgr-btn{margin-left:auto;padding:5px 11px;border-radius:7px;border:1px solid #818cf8;background:#4f46e5;color:#fff;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;}' +
-      '.kpend200-mgr-btn:hover{background:#4338ca;}' +
-      '.kpend200-modal-bg{position:fixed;inset:0;z-index:2147482500;background:rgba(15,23,42,.75);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:12px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;}' +
-      '.kpend200-modal{width:100%;max-width:740px;max-height:88vh;background:#fff;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.45);border:1px solid #cbd5e1;}' +
-      '.kpend200-mhd{background:linear-gradient(135deg,#0f172a,#312e81);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;}' +
-      '.kpend200-mbd{padding:12px 16px;overflow-y:auto;flex:1;background:#f8fafc;}' +
-      '.kpend200-mft{padding:10px 16px;background:#fff;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}' +
-      '.kpend200-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;flex-wrap:wrap;}' +
-      '.kpend200-sel{padding:5px 9px;border-radius:7px;border:1.5px solid #cbd5e1;font-size:11.5px;font-weight:700;background:#fff;color:#0f172a;cursor:pointer;}';
+      '.kpend200-meta.is-none{color:#dc2626;}';
     document.head.appendChild(st);
-  }
-
-  function openPartyStatusModal200(brandName, typeKey, allPendingItems, lastRptMap) {
-    ensurePendV200Css();
-    var old = document.getElementById('kritoPartyStatusModal200');
-    if (old) old.remove();
-
-    var statusMap = getMergedStatusMap200();
-    var bUp = String(brandName || '').trim().toUpperCase();
-    var listMap = {};
-    (allPendingItems || []).forEach(function(it) {
-      if (!it || !it.party) return;
-      var nk = normPartyKey199(it.party);
-      if (!listMap[nk]) {
-        listMap[nk] = {
-          party: String(it.party).trim(),
-          mgr: String(it.cluster || it.subCluster || it.manager || 'Unassigned').trim(),
-          st: lookupPartyStatus200(it.party, brandName, statusMap) || 'Active'
-        };
-      }
-    });
-    // Also include any party for this brand already marked in statusMap (so user can un-close it anytime!)
-    Object.keys(statusMap).forEach(function(rawK) {
-      var parts = rawK.split('||');
-      var kp = (parts[0] || '').trim();
-      var kb = (parts[1] || '').trim().toUpperCase();
-      if (!kp || (kb && kb !== bUp)) return;
-      var nk = normPartyKey199(kp);
-      if (!listMap[nk]) {
-        listMap[nk] = { party: kp, mgr: 'Marked', st: String(statusMap[rawK] || '').trim() || 'Active' };
-      }
-    });
-
-    var rows = Object.values(listMap).sort(function(a, b) {
-      return a.mgr.localeCompare(b.mgr) || a.party.localeCompare(b.party);
-    });
-
-    var wrap = document.createElement('div');
-    wrap.id = 'kritoPartyStatusModal200';
-    wrap.className = 'kpend200-modal-bg';
-    wrap.innerHTML =
-      '<div class="kpend200-modal">' +
-        '<div class="kpend200-mhd">' +
-          '<div>' +
-            '<div style="font-size:14.5px;font-weight:900;">\uD83C\uDFF7\uFE0F Party Status Manager \u2014 ' + esc37(brandName) + ' (' + esc37(typeKey) + ')</div>' +
-            '<div style="font-size:11px;color:#cbd5e1;font-weight:600;margin-top:2px;">Closed / Band stores hide ho jayenge \u2022 Instant Cloud Sync (Firestore)</div>' +
-          '</div>' +
-          '<button type="button" id="kp200CloseX" style="padding:4px 10px;border-radius:7px;border:none;background:#e2e8f0;color:#0f172a;font-weight:900;cursor:pointer;">\u2715</button>' +
-        '</div>' +
-        '<div class="kpend200-mbd">' +
-          '<input type="text" id="kp200Search" placeholder="Search party or cluster..." style="width:100%;box-sizing:border-box;padding:8px 11px;border-radius:8px;border:1.5px solid #cbd5e1;font-size:12px;font-weight:600;margin-bottom:10px;">' +
-          '<div id="kp200List"></div>' +
-        '</div>' +
-        '<div class="kpend200-mft">' +
-          '<span id="kp200Msg" style="font-size:11.5px;font-weight:800;color:#475569;">Dropdown change karte hi live cloud par save ho jayega.</span>' +
-          '<button type="button" id="kp200CloseBtn" style="padding:7px 14px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">Done</button>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(wrap);
-
-    var opts = ['Active', 'Closed / Band', 'Temporarily Closed', 'No Sale', 'Hold'];
-    function renderRows(qStr) {
-      var q = String(qStr || '').trim().toLowerCase();
-      var listEl = wrap.querySelector('#kp200List');
-      var vis = rows.filter(function(r) {
-        return !q || r.party.toLowerCase().indexOf(q) !== -1 || r.mgr.toLowerCase().indexOf(q) !== -1;
-      });
-      if (!vis.length) {
-        listEl.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;font-size:12px;font-weight:700;">Koi party match nahi hui.</div>';
-        return;
-      }
-      listEl.innerHTML = vis.map(function(r) {
-        var lr = lastRptMap[normPartyKey199(r.party)];
-        var lrTxt = lr ? ('Last Report: ' + lr.dateLbl + (lr.dateLbl !== lr.month ? (' (' + lr.month + ')') : '')) : 'Last Report: No Data';
-        var skey = r.party.trim().toUpperCase().replace(/\s+/g, ' ') + '||' + bUp;
-        return '<div class="kpend200-row">' +
-          '<div style="min-width:240px;flex:1;">' +
-            '<div style="font-size:12px;font-weight:800;color:#0f172a;">' + esc37(r.party) + '</div>' +
-            '<div style="font-size:10.5px;font-weight:700;color:#64748b;margin-top:2px;">Cluster: ' + esc37(r.mgr) + ' \u2022 ' + esc37(lrTxt) + '</div>' +
-          '</div>' +
-          '<select class="kpend200-sel" data-skey="' + esc37(skey) + '" data-party="' + esc37(r.party) + '">' +
-            opts.map(function(op) {
-              var sel = (r.st.toUpperCase() === op.toUpperCase()) ? ' selected' : '';
-              return '<option value="' + esc37(op) + '"' + sel + '>' + esc37(op === 'Active' ? 'Active (Pending)' : op) + '</option>';
-            }).join('') +
-          '</select>' +
-        '</div>';
-      }).join('');
-
-      listEl.querySelectorAll('.kpend200-sel').forEach(function(selEl) {
-        selEl.onchange = function() {
-          var sk = selEl.getAttribute('data-skey');
-          var pt = selEl.getAttribute('data-party');
-          var val = selEl.value;
-          var nextMap = Object.assign({}, getMergedStatusMap200());
-          // Clean any old matching keys for same party+brand
-          var pNorm = normPartyKey199(pt);
-          Object.keys(nextMap).forEach(function(k) {
-            var ps = k.split('||');
-            var kb = (ps[1] || '').trim().toUpperCase();
-            if ((!kb || kb === bUp) && normPartyKey199(ps[0] || '') === pNorm) {
-              delete nextMap[k];
-            }
-          });
-          if (val !== 'Active') nextMap[sk] = val;
-          rows.forEach(function(rr) { if (normPartyKey199(rr.party) === pNorm) rr.st = val; });
-
-          var msgEl = wrap.querySelector('#kp200Msg');
-          if (msgEl) { msgEl.style.color = '#4338ca'; msgEl.textContent = '\u23F3 Saving ' + pt + ' -> ' + val + ' to Cloud...'; }
-          saveCloudPartyStatuses200(nextMap).then(function() {
-            if (msgEl) { msgEl.style.color = '#059669'; msgEl.textContent = '\u2705 Saved Live: ' + pt + ' -> ' + val + '!'; }
-            renderPendingStoresSwitcherAndList37();
-          }).catch(function(err) {
-            if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = '\u26A0\uFE0F Saved locally (Cloud error: ' + (err.message || err) + ')'; }
-            renderPendingStoresSwitcherAndList37();
-          });
-        };
-      });
-    }
-
-    renderRows('');
-    wrap.querySelector('#kp200Search').addEventListener('input', function(ev) { renderRows(ev.target.value); });
-    wrap.querySelector('#kp200CloseX').onclick = wrap.querySelector('#kp200CloseBtn').onclick = function() { wrap.remove(); };
-    wrap.onclick = function(ev) { if (ev.target === wrap) wrap.remove(); };
   }
 
   function resolvePendingPeriodObj199(typeKey, brand) {
@@ -9605,10 +9385,6 @@ start30SecCountdownLoop();
 
   function renderPendingStoresSwitcherAndList37() {
     ensurePendV200Css();
-    if (!CLOUD_STATUS_200.loaded && !CLOUD_STATUS_200.loading) {
-      fetchCloudPartyStatuses200(false);
-    }
-    syncMergedStatusesToPayload200();
 
     var found = findPendingCardV1637();
     if (!found || !found.card) return;
@@ -9656,9 +9432,7 @@ start30SecCountdownLoop();
     }).join('');
 
     swBar.innerHTML =
-      '<div class="krito-pend-sw-row-v1637" style="width:100%;align-items:center;">' + typeBtnsHtml +
-        '<button type="button" id="kritoPendMgrBtn200" class="kpend200-mgr-btn">\uD83C\uDFF7\uFE0F Manage Party Status</button>' +
-      '</div>' +
+      '<div class="krito-pend-sw-row-v1637">' + typeBtnsHtml + '</div>' +
       '<div class="krito-pend-sw-row-v1637">' + brandBtnsHtml + '</div>';
 
     var resolved = resolvePendingPeriodObj199(PEND_STATE.typeKey, PEND_STATE.brand);
@@ -9674,12 +9448,11 @@ start30SecCountdownLoop();
       }
     }
 
-    var allPendingRaw = (pObj && Array.isArray(pObj.pending)) ? pObj.pending.filter(function(it) {
+    var pendingArr = (pObj && Array.isArray(pObj.pending)) ? pObj.pending.filter(function(it) {
       if (!it || !it.party) return false;
       return !uploadedNorm[normPartyKey199(it.party)];
     }) : [];
 
-    var pendingArr = allPendingRaw.slice();
     if (GF.cluster) {
       var cUp = GF.cluster.trim().toUpperCase();
       pendingArr = pendingArr.filter(function(it) {
@@ -9687,16 +9460,8 @@ start30SecCountdownLoop();
       });
     }
 
-    var statusMap = getMergedStatusMap200();
+    var statusMap = getCompilerStatusMap201();
     var lastRptMap = getLastReportMap200(PEND_STATE.typeKey, PEND_STATE.brand);
-
-    var mgrBtn = document.getElementById('kritoPendMgrBtn200');
-    if (mgrBtn) {
-      mgrBtn.onclick = function(ev) {
-        ev.preventDefault(); ev.stopPropagation();
-        openPartyStatusModal200(PEND_STATE.brand, PEND_STATE.typeKey, allPendingRaw, lastRptMap);
-      };
-    }
 
     var truePendingCount = 0;
     var statusSummaryCounts = {};
@@ -9718,7 +9483,6 @@ start30SecCountdownLoop();
       found.headEl.innerHTML = '\u23F3 PENDING STORES (' + truePendingCount + ' Stores Not Uploaded Yet) <span style="font-size:11px;font-weight:800;color:#4f46e5;margin-left:6px;">[' + esc37(PEND_STATE.brand) + ' \u2022 ' + typeNice + esc37(periodTag) + ']</span>';
     }
 
-    // Render Status Summary bar cleanly right after heading
     var sumBar = found.card.querySelector('#kritoPendStatusSumBarV1670');
     var sumKeys = Object.keys(statusSummaryCounts).sort();
     if (sumKeys.length > 0 && found.headEl) {
