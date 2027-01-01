@@ -126,40 +126,55 @@
   }
 
   function ensureCss() {
-    if (document.getElementById('kritoExportCenterCssV16170')) return;
-    var st = document.createElement('style'); st.id = 'kritoExportCenterCssV16170';
+    if (document.getElementById('kritoExportCenterCssV16197')) return;
+    var oldSt = document.getElementById('kritoExportCenterCssV16170');
+    if (oldSt) oldSt.remove();
+    var st = document.createElement('style'); st.id = 'kritoExportCenterCssV16197';
     st.textContent =
-      '.kec170-bg{position:fixed;inset:0;z-index:2147482000;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}' +
-      '.kec170-card{background:#fff;color:#0f172a;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.45);width:100%;max-width:440px;overflow:hidden;border:1px solid #cbd5e1}' +
-      '.kec170-card.wide{max-width:1180px;max-height:92vh;display:flex;flex-direction:column}' +
-      '.kec170-hd{background:linear-gradient(135deg,#0f172a 0%,#1e293b 60%,#312e81 100%);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}' +
-      '.kec170-ttl{font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
+      '.kec170-bg{position:fixed;inset:0;z-index:2147482000;background:rgba(2,6,23,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:8px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}' +
+      '.kec170-card{background:#fff;color:#0f172a;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.45);width:100%;max-width:460px;overflow:hidden;border:1px solid #cbd5e1}' +
+      '.kec170-card.wide{width:98.5vw;max-width:none;height:96.5vh;max-height:96.5vh;border-radius:12px;display:flex;flex-direction:column}' +
+      '.kec170-hd{background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#312e81 100%);color:#fff;padding:11px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0}' +
+      '.kec170-ttl{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
       '.kec170-sub{font-size:11px;color:#cbd5e1;font-weight:600;margin-top:2px}' +
-      '.kec170-bd{padding:14px 16px;overflow:auto;flex:1;background:#f8fafc}' +
-      '.kec170-ft{padding:10px 16px;background:#fff;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}' +
+      '.kec170-bd{padding:12px 14px;overflow:hidden;flex:1;background:#f1f5f9;display:flex;flex-direction:column;min-height:0}' +
+      '.kec170-ws{display:grid;grid-template-columns:420px 1fr;gap:12px;flex:1;min-height:0;overflow:hidden}' +
+      '.kec170-left{overflow-y:auto;padding-right:4px;display:flex;flex-direction:column;gap:9px;min-height:0}' +
+      '.kec170-right{display:flex;flex-direction:column;gap:9px;min-height:0;overflow:hidden}' +
+      '@media(max-width:1080px){.kec170-ws{grid-template-columns:1fr;overflow:auto}.kec170-left,.kec170-right{overflow:visible}}' +
+      '.kec170-ft{padding:10px 18px;background:#fff;border-top:1px solid #cbd5e1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0}' +
       '.kec170-tabs{display:flex;gap:6px;margin-bottom:12px}' +
       '.kec170-tab{flex:1;padding:7px 10px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer}' +
       '.kec170-tab.on{background:#4f46e5;border-color:#4f46e5;color:#fff}' +
-      '.kec170-lbl{display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px;text-transform:uppercase;letter-spacing:.02em}' +
-      '.kec170-inp,.kec170-sel{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1.5px solid #cbd5e1;font-size:12.5px;background:#fff;color:#0f172a;outline:none}' +
+      '.kec170-lbl{display:block;font-size:10.5px;font-weight:800;color:#475569;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}' +
+      '.kec170-inp,.kec170-sel{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1.5px solid #cbd5e1;font-size:12px;background:#fff;color:#0f172a;outline:none;font-weight:600}' +
       '.kec170-inp:focus,.kec170-sel:focus{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.14)}' +
-      '.kec170-btn{padding:7px 13px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px}' +
+      '.kec170-btn{padding:7px 13px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:filter .15s}' +
+      '.kec170-btn:hover:not(:disabled){filter:brightness(.95)}' +
       '.kec170-btn:disabled{opacity:.55;cursor:not-allowed}' +
       '.kec170-btn.pri{background:#4f46e5;color:#fff}.kec170-btn.grn{background:#059669;color:#fff}.kec170-btn.drk{background:#1e293b;color:#fff}.kec170-btn.red{background:#dc2626;color:#fff}.kec170-btn.gh{background:#e2e8f0;color:#1e293b}.kec170-btn.sm{padding:4px 9px;font-size:11px}' +
-      '.kec170-err{background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:700;margin-top:9px;display:none}' +
-      '.kec170-ok{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:700;margin-top:9px;display:none}' +
-      '.kec170-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kec170-g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}' +
-      '@media(max-width:860px){.kec170-g2,.kec170-g3{grid-template-columns:1fr}}' +
-      '.kec170-box{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px}' +
-      '.kec170-cw{display:flex;flex-wrap:wrap;gap:5px;max-height:84px;overflow:auto;padding:2px 0}' +
-      '.kec170-ch{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;font-size:11px;font-weight:700;color:#1e293b;cursor:pointer;user-select:none}' +
-      '.kec170-ch.on{background:#eef2ff;border-color:#6366f1;color:#312e81}' +
-      '.kec170-pw{max-height:220px;overflow:auto;border:1px solid #cbd5e1;border-radius:8px;background:#fff}' +
-      '.kec170-tbl{width:100%;border-collapse:collapse;font-size:11px}' +
-      '.kec170-tbl th{position:sticky;top:0;background:#1e293b;color:#fff;padding:5px 8px;text-align:left;white-space:nowrap}' +
-      '.kec170-tbl td{padding:4px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap}.kec170-tbl tr:nth-child(even) td{background:#f8fafc}' +
-      '.kec170-bdg{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:800;background:#dbeafe;color:#1e40af}' +
-      '.kec170-bdg.grn{background:#d1fae5;color:#065f46}.kec170-bdg.amb{background:#fef3c7;color:#92400e}';
+      '.kec170-err{background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:700;margin-top:6px;display:none}' +
+      '.kec170-ok{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:700;margin-top:6px;display:none}' +
+      '.kec170-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kec170-g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}' +
+      '.kec170-box{background:#fff;border:1px solid #dbe2ea;border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(15,23,42,.04)}' +
+      '.kec170-box.pv{flex:1;display:flex;flex-direction:column;min-height:0;margin-bottom:0}' +
+      '.kec170-cw{display:flex;flex-wrap:wrap;gap:5px;padding:2px 0}' +
+      '.kec170-ch{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;font-size:11px;font-weight:700;color:#1e293b;cursor:pointer;user-select:none}' +
+      '.kec170-ch.on{background:#eef2ff;border-color:#4f46e5;color:#312e81}' +
+      '.kec170-fytabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}' +
+      '.kec170-fytab{padding:4px 9px;border-radius:7px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:11px;font-weight:800;cursor:pointer}' +
+      '.kec170-fytab.on{background:#4f46e5;border-color:#4f46e5;color:#fff}' +
+      '.kec170-fytab .cnt{display:inline-block;margin-left:4px;padding:0 5px;border-radius:99px;background:rgba(15,23,42,.14);font-size:10px}' +
+      '.kec170-fytab.on .cnt{background:rgba(255,255,255,.25)}' +
+      '.kec170-mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}' +
+      '.kec170-mgrid .kec170-ch{justify-content:center;padding:5px 4px;font-size:11px}' +
+      '.kec170-selbar{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;padding-top:7px;border-top:1px dashed #e2e8f0;align-items:center}' +
+      '.kec170-pw{flex:1;min-height:240px;overflow:auto;border:1px solid #cbd5e1;border-radius:8px;background:#fff}' +
+      '.kec170-tbl{width:100%;border-collapse:collapse;font-size:11.5px}' +
+      '.kec170-tbl th{position:sticky;top:0;z-index:2;background:#0f172a;color:#fff;padding:6px 9px;text-align:left;white-space:nowrap;font-weight:800}' +
+      '.kec170-tbl td{padding:5px 9px;border-bottom:1px solid #e2e8f0;white-space:nowrap}.kec170-tbl tr:nth-child(even) td{background:#f8fafc}' +
+      '.kec170-bdg{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:800;background:#dbeafe;color:#1e40af}' +
+      '.kec170-bdg.grn{background:#d1fae5;color:#065f46}.kec170-bdg.amb{background:#fef3c7;color:#92400e}.kec170-bdg.pur{background:#ede9fe;color:#5b21b6}';
     document.head.appendChild(st);
   }
 
@@ -543,44 +558,199 @@
     };
   }
 
+  function groupPeriodsByFY(periods) {
+    var FY_MONS = ['APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN','FEB','MAR'];
+    var fyMap = {};
+    (periods || []).forEach(function(pk) {
+      var m = /^([A-Z]{3})-(\d{4})$/.exec(String(pk || '').trim().toUpperCase());
+      if (!m) return;
+      var mn = m[1], yr = parseInt(m[2], 10);
+      var mi = FY_MONS.indexOf(mn);
+      if (mi === -1 || !isFinite(yr)) return;
+      var sy = (mn === 'JAN' || mn === 'FEB' || mn === 'MAR') ? (yr - 1) : yr;
+      var fy = sy + '-' + String((sy + 1) % 100).padStart(2, '0');
+      if (!fyMap[fy]) fyMap[fy] = [];
+      if (fyMap[fy].indexOf(mn + '-' + yr) === -1) fyMap[fy].push(mn + '-' + yr);
+    });
+    var fys = Object.keys(fyMap).sort().reverse();
+    fys.forEach(function(fy) {
+      fyMap[fy].sort(function(a, b) {
+        return FY_MONS.indexOf(a.slice(0, 3)) - FY_MONS.indexOf(b.slice(0, 3));
+      });
+    });
+    return { fys: fys, fyMap: fyMap };
+  }
+
   function openExportModal() {
     ensureCss();
     var old = document.getElementById('kec170Exp'); if (old) old.remove();
     var meta = getMeta();
     var cT = (typeof ACTIVE_DATA_TYPE !== 'undefined' && ACTIVE_DATA_TYPE) ? ACTIVE_DATA_TYPE : meta.types[0];
     var cB = (typeof ACTIVE_BRAND !== 'undefined' && ACTIVE_BRAND) ? ACTIVE_BRAND : meta.brands[0];
-    var cM = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? ACTIVE_MONTH : meta.periods[0];
+    var rawCM = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH).trim().toUpperCase() : '';
+    var fyInfo = groupPeriodsByFY(meta.periods);
+    var fys = fyInfo.fys, fyMap = fyInfo.fyMap;
+
+    var initFy = fys[0] || '';
+    var initSelected = {};
+    var fullFyMatch = /^FULL_FY::(\d{4}-\d{2})$/.exec(rawCM);
+    if (fullFyMatch && fyMap[fullFyMatch[1]]) {
+      initFy = fullFyMatch[1];
+      fyMap[initFy].forEach(function(mk) { initSelected[mk] = true; });
+    } else if (/^[A-Z]{3}-\d{4}$/.test(rawCM)) {
+      for (var fi = 0; fi < fys.length; fi++) {
+        if (fyMap[fys[fi]].indexOf(rawCM) !== -1) { initFy = fys[fi]; break; }
+      }
+      initSelected[rawCM] = true;
+    } else if (initFy && fyMap[initFy] && fyMap[initFy].length) {
+      initSelected[fyMap[initFy][fyMap[initFy].length - 1]] = true;
+    }
+    var activeFy = initFy;
+
     var w = document.createElement('div'); w.id = 'kec170Exp'; w.className = 'kec170-bg';
     w.innerHTML =
-      '<div class="kec170-card wide"><div class="kec170-hd"><div><div class="kec170-ttl">📊 KRITO Multi-Option Excel Export Center <span class="kec170-bdg grn">8 Modes • 10 Formats • Server Locked</span></div>' +
-      '<div class="kec170-sub">Verified: ' + escH(AUTH_STATE.email) + (AUTH_STATE.isAdmin ? ' (Firebase Admin)' : ' (Server Export Access)') + '</div></div>' +
-      '<div style="display:flex;gap:6px">' + (AUTH_STATE.isAdmin ? '<button type="button" id="kec170BtnSrv" class="kec170-btn drk sm">⚙️ Server Password</button>' : '') +
-      '<button type="button" id="kec170BtnLk" class="kec170-btn red sm">🔒 Lock</button><button type="button" id="kec170BtnX" class="kec170-btn gh sm">✕</button></div></div>' +
-      '<div class="kec170-bd">' +
-        '<div class="kec170-g2"><div class="kec170-box"><label class="kec170-lbl">1. Export Mode (8 Options)</label><select id="kec170Md" class="kec170-sel">' + MODES.map(function(m) { return '<option value="' + m[0] + '">' + escH(m[1]) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="kec170-box"><label class="kec170-lbl">2. Output File Format (10 Formats)</label><select id="kec170Fm" class="kec170-sel">' + FMTS.map(function(f) { return '<option value="' + f[0] + '">' + escH(f[1]) + '</option>'; }).join('') + '</select></div></div>' +
-        '<div class="kec170-g3">' +
-          '<div class="kec170-box"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><label class="kec170-lbl" style="margin:0">3. Data Types</label><button type="button" class="kec170-btn gh sm" data-sa="kT">All</button></div><div class="kec170-cw">' + meta.types.map(function(t) { return '<label class="kec170-ch' + (t === cT ? ' on' : '') + '"><input type="checkbox" name="kT" value="' + escH(t) + '"' + (t === cT ? ' checked' : '') + '>' + escH(t) + '</label>'; }).join('') + '</div></div>' +
-          '<div class="kec170-box"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><label class="kec170-lbl" style="margin:0">4. Brands</label><button type="button" class="kec170-btn gh sm" data-sa="kB">All</button></div><div class="kec170-cw">' + meta.brands.map(function(b) { return '<label class="kec170-ch' + (b === cB ? ' on' : '') + '"><input type="checkbox" name="kB" value="' + escH(b) + '"' + (b === cB ? ' checked' : '') + '>' + escH(b) + '</label>'; }).join('') + '</div></div>' +
-          '<div class="kec170-box"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><label class="kec170-lbl" style="margin:0">5. Periods / Months</label><button type="button" class="kec170-btn gh sm" data-sa="kP">All</button></div><div class="kec170-cw">' + meta.periods.map(function(p) { return '<label class="kec170-ch' + (p === cM ? ' on' : '') + '"><input type="checkbox" name="kP" value="' + escH(p) + '"' + (p === cM ? ' checked' : '') + '>' + escH(p) + '</label>'; }).join('') + '</div></div>' +
+      '<div class="kec170-card wide">' +
+        '<div class="kec170-hd">' +
+          '<div>' +
+            '<div class="kec170-ttl">\uD83D\uDCCA KRITO Multi-Option Excel Export Center <span class="kec170-bdg grn">Full-Screen \u2022 8 Modes \u2022 10 Formats</span></div>' +
+            '<div class="kec170-sub">Verified: ' + escH(AUTH_STATE.email) + (AUTH_STATE.isAdmin ? ' (Firebase Admin)' : ' (Server Export Access)') + '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px">' +
+            (AUTH_STATE.isAdmin ? '<button type="button" id="kec170BtnSrv" class="kec170-btn drk sm">\u2699\uFE0F Server Password</button>' : '') +
+            '<button type="button" id="kec170BtnLk" class="kec170-btn red sm">\uD83D\uDD12 Lock</button>' +
+            '<button type="button" id="kec170BtnX" class="kec170-btn gh sm">\u2715</button>' +
+          '</div>' +
         '</div>' +
-        '<div class="kec170-box"><div class="kec170-g3">' +
-          '<div><label class="kec170-lbl">6. Data Level</label><select id="kec170Lv" class="kec170-sel">' + LEVELS.map(function(l) { return '<option value="' + l[0] + '">' + escH(l[1]) + '</option>'; }).join('') + '</select></div>' +
-          '<div><label class="kec170-lbl">7. Cluster / Manager</label><select id="kec170Mg" class="kec170-sel"><option value="">All Managers</option>' + meta.managers.map(function(m) { return '<option value="' + escH(m) + '">' + escH(m) + '</option>'; }).join('') + '</select></div>' +
-          '<div><label class="kec170-lbl">8. Party Filter</label><input type="text" id="kec170Pt" class="kec170-inp" placeholder="Optional party name..."></div>' +
-        '</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px">' +
-          '<label class="kec170-ch on"><input type="checkbox" id="kec170Sub" checked> Auto-Subtotal Top Row (=SUBTOTAL(9,...))</label>' +
-          '<label class="kec170-ch on"><input type="checkbox" id="kec170Mrp" checked> MRP &amp; Discount</label>' +
-          '<label class="kec170-ch on"><input type="checkbox" id="kec170Ly" checked> Compare LY &amp; Growth %</label>' +
-          '<label class="kec170-ch on"><input type="checkbox" id="kec170Hdr" checked> Active Header Columns</label>' +
-          '<label class="kec170-ch"><input type="checkbox" id="kec170Pnd"> Add Pending Stores Sheet</label>' +
-        '</div></div>' +
-        '<div class="kec170-box" style="margin-bottom:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px"><div class="kec170-lbl" style="margin:0">👁️ Live Preview (First 25 Rows)</div><div id="kec170St" style="display:flex;gap:5px"></div></div>' +
-        '<div id="kec170Pw" class="kec170-pw"></div><div id="kec170EEr" class="kec170-err"></div><div id="kec170EOk" class="kec170-ok"></div></div>' +
-      '</div>' +
-      '<div class="kec170-ft"><div style="display:flex;gap:7px;align-items:center">' + (ORIG_CSV ? '<button type="button" id="kec170Qcsv" class="kec170-btn gh sm">⚡ Quick Current View CSV</button>' : '') + '<span style="font-size:11px;color:#64748b;font-weight:600">Clean unformatted export • Instant Excel ready</span></div>' +
-      '<div style="display:flex;gap:7px"><button type="button" id="kec170Can" class="kec170-btn gh">Close</button><button type="button" id="kec170Dl" class="kec170-btn grn">📥 Download Export File</button></div></div></div>';
+        '<div class="kec170-bd">' +
+          '<div class="kec170-ws">' +
+            '<div class="kec170-left">' +
+              '<div class="kec170-box">' +
+                '<div style="margin-bottom:8px"><label class="kec170-lbl">1. Data Level</label><select id="kec170Lv" class="kec170-sel">' + LEVELS.map(function(l) { return '<option value="' + l[0] + '">' + escH(l[1]) + '</option>'; }).join('') + '</select></div>' +
+                '<div style="margin-bottom:8px"><label class="kec170-lbl">2. Export Mode (8 Options)</label><select id="kec170Md" class="kec170-sel">' + MODES.map(function(m) { return '<option value="' + m[0] + '">' + escH(m[1]) + '</option>'; }).join('') + '</select></div>' +
+                '<div><label class="kec170-lbl">3. Output File Format (10 Formats)</label><select id="kec170Fm" class="kec170-sel">' + FMTS.map(function(f) { return '<option value="' + f[0] + '">' + escH(f[1]) + '</option>'; }).join('') + '</select></div>' +
+              '</div>' +
+              '<div class="kec170-box">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><label class="kec170-lbl" style="margin:0">4. Data Types</label><button type="button" class="kec170-btn gh sm" data-sa="kT">All</button></div>' +
+                '<div class="kec170-cw" style="margin-bottom:9px">' + meta.types.map(function(t) { return '<label class="kec170-ch' + (t === cT ? ' on' : '') + '"><input type="checkbox" name="kT" value="' + escH(t) + '"' + (t === cT ? ' checked' : '') + '>' + escH(t) + '</label>'; }).join('') + '</div>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><label class="kec170-lbl" style="margin:0">5. Brands</label><button type="button" class="kec170-btn gh sm" data-sa="kB">All</button></div>' +
+                '<div class="kec170-cw">' + meta.brands.map(function(b) { return '<label class="kec170-ch' + (b === cB ? ' on' : '') + '"><input type="checkbox" name="kB" value="' + escH(b) + '"' + (b === cB ? ' checked' : '') + '>' + escH(b) + '</label>'; }).join('') + '</div>' +
+              '</div>' +
+              '<div class="kec170-box">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px">' +
+                  '<label class="kec170-lbl" style="margin:0">6. Financial Year (FY) &amp; Months</label>' +
+                  '<div style="display:flex;gap:4px">' +
+                    '<button type="button" id="kec170FyAll" class="kec170-btn pri sm">Select Full FY</button>' +
+                    '<button type="button" id="kec170FyClr" class="kec170-btn gh sm">Clear</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div id="kec170FyTabs" class="kec170-fytabs">' +
+                  fys.map(function(fy) {
+                    return '<button type="button" class="kec170-fytab' + (fy === activeFy ? ' on' : '') + '" data-fy="' + escH(fy) + '">FY ' + escH(fy) + '<span class="cnt" data-fycnt="' + escH(fy) + '"></span></button>';
+                  }).join('') +
+                '</div>' +
+                '<div id="kec170FyPanels">' +
+                  fys.map(function(fy) {
+                    return '<div class="kec170-mgrid" data-fypanel="' + escH(fy) + '" style="display:' + (fy === activeFy ? 'grid' : 'none') + '">' +
+                      fyMap[fy].map(function(p) {
+                        var on = !!initSelected[p];
+                        return '<label class="kec170-ch' + (on ? ' on' : '') + '"><input type="checkbox" name="kP" value="' + escH(p) + '"' + (on ? ' checked' : '') + '>' + escH(p.slice(0, 3)) + ' ' + escH(p.slice(6)) + '</label>';
+                      }).join('') +
+                    '</div>';
+                  }).join('') +
+                '</div>' +
+                '<div id="kec170SelBar" class="kec170-selbar"></div>' +
+              '</div>' +
+              '<div class="kec170-box">' +
+                '<div class="kec170-g2" style="margin-bottom:8px">' +
+                  '<div><label class="kec170-lbl">7. Manager / Cluster</label><select id="kec170Mg" class="kec170-sel"><option value="">All Managers</option>' + meta.managers.map(function(m) { return '<option value="' + escH(m) + '">' + escH(m) + '</option>'; }).join('') + '</select></div>' +
+                  '<div><label class="kec170-lbl">8. Party Filter</label><input type="text" id="kec170Pt" class="kec170-inp" placeholder="Type party name..."></div>' +
+                '</div>' +
+                '<div id="kec170OptRow" style="display:flex;flex-wrap:wrap;gap:6px">' +
+                  '<label class="kec170-ch on"><input type="checkbox" id="kec170Sub" checked> Auto-Subtotal Top Row</label>' +
+                  '<label class="kec170-ch on" data-sumopt="1"><input type="checkbox" id="kec170Mrp" checked> MRP &amp; Disc</label>' +
+                  '<label class="kec170-ch on" data-sumopt="1"><input type="checkbox" id="kec170Ly" checked> Compare LY %</label>' +
+                  '<label class="kec170-ch on" data-sumopt="1"><input type="checkbox" id="kec170Hdr" checked> Active Headers</label>' +
+                  '<label class="kec170-ch" data-sumopt="1"><input type="checkbox" id="kec170Pnd"> Pending Stores Sheet</label>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="kec170-right">' +
+              '<div class="kec170-box pv">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">' +
+                  '<div class="kec170-lbl" style="margin:0">\uD83D\uDC41\uFE0F Live Data Preview (First 50 Rows)</div>' +
+                  '<div id="kec170St" style="display:flex;gap:6px;flex-wrap:wrap"></div>' +
+                '</div>' +
+                '<div id="kec170Pw" class="kec170-pw"></div>' +
+                '<div id="kec170EEr" class="kec170-err"></div>' +
+                '<div id="kec170EOk" class="kec170-ok"></div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="kec170-ft">' +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+            (ORIG_CSV ? '<button type="button" id="kec170Qcsv" class="kec170-btn gh sm">\u26A1 Quick Current View CSV</button>' : '') +
+            '<span style="font-size:11px;color:#64748b;font-weight:600">Clean unformatted export \u2022 Instant Excel ready \u2022 Zero FY/Month double-count</span>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px">' +
+            '<button type="button" id="kec170Can" class="kec170-btn gh">Close</button>' +
+            '<button type="button" id="kec170Dl" class="kec170-btn grn">\uD83D\uDCE5 Download Export File</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
     document.body.appendChild(w);
+
+    function switchFyTab(fy) {
+      activeFy = fy;
+      w.querySelectorAll('.kec170-fytab').forEach(function(b) {
+        b.classList.toggle('on', b.getAttribute('data-fy') === fy);
+      });
+      w.querySelectorAll('[data-fypanel]').forEach(function(p) {
+        p.style.display = (p.getAttribute('data-fypanel') === fy) ? 'grid' : 'none';
+      });
+    }
+    w.querySelectorAll('.kec170-fytab').forEach(function(b) {
+      b.onclick = function() { switchFyTab(b.getAttribute('data-fy')); };
+    });
+
+    function updatePeriodIndicators() {
+      fys.forEach(function(fy) {
+        var panel = w.querySelector('[data-fypanel="' + fy + '"]');
+        var cnt = panel ? panel.querySelectorAll('input[name="kP"]:checked').length : 0;
+        var sp = w.querySelector('[data-fycnt="' + fy + '"]');
+        if (sp) sp.textContent = cnt > 0 ? String(cnt) : '';
+      });
+      var sel = Array.from(w.querySelectorAll('input[name="kP"]:checked')).map(function(c) { return c.value; });
+      var bar = w.querySelector('#kec170SelBar');
+      if (bar) {
+        if (!sel.length) {
+          bar.innerHTML = '<span style="font-size:11px;color:#b91c1c;font-weight:700">\u26A0\uFE0F Koi month selected nahi hai (kam se kam 1 month tick karein).</span>';
+        } else {
+          bar.innerHTML = '<span style="font-size:10.5px;font-weight:800;color:#475569;">Selected (' + sel.length + '):</span> ' +
+            sel.slice(0, 8).map(function(p) { return '<span class="kec170-bdg pur">' + escH(p) + '</span>'; }).join('') +
+            (sel.length > 8 ? '<span class="kec170-bdg">+' + (sel.length - 8) + ' more</span>' : '');
+        }
+      }
+      var isRaw = (document.getElementById('kec170Lv').value === 'COMPILED_RAW');
+      w.querySelectorAll('[data-sumopt="1"]').forEach(function(el) {
+        el.style.display = isRaw ? 'none' : 'inline-flex';
+      });
+    }
+
+    var fyAllBtn = w.querySelector('#kec170FyAll');
+    if (fyAllBtn) fyAllBtn.onclick = function() {
+      var panel = w.querySelector('[data-fypanel="' + activeFy + '"]');
+      if (!panel) return;
+      var cbs = Array.from(panel.querySelectorAll('input[name="kP"]'));
+      var allOn = cbs.every(function(c) { return c.checked; });
+      cbs.forEach(function(c) { c.checked = !allOn; });
+      w.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    var fyClrBtn = w.querySelector('#kec170FyClr');
+    if (fyClrBtn) fyClrBtn.onclick = function() {
+      w.querySelectorAll('input[name="kP"]').forEach(function(c) { c.checked = false; });
+      w.dispatchEvent(new Event('change', { bubbles: true }));
+    };
 
     var last = null;
     function getO() {
@@ -589,13 +759,33 @@
     }
     function refresh() {
       w.querySelectorAll('.kec170-ch input[type="checkbox"]').forEach(function(c) { c.closest('.kec170-ch').classList.toggle('on', c.checked); });
-      var o = getO(), b = buildSheets(o); last = { o: o, b: b };
-      document.getElementById('kec170St').innerHTML = '<span class="kec170-bdg">📑 Sheets: ' + b.sheets.length + '</span><span class="kec170-bdg grn">📋 Rows: ' + b.totalRows.toLocaleString('en-IN') + '</span><span class="kec170-bdg amb">⏳ Pending: ' + b.pendingCount + '</span>';
+      updatePeriodIndicators();
+      var o = getO();
+      if (o.level === 'COMPILED_RAW') return;
+      var b = buildSheets(o); last = { o: o, b: b };
+      var totQty = 0, totNet = 0;
+      if (b.sheets.length) {
+        var s0t = b.sheets[0];
+        var qi = s0t.headers.findIndex(function(h) { return /^qty$/i.test(String(h || '').trim()); });
+        var ni = s0t.headers.findIndex(function(h) { return /^(net|sale|saleval|net sale|net amount)$/i.test(String(h || '').trim()); });
+        b.sheets.forEach(function(sh) {
+          sh.rows.forEach(function(r) {
+            if (qi >= 0) totQty += numV(r[qi]);
+            if (ni >= 0) totNet += numV(r[ni]);
+          });
+        });
+      }
+      document.getElementById('kec170St').innerHTML =
+        '<span class="kec170-bdg">\uD83D\uDCD1 Sheets: ' + b.sheets.length + '</span>' +
+        '<span class="kec170-bdg grn">\uD83D\uDCCB Rows: ' + b.totalRows.toLocaleString('en-IN') + '</span>' +
+        (totQty ? '<span class="kec170-bdg pur">Qty: ' + Math.round(totQty).toLocaleString('en-IN') + '</span>' : '') +
+        (totNet ? '<span class="kec170-bdg grn">Net: \u20B9' + Math.round(totNet).toLocaleString('en-IN') + '</span>' : '') +
+        '<span class="kec170-bdg amb">\u23F3 Pending: ' + b.pendingCount + '</span>';
       var pw = document.getElementById('kec170Pw');
-      if (!b.sheets.length || !b.sheets[0].rows.length) { pw.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;font-size:12px;font-weight:700">Selected filters ke liye koi row nahi mili.</div>'; return; }
+      if (!b.sheets.length || !b.sheets[0].rows.length) { pw.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b;font-size:12.5px;font-weight:700">Selected filters ke liye koi row nahi mili.</div>'; return; }
       var s0 = b.sheets[0];
       pw.innerHTML = '<table class="kec170-tbl"><thead><tr>' + s0.headers.map(function(h) { return '<th>' + escH(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        s0.rows.slice(0, 25).map(function(r) { return '<tr>' + r.map(function(c) { return '<td>' + escH(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+        s0.rows.slice(0, 50).map(function(r) { return '<tr>' + r.map(function(c) { return '<td>' + escH(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     }
     w.addEventListener('change', refresh);
     document.getElementById('kec170Pt').addEventListener('input', refresh);
@@ -604,7 +794,7 @@
         var cbs = Array.from(w.querySelectorAll('input[name="' + b.getAttribute('data-sa') + '"]'));
         var all = cbs.every(function(c) { return c.checked; });
         cbs.forEach(function(c, i) { c.checked = all ? (i === 0) : true; });
-        refresh();
+        w.dispatchEvent(new Event('change', { bubbles: true }));
       };
     });
     document.getElementById('kec170BtnX').onclick = document.getElementById('kec170Can').onclick = function() { w.remove(); };
