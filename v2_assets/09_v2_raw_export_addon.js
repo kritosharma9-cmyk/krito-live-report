@@ -1,11 +1,108 @@
-(function installKritoCompiledRawExportAddonV1696() {
+(function installKritoCompiledRawExportAddonV16198() {
   if (window._kritoCompiledRawExportV1696Installed) return;
   window._kritoCompiledRawExportV1696Installed = true;
 
-  var LS_PRESET_KEY = 'krito_live_raw_export_presets_v1696';
+  var LS_PRESET_KEY = 'krito_live_raw_export_presets_v16198';
   var RAW_INDEX_CACHE = null;
   var RAW_INDEX_PROMISE = null;
   var RAW_SHARD_CACHE = {};
+
+  // Exact 28-column header sequence requested by user (Picture 1)
+  var PRIMARY_28_HEADERS = [
+    'CustomerCodeCo',
+    'CustomerCodeActive',
+    'CustomerNameCo',
+    'CustomerNameActive2',
+    'TOWN',
+    'STATE',
+    'Manager',
+    'Status',
+    'Month',
+    'BillDate',
+    'BillNumber',
+    'EAN',
+    'StyleCode',
+    'Size',
+    'Category',
+    'MRP',
+    'Qty',
+    'MRPValue',
+    'Discount',
+    'SALEVAL',
+    'DIS%',
+    'Season',
+    'SellOut',
+    'FIT',
+    'EOSS/FRESH',
+    'M_Season',
+    'Formal/Casual',
+    'Year2'
+  ];
+
+  // Clean secondary attribute order right after the 28 primary headers (zero columns dropped!)
+  var SECONDARY_ORDER = [
+    'Brand',
+    'Data_Type',
+    'Party',
+    'Master_GROUP NAME5',
+    'Master_COMPANY NAME',
+    'Master_ITEM NAME',
+    'Master_ITEM NAME W/O SHADE',
+    'Master_ITEM DESCRIPTION',
+    'Master_COLOR',
+    'Master_SIZE',
+    'Master_MRP',
+    'Master_HS CODE',
+    'Master_PACK SHORT NAME',
+    'Master_GROUP NAME2',
+    'Master_GROUP NAME3',
+    'Master_GROUP NAME4',
+    'Master_GROUP NAME6',
+    'Master_GROUP NAME7',
+    'Master_GROUP NAME8',
+    'Master_UOM',
+    'Quarter',
+    'Year'
+  ];
+
+  // Alias keys that are already promoted into PRIMARY_28_HEADERS (avoid duplicate columns)
+  var PROMOTED_ALIAS_SET = {
+    'CUSTOMERNAMEACTIVE': true,
+    'EOSS/FRES': true,
+    'YEAR 2': true
+  };
+
+  // Smart resolution map for Picture 1 headers (ensures FIT / M_Season / Formal/Casual / CustomerNameActive2 / EOSS/FRESH are NEVER blank when Master_* has the data)
+  var CANON_RESOLVE = {
+    'CustomerCodeCo': ['CustomerCodeCo', 'CUSTOMERCODECO'],
+    'CustomerCodeActive': ['CustomerCodeActive', 'CUSTOMERCODEACTIVE'],
+    'CustomerNameCo': ['CustomerNameCo', 'CUSTOMERNAMECO'],
+    'CustomerNameActive2': ['CustomerNameActive2', 'CustomerNameActive', 'CUSTOMERNAMEACTIVE', 'CustomerName', 'Party'],
+    'TOWN': ['TOWN', 'Town', 'City', 'CITY'],
+    'STATE': ['STATE', 'State', 'Region', 'REGION'],
+    'Manager': ['Manager', 'MANAGER', 'ASM'],
+    'Status': ['Status', 'STATUS'],
+    'Month': ['Month', 'MONTH'],
+    'BillDate': ['BillDate', 'BILLDATE', 'Bill Date', 'Date', 'DATE', 'InvoiceDate'],
+    'BillNumber': ['BillNumber', 'BillNo', 'BILLNO', 'Bill No', 'Bill no.', 'InvoiceNo', 'INVOICENO'],
+    'EAN': ['EAN', 'Barcode', 'BARCODE', 'ItemCode', 'ITEMCODE'],
+    'StyleCode': ['StyleCode', 'STYLE CODE', 'Master_ITEM NAME', 'Article', 'ARTICLE'],
+    'Size': ['Size', 'SIZE', 'Master_SIZE', 'Master_Size'],
+    'Category': ['Category', 'CATEGORY', 'Master_Category', 'Master_GROUP NAME5'],
+    'MRP': ['MRP', 'Master_MRP', 'UnitMRP'],
+    'Qty': ['Qty', 'QTY', 'Quantity', 'SaleQty', 'StockQty'],
+    'MRPValue': ['MRPValue', 'MRPVALUE', 'TotalMRP', 'TOTALMRP'],
+    'Discount': ['Discount', 'DIS', 'DiscAmt', 'DISC AMOUNT', 'DiscountAmt'],
+    'SALEVAL': ['SALEVAL', 'SaleVal', 'TERTIARYVAL', 'NetAmount', 'Net amount', 'NetValue', 'GSV'],
+    'DIS%': ['DIS%', 'DISC %', 'DiscPct', 'DiscountPct'],
+    'Season': ['Season', 'SEASON', 'Master_Season'],
+    'SellOut': ['SellOut', 'Sellout', 'SELLOUT'],
+    'FIT': ['FIT', 'Fit', 'Master_Fit', 'Master_FIT', 'Master_GROUP NAME8'],
+    'EOSS/FRESH': ['EOSS/FRESH', 'EOSS/FRES', 'Master_EOSS/FRESH', 'EOSS/Fresh'],
+    'M_Season': ['M_Season', 'Master_M_Season', 'Master_GROUP NAME7', 'Master_Season'],
+    'Formal/Casual': ['Formal/Casual', 'Master_Formal/Casual', 'Master_ITEM DESCRIPTION', 'Master_Sub description'],
+    'Year2': ['Year2', 'Year 2', 'YEAR2']
+  };
 
   var EAN_WISE_SALES_HEADERS = [
     'BRANDS', 'REGION', 'ASM', 'DISTRIBUTOR', 'VOYAGER CODE NEW', 'OLD STORE CODE',
@@ -30,47 +127,47 @@
     'REGION': ['Region', 'REGION', 'State', 'STATE', 'Zone'],
     'ASM': ['Manager', 'MANAGER', 'ASM', 'Cluster'],
     'DISTRIBUTOR': ['Party', 'CustomerNameActive', 'CustomerNameCo', 'CustomerName', 'Distributor'],
-    'VOYAGER CODE NEW': ['VoyagerCode', 'VOYAGER CODE NEW', 'VoyagerCodeNew', 'StoreCode', 'Code'],
-    'OLD STORE CODE': ['OldStoreCode', 'OLD STORE CODE', 'OldCode'],
+    'VOYAGER CODE NEW': ['VoyagerCode', 'VOYAGER CODE NEW', 'VoyagerCodeNew', 'CustomerCodeCo', 'StoreCode', 'Code'],
+    'OLD STORE CODE': ['OldStoreCode', 'OLD STORE CODE', 'CustomerCodeActive', 'OldCode'],
     'DEALER': ['CustomerNameActive', 'CustomerNameCo', 'CustomerName', 'Party', 'StoreName', 'Dealer'],
     'DEALER NAME': ['CustomerNameActive', 'CustomerNameCo', 'CustomerName', 'Party', 'StoreName'],
     'TERTIARYNAMEfromDSR': ['CustomerNameActive', 'CustomerNameCo', 'Party', 'CustomerName'],
-    'SUB BRAND': ['SubBrand', 'SUB BRAND', 'Master_SUB BRAND', 'Brand'],
+    'SUB BRAND': ['SubBrand', 'SUB BRAND', 'Master_SUB BRAND', 'Master_ITEM DESCRIPTION', 'Brand'],
     'Bill Month': ['Month', 'MONTH', 'BillMonth'],
     'Bill Month (MMM-YY)': ['Month', 'MONTH', 'BillMonth'],
     'BILL DATE (USE"-")': ['BillDate', 'BILLDATE', 'Bill Date', 'Date', 'DATE', 'InvoiceDate'],
     'Biil Date': ['BillDate', 'BILLDATE', 'Bill Date', 'Date', 'DATE', 'InvoiceDate'],
-    'BILL NO': ['BillNo', 'BILLNO', 'Bill No', 'Bill no.', 'InvoiceNo', 'INVOICENO', 'DocNo'],
-    'Bill no.': ['BillNo', 'BILLNO', 'Bill No', 'Bill no.', 'InvoiceNo', 'INVOICENO', 'DocNo'],
+    'BILL NO': ['BillNumber', 'BillNo', 'BILLNO', 'Bill No', 'Bill no.', 'InvoiceNo', 'INVOICENO', 'DocNo'],
+    'Bill no.': ['BillNumber', 'BillNo', 'BILLNO', 'Bill No', 'Bill no.', 'InvoiceNo', 'INVOICENO', 'DocNo'],
     '13 DIGITS EAN CODE': ['EAN', 'Barcode', 'BARCODE', 'ItemCode', 'ITEMCODE'],
     'Barcode': ['EAN', 'Barcode', 'BARCODE', 'ItemCode', 'ITEMCODE'],
-    'STYLE CODE': ['StyleCode', 'STYLE CODE', 'Style', 'Master_STYLE CODE', 'Article', 'ARTICLE'],
-    'ARTICLE': ['Article', 'ARTICLE', 'StyleCode', 'STYLE CODE', 'Master_STYLE CODE'],
-    'Description': ['Description', 'DESCRIPTION', 'ItemName', 'Master_DESCRIPTION', 'Master_GROUP NAME5'],
-    'Division': ['Division', 'DIVISION', 'Master_DIVISION', 'Brand'],
+    'STYLE CODE': ['StyleCode', 'STYLE CODE', 'Style', 'Master_STYLE CODE', 'Master_ITEM NAME', 'Article', 'ARTICLE'],
+    'ARTICLE': ['Article', 'ARTICLE', 'StyleCode', 'STYLE CODE', 'Master_STYLE CODE', 'Master_ITEM NAME'],
+    'Description': ['Description', 'DESCRIPTION', 'Master_ITEM DESCRIPTION', 'ItemName', 'Master_GROUP NAME5'],
+    'Division': ['Division', 'DIVISION', 'Master_DIVISION', 'Master_GROUP NAME2', 'Brand'],
     'CATEGORY': ['Master_GROUP NAME5', 'Category', 'CATEGORY', 'Master_CATEGORY', 'Group5'],
     'Categories': ['Master_GROUP NAME5', 'Category', 'CATEGORY', 'Master_CATEGORY', 'Group5'],
-    'SEASON': ['Season', 'SEASON', 'M_Season', 'Master_SEASON', 'Master_M_Season'],
-    'Season': ['Season', 'SEASON', 'M_Season', 'Master_SEASON', 'Master_M_Season'],
+    'SEASON': ['Season', 'SEASON', 'M_Season', 'Master_GROUP NAME7', 'Master_SEASON', 'Master_M_Season'],
+    'Season': ['Season', 'SEASON', 'M_Season', 'Master_GROUP NAME7', 'Master_SEASON', 'Master_M_Season'],
     'SIZE': ['Size', 'SIZE', 'Master_SIZE'],
     'SALE QTY': ['Qty', 'QTY', 'Quantity', 'SaleQty'],
     'SOH QTY': ['Qty', 'QTY', 'StockQty', 'SOH', 'Quantity'],
     'Qty': ['Qty', 'QTY', 'Quantity'],
-    'MRp': ['MRP', 'MRp', 'UnitMRP'],
+    'MRp': ['MRP', 'MRp', 'Master_MRP', 'UnitMRP'],
     'TOTAL MRP': ['MRPValue', 'MRPVALUE', 'TotalMRP', 'TOTALMRP', 'MRP'],
     'TotalMRP': ['MRPValue', 'MRPVALUE', 'TotalMRP', 'TOTALMRP', 'MRP'],
     'GSV': ['SALEVAL', 'SaleVal', 'TERTIARYVAL', 'NetAmount', 'Net amount', 'NetValue'],
     'Net amount': ['SALEVAL', 'SaleVal', 'TERTIARYVAL', 'NetAmount', 'Net amount', 'NetValue'],
-    'DIS': ['DIS', 'DiscAmt', 'DISC AMOUNT', 'Discount', 'DiscountAmt'],
-    'DISC AMOUNT': ['DIS', 'DiscAmt', 'DISC AMOUNT', 'Discount', 'DiscountAmt'],
+    'DIS': ['Discount', 'DIS', 'DiscAmt', 'DISC AMOUNT', 'DiscountAmt'],
+    'DISC AMOUNT': ['Discount', 'DIS', 'DiscAmt', 'DISC AMOUNT', 'DiscountAmt'],
     'DIS%': ['DIS%', 'DISC %', 'DiscPct', 'DiscountPct'],
     'DISC %': ['DIS%', 'DISC %', 'DiscPct', 'DiscountPct'],
-    'OFFER': ['Offer', 'Active offer', 'Scheme', 'EOSS/FRES', 'EOSS/FRESH'],
-    'Active offer': ['Offer', 'Active offer', 'Scheme', 'EOSS/FRES', 'EOSS/FRESH'],
-    'Remarks': ['Remarks', 'REMARKS', 'Remark', 'EOSS/FRES', 'EOSS/FRESH'],
-    'REMARKS': ['Remarks', 'REMARKS', 'Remark', 'EOSS/FRES', 'EOSS/FRESH'],
-    'Remark': ['Remark', 'Remarks', 'REMARKS', 'EOSS/FRES', 'EOSS/FRESH'],
-    'Status': ['EOSS/FRES', 'EOSS/FRESH', 'Status', 'STATUS'],
+    'OFFER': ['Offer', 'Active offer', 'Scheme', 'EOSS/FRESH', 'EOSS/FRES'],
+    'Active offer': ['Offer', 'Active offer', 'Scheme', 'EOSS/FRESH', 'EOSS/FRES'],
+    'Remarks': ['Remarks', 'REMARKS', 'Remark', 'EOSS/FRESH', 'EOSS/FRES'],
+    'REMARKS': ['Remarks', 'REMARKS', 'Remark', 'EOSS/FRESH', 'EOSS/FRES'],
+    'Remark': ['Remark', 'Remarks', 'REMARKS', 'EOSS/FRESH', 'EOSS/FRES'],
+    'Status': ['EOSS/FRESH', 'EOSS/FRES', 'Status', 'STATUS'],
     'WSP': ['WSP', 'Cost', 'LandingCost', 'NetRate']
   };
 
@@ -227,6 +324,91 @@
     return '';
   }
 
+  function buildCanonicalHeaderList(rawHeaders, isStockOnly) {
+    var rawUpMap = {};
+    (rawHeaders || []).forEach(function(h) {
+      var u = normUp(h);
+      if (!rawUpMap[u]) rawUpMap[u] = h;
+    });
+
+    var out = [];
+    var usedUp = {};
+
+    // 1. Exact Picture-1 28-Header Sequence
+    var stockSkip = { 'BILLDATE': 1, 'BILLNUMBER': 1, 'DISCOUNT': 1, 'SALEVAL': 1, 'DIS%': 1, 'SELLOUT': 1 };
+    PRIMARY_28_HEADERS.forEach(function(ph) {
+      var pu = normUp(ph);
+      if (isStockOnly && stockSkip[pu] && !rawUpMap[pu]) return;
+      if (!usedUp[pu]) {
+        usedUp[pu] = true;
+        out.push(ph);
+      }
+    });
+
+    // 2. Clean Secondary & Master_* Attribute Columns (zero attributes missed!)
+    SECONDARY_ORDER.forEach(function(sh) {
+      var su = normUp(sh);
+      if (usedUp[su]) return;
+      if (rawUpMap[su] || sh === 'Master_GROUP NAME5') {
+        usedUp[su] = true;
+        out.push(rawUpMap[su] || sh);
+      }
+    });
+
+    // 3. Any remaining raw columns (sorted) - nothing dropped
+    var rest = [];
+    (rawHeaders || []).forEach(function(h) {
+      var hu = normUp(h);
+      if (usedUp[hu] || PROMOTED_ALIAS_SET[hu]) return;
+      usedUp[hu] = true;
+      rest.push(h);
+    });
+    rest.sort();
+    return out.concat(rest);
+  }
+
+  function resolveCanonicalCell(item, hdr) {
+    var r = item.row, cm = item.colMap;
+    var cands = CANON_RESOLVE[hdr];
+    if (cands) {
+      var v = readCellByCandidates(r, cm, cands);
+      if (v !== '') return v;
+    } else {
+      var direct = readCellByCandidates(r, cm, [hdr]);
+      if (direct !== '') return direct;
+    }
+
+    // Smart guaranteed fallbacks so nothing critical is missing
+    if (hdr === 'Year2') return item.fy || '';
+    if (hdr === 'Month') return item.month || '';
+    if (hdr === 'Brand') return item.brand || '';
+    if (hdr === 'Data_Type') return item.type || '';
+    if (hdr === 'Party') return item.party || '';
+    if (hdr === 'Manager') return item.mgr || '';
+
+    // Preserve & clearly tag unmapped EAN rows as (ENTER ATTRIBUTES) just like Live Link!
+    if (hdr === 'Master_GROUP NAME5' || normUp(hdr) === 'MASTER_GROUP NAME5') {
+      return '(ENTER ATTRIBUTES)';
+    }
+
+    if (hdr === 'MRPValue') {
+      var unitMrp = parseNum(readCellByCandidates(r, cm, ['MRP', 'Master_MRP']));
+      var qv = parseNum(readCellByCandidates(r, cm, ['Qty', 'QTY', 'Quantity']));
+      if (unitMrp > 0 && qv !== 0) return (unitMrp * qv).toFixed(2);
+    }
+    if (hdr === 'Discount') {
+      var mv = parseNum(readCellByCandidates(r, cm, ['MRPValue', 'TotalMRP']));
+      var sv = parseNum(readCellByCandidates(r, cm, ['SALEVAL', 'NetAmount', 'GSV']));
+      if (mv > 0 && sv >= 0 && item.type !== 'STOCK') return (mv - sv).toFixed(2);
+    }
+    if (hdr === 'DIS%') {
+      var mv2 = parseNum(readCellByCandidates(r, cm, ['MRPValue', 'TotalMRP']));
+      var sv2 = parseNum(readCellByCandidates(r, cm, ['SALEVAL', 'NetAmount', 'GSV']));
+      if (mv2 > 0 && item.type !== 'STOCK') return (((mv2 - sv2) / mv2) * 100).toFixed(2) + '%';
+    }
+    return '';
+  }
+
   function resolveTargetHeaderCell(item, targetHdr) {
     var r = item.row, cm = item.colMap;
     var cands = AUTO_MAP[targetHdr];
@@ -238,6 +420,7 @@
     if (direct !== '') return direct;
 
     var tu = ultraKey(targetHdr);
+    if (tu === 'CATEGORY' || tu === 'CATEGORIES') return '(ENTER ATTRIBUTES)';
     if (tu === 'DIS' || tu === 'DISCAMOUNT' || tu === 'DISCAMT') {
       var m = parseNum(readCellByCandidates(r, cm, ['MRPValue', 'TotalMRP', 'MRP']));
       var n = parseNum(readCellByCandidates(r, cm, ['SALEVAL', 'NetAmount', 'Net amount', 'GSV']));
@@ -263,14 +446,16 @@
 
     var mgrFlt = normUp(o.mgr || '');
     var ptyFlt = String(o.party || '').trim().toLowerCase();
-    var allHdrSet = {}, allHeaders = [];
+    var allHdrSet = {}, rawHeaders = [];
     var items = [];
     var totalFiles = 0;
     matched.forEach(function(e) { totalFiles += (e.files || []).length; });
     var doneFiles = 0;
+    var hasNonStock = false;
 
     for (var ei = 0; ei < matched.length; ei++) {
       var ent = matched[ei];
+      if (normUp(ent.type) !== 'STOCK') hasNonStock = true;
       var files = ent.files || [];
       for (var fi = 0; fi < files.length; fi++) {
         if (onProgress) onProgress('Loading raw file ' + (doneFiles + 1) + '/' + totalFiles + ' (' + ent.brand + ' ' + ent.month + ')...');
@@ -278,7 +463,7 @@
         doneFiles++;
         var hdrs = Array.isArray(shard.headers) ? shard.headers : [];
         for (var hi = 0; hi < hdrs.length; hi++) {
-          if (!allHdrSet[hdrs[hi]]) { allHdrSet[hdrs[hi]] = true; allHeaders.push(hdrs[hi]); }
+          if (!allHdrSet[hdrs[hi]]) { allHdrSet[hdrs[hi]] = true; rawHeaders.push(hdrs[hi]); }
         }
         var colMap = buildColLookup(hdrs);
         var rows = Array.isArray(shard.rows) ? shard.rows : [];
@@ -292,6 +477,7 @@
             brand: ent.brand,
             type: ent.type,
             month: ent.month,
+            fy: ent.fy || '',
             party: party,
             mgr: mgr,
             colMap: colMap,
@@ -300,7 +486,8 @@
         }
       }
     }
-    return { missingIndex: false, items: items, allHeaders: allHeaders };
+    var orderedHeaders = buildCanonicalHeaderList(rawHeaders, !hasNonStock);
+    return { missingIndex: false, items: items, allHeaders: orderedHeaders };
   }
 
   function buildRawTable(items, headers, useAutoMap) {
@@ -314,7 +501,7 @@
       var rowOut = new Array(headers.length);
       for (var c = 0; c < headers.length; c++) {
         var h = headers[c];
-        var val = useAutoMap ? resolveTargetHeaderCell(it, h) : readCellByCandidates(it.row, it.colMap, [h]);
+        var val = useAutoMap ? resolveTargetHeaderCell(it, h) : resolveCanonicalCell(it, h);
         if (nc[h] && val !== '') {
           var n = parseNum(val);
           rowOut[c] = isFinite(n) ? n : val;
@@ -395,6 +582,31 @@
     for (var r = 0; r < sh.rows.length; r++) s += parseNum(sh.rows[r][ci]);
     return Math.round(s * 100) / 100;
   }
+  function computeSheetSubtotalRow(sh) {
+    var mrpIdx = -1, netIdx = -1;
+    for (var k = 0; k < sh.headers.length; k++) {
+      var uk = ultraKey(sh.headers[k]);
+      if (mrpIdx < 0 && (uk === 'MRPVALUE' || uk === 'TOTALMRP')) mrpIdx = k;
+      if (netIdx < 0 && (uk === 'SALEVAL' || uk === 'NETAMOUNT' || uk === 'GSV' || uk === 'NETVALUE')) netIdx = k;
+    }
+    var mrpSum = mrpIdx >= 0 ? sumCol(sh, mrpIdx) : 0;
+    var netSum = netIdx >= 0 ? sumCol(sh, netIdx) : 0;
+    return sh.headers.map(function(h, ci) {
+      if (ci === 0) return 'TOTAL (' + sh.rows.length.toLocaleString('en-IN') + ' Rows)';
+      if (isPctHeader(h) && mrpSum > 0) {
+        return (((mrpSum - netSum) / mrpSum) * 100).toFixed(2) + '%';
+      }
+      if (sh.nc && sh.nc[h]) {
+        var v = sumCol(sh, ci);
+        var uk2 = ultraKey(h);
+        if (uk2 === 'QTY' || uk2 === 'SALEQTY' || uk2 === 'SOHQTY' || uk2 === 'ROWS') {
+          return Math.round(v).toLocaleString('en-IN');
+        }
+        return v.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+      }
+      return '';
+    });
+  }
   function fmtCsvCell(v, sep) {
     var s = String(v == null ? '' : v);
     return (s.indexOf(sep) !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1) ? ('"' + s.replace(/"/g, '""') + '"') : s;
@@ -444,7 +656,10 @@
       var out = [];
       sheets.forEach(function(sh, idx) {
         if (sheets.length > 1) out.push('=== ' + sh.name + ' ===');
-        if (subTop && sh.rows.length) out.push(sh.headers.map(function(h, ci) { return fmtCsvCell(ci === 0 ? 'TOTAL' : (sh.nc && sh.nc[h] ? sumCol(sh, ci) : ''), sep); }).join(sep));
+        if (subTop && sh.rows.length) {
+          var subVals = computeSheetSubtotalRow(sh);
+          out.push(subVals.map(function(v) { return fmtCsvCell(v, sep); }).join(sep));
+        }
         out.push(sh.headers.map(function(v) { return fmtCsvCell(v, sep); }).join(sep));
         sh.rows.forEach(function(r) { out.push(r.map(function(v) { return fmtCsvCell(v, sep); }).join(sep)); });
         if (idx + 1 < sheets.length) out.push('');
@@ -455,7 +670,10 @@
       var h = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + escH(title) + '</title><style>body{font-family:system-ui,sans-serif;padding:16px}table{border-collapse:collapse;width:100%;font-size:11.5px;margin-bottom:20px}th,td{border:1px solid #cbd5e1;padding:4px 7px;text-align:left;white-space:nowrap}th{background:#0f172a;color:#fff}tr.s td{background:#fef3c7;font-weight:800}</style></head><body><h2>' + escH(title) + '</h2>';
       sheets.forEach(function(sh) {
         h += '<h3>' + escH(sh.name) + ' (' + sh.rows.length + ')</h3><table><thead><tr>' + sh.headers.map(function(x) { return '<th>' + escH(x) + '</th>'; }).join('') + '</tr></thead><tbody>';
-        if (subTop && sh.rows.length) h += '<tr class="s">' + sh.headers.map(function(x, ci) { return '<td>' + escH(ci === 0 ? 'TOTAL' : (sh.nc && sh.nc[x] ? sumCol(sh, ci) : '')) + '</td>'; }).join('') + '</tr>';
+        if (subTop && sh.rows.length) {
+          var sv = computeSheetSubtotalRow(sh);
+          h += '<tr class="s">' + sv.map(function(v) { return '<td>' + escH(v) + '</td>'; }).join('') + '</tr>';
+        }
         sh.rows.forEach(function(r) { h += '<tr>' + r.map(function(c) { return '<td>' + escH(c) + '</td>'; }).join('') + '</tr>'; });
         h += '</tbody></table>';
       });
@@ -480,11 +698,23 @@
     setTimeout(function() { URL.revokeObjectURL(u); a.remove(); }, 1500);
   }
 
+  function ensurePreviewImmuneCss() {
+    if (document.getElementById('k98PreviewImmuneCss')) return;
+    var st = document.createElement('style');
+    st.id = 'k98PreviewImmuneCss';
+    st.textContent =
+      '#kec170Pw thead tr:not(.k98-own-sub):not(.k98-hdr-row){display:none !important;}' +
+      '#kec170Pw tr.k98-own-sub th{position:sticky;top:0;z-index:4;background:#fef3c7 !important;color:#78350f !important;font-weight:900 !important;border-bottom:2px solid #f59e0b !important;font-size:11.5px !important;}' +
+      '#kec170Pw tr.k98-hdr-row th{position:sticky;top:29px;z-index:3;background:#0f172a !important;color:#fff !important;}';
+    document.head.appendChild(st);
+  }
+
   var EXT_MAP = { Xlsx:'xlsx', Xlsb:'xlsx', Xls:'xls', Csv:'csv', Tsv:'tsv', PipeTxt:'txt', Html:'html', Json:'json', Xml:'xml', Ods:'ods' };
 
   function enhanceExportModal(w) {
     if (!w || w.getAttribute('data-k96-raw') === '1') return;
     w.setAttribute('data-k96-raw', '1');
+    ensurePreviewImmuneCss();
 
     var lvSel = w.querySelector('#kec170Lv');
     var pwEl = w.querySelector('#kec170Pw');
@@ -496,12 +726,12 @@
 
     var rawOpt = document.createElement('option');
     rawOpt.value = 'COMPILED_RAW';
-    rawOpt.textContent = '\u2605 Compiled Raw Data (Exact Data Compiler Headers + Bill No., EAN, Style, Size)';
+    rawOpt.textContent = '\u2605 Compiled Raw Data (Exact Data Compiler Headers + All Attributes)';
     lvSel.insertBefore(rawOpt, lvSel.firstChild);
 
     var hdrBox = document.createElement('div');
     hdrBox.id = 'k96RawHdrBox';
-    hdrBox.style.cssText = 'display:none;margin-bottom:10px;padding:10px 12px;background:#ffffff;border:1.5px solid #818cf8;border-radius:10px;';
+    hdrBox.style.cssText = 'display:none;margin-bottom:0;padding:10px 12px;background:#ffffff;border:1.5px solid #818cf8;border-radius:10px;flex-shrink:0;';
     var pwParent = pwEl.closest('.kec170-box');
     if (pwParent && pwParent.parentElement) {
       pwParent.parentElement.insertBefore(hdrBox, pwParent);
@@ -546,7 +776,7 @@
       if (rawState.missingIndex) {
         hdrBox.innerHTML =
           '<div style="font-size:12px;font-weight:800;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;padding:8px 10px;border-radius:8px;">' +
-            '\u26A0\uFE0F Compiled Raw shards abhi GitHub par sync nahi hue hain. Office PC par updated Data Compiler Pro (v2.5.31+) se 1 baar <b>Push Live Data</b> chalayein - uske baad Bill No., Bill Date, EAN, Style Code, Size aur saare exact headers yahan automatic mil jayenge.' +
+            '\u26A0\uFE0F Compiled Raw shards abhi GitHub par sync nahi hue hain. Office PC par updated Data Compiler Pro se 1 baar <b>Push Live Data</b> chalayein.' +
           '</div>';
         return;
       }
@@ -558,7 +788,7 @@
         hdrBox.innerHTML =
           '<div style="font-size:11.5px;font-weight:800;color:#4338ca;">' +
             '\u2705 ' + escH(o.mode === 'EanWise2Sheet' ? 'EAN WISE (2 Sheets: Sales 22 Headers + SOH 17 Headers)' : 'WORKING REPORT (21 Exact Headers)') +
-            ' auto-mapped from ' + rawState.allHeaders.length + ' Data Compiler columns (Bill No., EAN, Style, Size, MRP, Dis, Offer, EOSS/FRES).' +
+            ' auto-mapped from ' + rawState.allHeaders.length + ' Data Compiler columns.' +
           '</div>';
         return;
       }
@@ -566,9 +796,10 @@
       rawState.selectedHeaders.forEach(function(h) { selSet[h] = true; });
       hdrBox.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:7px;">' +
-          '<div style="font-size:11.5px;font-weight:900;color:#312e81;">\uD83D\uDCCB Data Compiler Compiled Headers (' + rawState.selectedHeaders.length + '/' + rawState.allHeaders.length + ' Selected \u2022 Auto-Saved)</div>' +
+          '<div style="font-size:11.5px;font-weight:900;color:#312e81;">\uD83D\uDCCB Data Compiler Exact Headers (' + rawState.selectedHeaders.length + '/' + rawState.allHeaders.length + ' Selected \u2022 Exact Sequence + All Attributes)</div>' +
           '<div style="display:flex;gap:5px;">' +
             '<button type="button" id="k96HdrAll" class="kec170-btn gh sm">Select All</button>' +
+            '<button type="button" id="k96HdrCore" class="kec170-btn pri sm">28 Core Only</button>' +
             '<button type="button" id="k96HdrNone" class="kec170-btn gh sm">Clear</button>' +
           '</div>' +
         '</div>' +
@@ -582,9 +813,19 @@
         '</div>';
 
       var btnAll = hdrBox.querySelector('#k96HdrAll');
+      var btnCore = hdrBox.querySelector('#k96HdrCore');
       var btnNone = hdrBox.querySelector('#k96HdrNone');
       if (btnAll) btnAll.onclick = function() {
         rawState.selectedHeaders = rawState.allHeaders.slice();
+        presets.selectedCols = rawState.selectedHeaders.slice();
+        savePresets(presets);
+        renderHeaderPicker();
+        renderRawPreview();
+      };
+      if (btnCore) btnCore.onclick = function() {
+        var coreSet = {};
+        PRIMARY_28_HEADERS.forEach(function(x) { coreSet[x] = true; });
+        rawState.selectedHeaders = rawState.allHeaders.filter(function(h) { return !!coreSet[h]; });
         presets.selectedCols = rawState.selectedHeaders.slice();
         savePresets(presets);
         renderHeaderPicker();
@@ -618,7 +859,7 @@
       if (rawState.missingIndex || !rawState.items.length) {
         if (stEl) stEl.innerHTML = '<span class="kec170-bdg">Compiled Raw: 0 Rows</span>';
         pwEl.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;font-size:12px;font-weight:700;">' +
-          (rawState.missingIndex ? 'Compiled Raw data abhi push nahi hua hai (v2.5.31 se Push Live Data karein).' : 'Selected filters ke liye 0 compiled rows mili.') +
+          (rawState.missingIndex ? 'Compiled Raw data abhi push nahi hua hai (Push Live Data karein).' : 'Selected filters ke liye 0 compiled rows mili.') +
         '</div>';
         rawState.built = { sheets: [], totalRows: 0 };
         return;
@@ -626,29 +867,46 @@
       var colsToUse = rawState.selectedHeaders.length ? rawState.selectedHeaders : rawState.allHeaders;
       var built = buildRawSheetsForMode(o, rawState.items, colsToUse);
       rawState.built = built;
-      var totQtyR = 0, totNetR = 0;
+
+      var totQtyR = 0, totMrpR = 0, totNetR = 0, eaRows = 0;
       for (var ri = 0; ri < rawState.items.length; ri++) {
-        var rObj = rawState.items[ri].row || {};
-        totQtyR += parseNum(rObj.Qty || rObj.QTY || rObj.Quantity || 0);
-        totNetR += parseNum(rObj.SALEVAL || rObj.NetAmount || rObj.NETAMOUNT || rObj.GSV || 0);
+        var it = rawState.items[ri];
+        totQtyR += parseNum(readCellByCandidates(it.row, it.colMap, ['Qty', 'QTY', 'Quantity']));
+        totMrpR += parseNum(readCellByCandidates(it.row, it.colMap, ['MRPValue', 'TotalMRP']));
+        totNetR += parseNum(readCellByCandidates(it.row, it.colMap, ['SALEVAL', 'NetAmount', 'NETAMOUNT', 'GSV']));
+        var g5v = readCellByCandidates(it.row, it.colMap, ['Master_GROUP NAME5']);
+        if (!g5v || g5v.toUpperCase().indexOf('ENTER ATTRIBUTES') !== -1) eaRows++;
       }
+      var totDisPct = totMrpR > 0 ? (((totMrpR - totNetR) / totMrpR) * 100).toFixed(2) + '%' : '';
+
       if (stEl) {
         stEl.innerHTML =
           '<span class="kec170-bdg">\uD83D\uDCD1 Sheets: ' + built.sheets.length + '</span>' +
-          '<span class="kec170-bdg grn">\uD83D\uDCCB Compiled Rows: ' + built.totalRows.toLocaleString('en-IN') + '</span>' +
+          '<span class="kec170-bdg grn">\uD83D\uDCCB Rows: ' + built.totalRows.toLocaleString('en-IN') + '</span>' +
           '<span class="kec170-bdg pur">Total Qty: ' + Math.round(totQtyR).toLocaleString('en-IN') + '</span>' +
+          (totMrpR ? '<span class="kec170-bdg">MRP: \u20B9' + Math.round(totMrpR).toLocaleString('en-IN') + '</span>' : '') +
           (totNetR ? '<span class="kec170-bdg grn">Net: \u20B9' + Math.round(totNetR).toLocaleString('en-IN') + '</span>' : '') +
-          '<span class="kec170-bdg amb">\uD83D\uDCCA Headers: ' + (built.sheets[0] ? built.sheets[0].headers.length : 0) + '</span>';
+          (totDisPct ? '<span class="kec170-bdg amb">Dis: ' + totDisPct + '</span>' : '') +
+          (eaRows > 0 ? '<span class="kec170-bdg amb">(ENTER ATTR): ' + eaRows + '</span>' : '') +
+          '<span class="kec170-bdg">Headers: ' + (built.sheets[0] ? built.sheets[0].headers.length : 0) + '</span>';
       }
+
       var s0 = built.sheets[0];
       if (!s0 || !s0.rows.length) {
         pwEl.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;font-size:12px;font-weight:700;">No rows in preview sheet.</div>';
         return;
       }
+
+      var subRowCells = computeSheetSubtotalRow(s0);
       pwEl.innerHTML =
-        '<table class="kec170-tbl"><thead><tr>' +
-          s0.headers.map(function(h) { return '<th>' + escH(h) + '</th>'; }).join('') +
-        '</tr></thead><tbody>' +
+        '<table class="kec170-tbl" data-krito-skip-sub="1"><thead>' +
+          '<tr class="k98-own-sub">' +
+            subRowCells.map(function(v) { return '<th>' + escH(v) + '</th>'; }).join('') +
+          '</tr>' +
+          '<tr class="k98-hdr-row">' +
+            s0.headers.map(function(h) { return '<th>' + escH(h) + '</th>'; }).join('') +
+          '</tr>' +
+        '</thead><tbody>' +
           s0.rows.slice(0, 50).map(function(r) {
             return '<tr>' + r.map(function(c) { return '<td>' + escH(c) + '</td>'; }).join('') + '</tr>';
           }).join('') +

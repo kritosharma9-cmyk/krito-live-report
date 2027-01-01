@@ -329,7 +329,7 @@
                 ACTIVE_HEADERS_LIST.forEach(function(hn) {
                   var ao = md.attributes[hn]; if (!ao || !ao.byStore) return;
                   var mp = ao.byStore[pKey] || ao.byStore[pn] || {};
-                  var vs = (typeof getSelectedSubValuesForHeader === 'function') ? getSelectedSubValuesForHeader(md, hn) : Object.keys(mp);
+                  var vs = Object.keys(mp).sort();
                   vs.forEach(function(v) { ex[ACTIVE_HEADERS_LIST.length > 1 ? (hn + ': ' + v) : v] = numV(mp[v]); });
                 });
               }
@@ -784,7 +784,12 @@
       var pw = document.getElementById('kec170Pw');
       if (!b.sheets.length || !b.sheets[0].rows.length) { pw.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b;font-size:12.5px;font-weight:700">Selected filters ke liye koi row nahi mili.</div>'; return; }
       var s0 = b.sheets[0];
-      pw.innerHTML = '<table class="kec170-tbl"><thead><tr>' + s0.headers.map(function(h) { return '<th>' + escH(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      var subCells0 = s0.headers.map(function(h, ci) {
+        if (ci === 0) return 'TOTAL (' + s0.rows.length.toLocaleString('en-IN') + ' Rows)';
+        if (s0.nc && s0.nc[h]) return sumCol(s0, ci).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        return '';
+      });
+      pw.innerHTML = '<table class="kec170-tbl" data-krito-skip-sub="1"><thead><tr class="k98-own-sub">' + subCells0.map(function(v) { return '<th>' + escH(v) + '</th>'; }).join('') + '</tr><tr class="k98-hdr-row">' + s0.headers.map(function(h) { return '<th>' + escH(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         s0.rows.slice(0, 50).map(function(r) { return '<tr>' + r.map(function(c) { return '<td>' + escH(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     }
     w.addEventListener('change', refresh);
