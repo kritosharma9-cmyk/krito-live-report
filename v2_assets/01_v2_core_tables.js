@@ -9189,6 +9189,386 @@ start30SecCountdownLoop();
   function normPartyKey199(s) {
     return String(s == null ? '' : s).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   }
+  function stripBrandKey200(s) {
+    return String(s == null ? '' : s)
+      .trim()
+      .toUpperCase()
+      .replace(/\(\s*(ARROW|FLYING\s*MACHINE|FM|BENSHERMAN|BEN\s*SHERMAN)\s*\)/g, '')
+      .replace(/[^A-Z0-9]/g, '');
+  }
+
+  var FS_PROJ_200 = 'krito-8feb5';
+  var FS_KEY_200  = 'AIzaSyA6mTlRGDuCcAYhxe10XzfXhv3JzETAxSw';
+  var FS_COL_200  = 'krito_ba_sales';
+  var FS_DOC_200  = 'CFG_PARTY_STATUS_V1644';
+  var LS_ST_200   = 'krito_live_party_status_cache_v200';
+  var CLOUD_STATUS_200 = { loaded: false, loading: false, map: {} };
+  var LAST_RPT_CACHE_200 = {};
+
+  function fsStatusUrl200() {
+    return 'https://firestore.googleapis.com/v1/projects/' + FS_PROJ_200 + '/databases/(default)/documents/' + FS_COL_200 + '/' + encodeURIComponent(FS_DOC_200) + '?key=' + encodeURIComponent(FS_KEY_200);
+  }
+  function loadLocalStatusCache200() {
+    try {
+      var raw = localStorage.getItem(LS_ST_200);
+      if (raw) {
+        var obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object') return obj;
+      }
+    } catch (e) {}
+    return {};
+  }
+  function saveLocalStatusCache200(map) {
+    try { localStorage.setItem(LS_ST_200, JSON.stringify(map || {})); } catch (e) {}
+  }
+  CLOUD_STATUS_200.map = loadLocalStatusCache200();
+
+  function syncMergedStatusesToPayload200() {
+    if (typeof LIVE_PAYLOAD === 'undefined' || !LIVE_PAYLOAD) return;
+    if (!LIVE_PAYLOAD.pendingPartyStatuses || typeof LIVE_PAYLOAD.pendingPartyStatuses !== 'object') {
+      LIVE_PAYLOAD.pendingPartyStatuses = {};
+    }
+    var m = CLOUD_STATUS_200.map || {};
+    Object.keys(m).forEach(function(k) {
+      var v = String(m[k] || '').trim();
+      if (v) LIVE_PAYLOAD.pendingPartyStatuses[k] = v;
+    });
+  }
+
+  function fetchCloudPartyStatuses200(force) {
+    if (CLOUD_STATUS_200.loading) return;
+    if (CLOUD_STATUS_200.loaded && !force) return;
+    CLOUD_STATUS_200.loading = true;
+    fetch(fsStatusUrl200() + '&_t=' + Date.now(), { cache: 'no-store' })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(j) {
+        CLOUD_STATUS_200.loaded = true;
+        var f = j && j.fields;
+        if (f && f.statusesJson && f.statusesJson.stringValue) {
+          try {
+            var parsed = JSON.parse(f.statusesJson.stringValue);
+            if (parsed && typeof parsed === 'object') {
+              CLOUD_STATUS_200.map = parsed;
+              saveLocalStatusCache200(parsed);
+            }
+          } catch (e) {}
+        }
+        syncMergedStatusesToPayload200();
+        renderPendingStoresSwitcherAndList37();
+      })
+      .catch(function() { CLOUD_STATUS_200.loaded = true; })
+      .finally(function() { CLOUD_STATUS_200.loading = false; });
+  }
+
+  function saveCloudPartyStatuses200(newMap) {
+    CLOUD_STATUS_200.map = newMap || {};
+    saveLocalStatusCache200(CLOUD_STATUS_200.map);
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD) {
+      LIVE_PAYLOAD.pendingPartyStatuses = Object.assign({}, CLOUD_STATUS_200.map);
+    }
+    return fetch(fsStatusUrl200(), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fields: {
+          statusesJson: { stringValue: JSON.stringify(CLOUD_STATUS_200.map) },
+          updatedAt: { stringValue: new Date().toISOString() }
+        }
+      })
+    }).then(function(r) {
+      if (!r.ok) throw new Error('Firestore HTTP ' + r.status);
+      return true;
+    });
+  }
+
+  function getMergedStatusMap200() {
+    var out = {};
+    if (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.pendingPartyStatuses && typeof LIVE_PAYLOAD.pendingPartyStatuses === 'object') {
+      Object.keys(LIVE_PAYLOAD.pendingPartyStatuses).forEach(function(k) {
+        var v = String(LIVE_PAYLOAD.pendingPartyStatuses[k] || '').trim();
+        if (v) out[k] = v;
+      });
+    }
+    Object.keys(CLOUD_STATUS_200.map || {}).forEach(function(k) {
+      var v = String(CLOUD_STATUS_200.map[k] || '').trim();
+      if (v) out[k] = v;
+      else delete out[k];
+    });
+    return out;
+  }
+
+  function isClosedStatus200(st) {
+    var u = String(st || '').trim().toUpperCase();
+    if (!u || u === 'PENDING' || u === 'ACTIVE' || u === 'OPEN') return false;
+    if (u.indexOf('TEMP') !== -1) return false;
+    return (u.indexOf('CLOSED') !== -1 || u.indexOf('BAND') !== -1 || u.indexOf('SHUT') !== -1);
+  }
+  function isMarkedStatus200(st) {
+    var u = String(st || '').trim().toUpperCase();
+    return !!(u && u !== 'PENDING' && u !== 'ACTIVE' && u !== 'OPEN' && u !== 'NONE' && u !== '-');
+  }
+
+  function lookupPartyStatus200(partyName, brandName, statusMap) {
+    if (!statusMap) return '';
+    var pUp = String(partyName || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    var bUp = String(brandName || '').trim().toUpperCase();
+    var pNorm = normPartyKey199(partyName);
+    var pStrip = stripBrandKey200(partyName);
+    var directKeys = [pUp + '||' + bUp, pUp];
+    for (var i = 0; i < directKeys.length; i++) {
+      if (statusMap[directKeys[i]]) return String(statusMap[directKeys[i]]).trim();
+    }
+    var keys = Object.keys(statusMap);
+    for (var j = 0; j < keys.length; j++) {
+      var rawK = keys[j];
+      var parts = rawK.split('||');
+      var kParty = parts[0] || '';
+      var kBrand = (parts[1] || '').trim().toUpperCase();
+      if (kBrand && bUp && kBrand !== bUp) continue;
+      if (normPartyKey199(kParty) === pNorm || (pStrip && stripBrandKey200(kParty) === pStrip)) {
+        return String(statusMap[rawK] || '').trim();
+      }
+    }
+    return '';
+  }
+
+  function fmtDateNice200(rawDate) {
+    var s = String(rawDate || '').trim();
+    if (!s) return '';
+    var MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var m1 = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+    if (m1) {
+      var mm = parseInt(m1[2], 10);
+      if (mm >= 1 && mm <= 12) return String(parseInt(m1[3], 10)).padStart(2, '0') + ' ' + MONS[mm - 1] + ' ' + m1[1];
+    }
+    var m2 = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/.exec(s);
+    if (m2) {
+      var mm2 = parseInt(m2[2], 10);
+      var yy2 = m2[3].length === 2 ? ('20' + m2[3]) : m2[3];
+      if (mm2 >= 1 && mm2 <= 12) return String(parseInt(m2[1], 10)).padStart(2, '0') + ' ' + MONS[mm2 - 1] + ' ' + yy2;
+    }
+    return s;
+  }
+
+  function toIsoSortable200(rawDate) {
+    var s = String(rawDate || '').trim();
+    var m1 = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+    if (m1) return m1[1] + '-' + String(m1[2]).padStart(2, '0') + '-' + String(m1[3]).padStart(2, '0');
+    var m2 = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/.exec(s);
+    if (m2) {
+      var yy = m2[3].length === 2 ? ('20' + m2[3]) : m2[3];
+      return yy + '-' + String(m2[2]).padStart(2, '0') + '-' + String(m2[1]).padStart(2, '0');
+    }
+    return '';
+  }
+
+  function getLastReportMap200(typeKey, brand) {
+    var ds = (typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.datasets && LIVE_PAYLOAD.datasets[typeKey])
+      ? LIVE_PAYLOAD.datasets[typeKey]
+      : ((typeKey === 'TERTIARY' && typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.brands) ? LIVE_PAYLOAD.brands : null);
+    var brMap = ds && ds[brand];
+    if (!brMap || typeof brMap !== 'object') return {};
+
+    var pKeys = Object.keys(brMap).filter(function(k) { return /^[A-Z]{3}-\d{4}$/.test(String(k).toUpperCase()); });
+    var ready = !!(typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD._kritoAllShardsReady108);
+    var cacheKey = typeKey + '||' + brand;
+    var sig = pKeys.length + '|' + (ready ? '1' : '0') + '|' + ((typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD.generatedAtIso) || '');
+    if (LAST_RPT_CACHE_200[cacheKey] && LAST_RPT_CACHE_200[cacheKey].sig === sig) {
+      return LAST_RPT_CACHE_200[cacheKey].map;
+    }
+
+    pKeys.sort(function(a, b) {
+      var ma = /^([A-Z]{3})-(\d{4})$/.exec(String(a).toUpperCase());
+      var mb = /^([A-Z]{3})-(\d{4})$/.exec(String(b).toUpperCase());
+      var ya = ma ? (parseInt(ma[2], 10) * 100 + (MON_NUM[ma[1]] || 0)) : 0;
+      var yb = mb ? (parseInt(mb[2], 10) * 100 + (MON_NUM[mb[1]] || 0)) : 0;
+      return yb - ya;
+    });
+
+    var map = {};
+    for (var i = 0; i < pKeys.length; i++) {
+      var mk = pKeys[i];
+      var mo = brMap[mk];
+      if (!mo || !Array.isArray(mo.stores)) continue;
+
+      // Extract exact latest bill date per party inside this month from mo.daily
+      var maxDateByParty = {};
+      if (mo.daily && Array.isArray(mo.daily.r) && Array.isArray(mo.daily.p)) {
+        var pDict = mo.daily.p;
+        for (var dr = 0; dr < mo.daily.r.length; dr++) {
+          var row = mo.daily.r[dr];
+          var iso = toIsoSortable200(row && row[0]);
+          if (!iso) continue;
+          var ents = Array.isArray(row[6]) ? row[6] : [];
+          for (var ei = 0; ei < ents.length; ei++) {
+            var pName = pDict[ents[ei][0]];
+            if (!pName) continue;
+            var pkNorm = normPartyKey199(pName);
+            if (!maxDateByParty[pkNorm] || iso > maxDateByParty[pkNorm]) {
+              maxDateByParty[pkNorm] = iso;
+            }
+          }
+        }
+      }
+
+      for (var si = 0; si < mo.stores.length; si++) {
+        var st = mo.stores[si];
+        if (!st || !st.party) continue;
+        var nk = normPartyKey199(st.party);
+        if (map[nk]) continue;
+        var bestIso = maxDateByParty[nk] || '';
+        var lbl = bestIso ? fmtDateNice200(bestIso) : mk;
+        map[nk] = { month: mk, dateLbl: lbl, lastUpd: String(st.lastUpd || '').trim() };
+      }
+    }
+
+    LAST_RPT_CACHE_200[cacheKey] = { sig: sig, map: map };
+    return map;
+  }
+
+  function ensurePendV200Css() {
+    if (document.getElementById('kritoPendV200Css')) return;
+    var st = document.createElement('style');
+    st.id = 'kritoPendV200Css';
+    st.textContent =
+      '.kpend200-meta{display:block;margin-top:3px;font-size:10px;font-weight:700;color:#64748b;}' +
+      '.kpend200-meta.is-old{color:#b45309;}' +
+      '.kpend200-meta.is-none{color:#dc2626;}' +
+      '.kpend200-mgr-btn{margin-left:auto;padding:5px 11px;border-radius:7px;border:1px solid #818cf8;background:#4f46e5;color:#fff;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;}' +
+      '.kpend200-mgr-btn:hover{background:#4338ca;}' +
+      '.kpend200-modal-bg{position:fixed;inset:0;z-index:2147482500;background:rgba(15,23,42,.75);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:12px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;}' +
+      '.kpend200-modal{width:100%;max-width:740px;max-height:88vh;background:#fff;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.45);border:1px solid #cbd5e1;}' +
+      '.kpend200-mhd{background:linear-gradient(135deg,#0f172a,#312e81);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;}' +
+      '.kpend200-mbd{padding:12px 16px;overflow-y:auto;flex:1;background:#f8fafc;}' +
+      '.kpend200-mft{padding:10px 16px;background:#fff;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}' +
+      '.kpend200-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;flex-wrap:wrap;}' +
+      '.kpend200-sel{padding:5px 9px;border-radius:7px;border:1.5px solid #cbd5e1;font-size:11.5px;font-weight:700;background:#fff;color:#0f172a;cursor:pointer;}';
+    document.head.appendChild(st);
+  }
+
+  function openPartyStatusModal200(brandName, typeKey, allPendingItems, lastRptMap) {
+    ensurePendV200Css();
+    var old = document.getElementById('kritoPartyStatusModal200');
+    if (old) old.remove();
+
+    var statusMap = getMergedStatusMap200();
+    var bUp = String(brandName || '').trim().toUpperCase();
+    var listMap = {};
+    (allPendingItems || []).forEach(function(it) {
+      if (!it || !it.party) return;
+      var nk = normPartyKey199(it.party);
+      if (!listMap[nk]) {
+        listMap[nk] = {
+          party: String(it.party).trim(),
+          mgr: String(it.cluster || it.subCluster || it.manager || 'Unassigned').trim(),
+          st: lookupPartyStatus200(it.party, brandName, statusMap) || 'Active'
+        };
+      }
+    });
+    // Also include any party for this brand already marked in statusMap (so user can un-close it anytime!)
+    Object.keys(statusMap).forEach(function(rawK) {
+      var parts = rawK.split('||');
+      var kp = (parts[0] || '').trim();
+      var kb = (parts[1] || '').trim().toUpperCase();
+      if (!kp || (kb && kb !== bUp)) return;
+      var nk = normPartyKey199(kp);
+      if (!listMap[nk]) {
+        listMap[nk] = { party: kp, mgr: 'Marked', st: String(statusMap[rawK] || '').trim() || 'Active' };
+      }
+    });
+
+    var rows = Object.values(listMap).sort(function(a, b) {
+      return a.mgr.localeCompare(b.mgr) || a.party.localeCompare(b.party);
+    });
+
+    var wrap = document.createElement('div');
+    wrap.id = 'kritoPartyStatusModal200';
+    wrap.className = 'kpend200-modal-bg';
+    wrap.innerHTML =
+      '<div class="kpend200-modal">' +
+        '<div class="kpend200-mhd">' +
+          '<div>' +
+            '<div style="font-size:14.5px;font-weight:900;">\uD83C\uDFF7\uFE0F Party Status Manager \u2014 ' + esc37(brandName) + ' (' + esc37(typeKey) + ')</div>' +
+            '<div style="font-size:11px;color:#cbd5e1;font-weight:600;margin-top:2px;">Closed / Band stores hide ho jayenge \u2022 Instant Cloud Sync (Firestore)</div>' +
+          '</div>' +
+          '<button type="button" id="kp200CloseX" style="padding:4px 10px;border-radius:7px;border:none;background:#e2e8f0;color:#0f172a;font-weight:900;cursor:pointer;">\u2715</button>' +
+        '</div>' +
+        '<div class="kpend200-mbd">' +
+          '<input type="text" id="kp200Search" placeholder="Search party or cluster..." style="width:100%;box-sizing:border-box;padding:8px 11px;border-radius:8px;border:1.5px solid #cbd5e1;font-size:12px;font-weight:600;margin-bottom:10px;">' +
+          '<div id="kp200List"></div>' +
+        '</div>' +
+        '<div class="kpend200-mft">' +
+          '<span id="kp200Msg" style="font-size:11.5px;font-weight:800;color:#475569;">Dropdown change karte hi live cloud par save ho jayega.</span>' +
+          '<button type="button" id="kp200CloseBtn" style="padding:7px 14px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">Done</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+
+    var opts = ['Active', 'Closed / Band', 'Temporarily Closed', 'No Sale', 'Hold'];
+    function renderRows(qStr) {
+      var q = String(qStr || '').trim().toLowerCase();
+      var listEl = wrap.querySelector('#kp200List');
+      var vis = rows.filter(function(r) {
+        return !q || r.party.toLowerCase().indexOf(q) !== -1 || r.mgr.toLowerCase().indexOf(q) !== -1;
+      });
+      if (!vis.length) {
+        listEl.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;font-size:12px;font-weight:700;">Koi party match nahi hui.</div>';
+        return;
+      }
+      listEl.innerHTML = vis.map(function(r) {
+        var lr = lastRptMap[normPartyKey199(r.party)];
+        var lrTxt = lr ? ('Last Report: ' + lr.dateLbl + (lr.dateLbl !== lr.month ? (' (' + lr.month + ')') : '')) : 'Last Report: No Data';
+        var skey = r.party.trim().toUpperCase().replace(/\s+/g, ' ') + '||' + bUp;
+        return '<div class="kpend200-row">' +
+          '<div style="min-width:240px;flex:1;">' +
+            '<div style="font-size:12px;font-weight:800;color:#0f172a;">' + esc37(r.party) + '</div>' +
+            '<div style="font-size:10.5px;font-weight:700;color:#64748b;margin-top:2px;">Cluster: ' + esc37(r.mgr) + ' \u2022 ' + esc37(lrTxt) + '</div>' +
+          '</div>' +
+          '<select class="kpend200-sel" data-skey="' + esc37(skey) + '" data-party="' + esc37(r.party) + '">' +
+            opts.map(function(op) {
+              var sel = (r.st.toUpperCase() === op.toUpperCase()) ? ' selected' : '';
+              return '<option value="' + esc37(op) + '"' + sel + '>' + esc37(op === 'Active' ? 'Active (Pending)' : op) + '</option>';
+            }).join('') +
+          '</select>' +
+        '</div>';
+      }).join('');
+
+      listEl.querySelectorAll('.kpend200-sel').forEach(function(selEl) {
+        selEl.onchange = function() {
+          var sk = selEl.getAttribute('data-skey');
+          var pt = selEl.getAttribute('data-party');
+          var val = selEl.value;
+          var nextMap = Object.assign({}, getMergedStatusMap200());
+          // Clean any old matching keys for same party+brand
+          var pNorm = normPartyKey199(pt);
+          Object.keys(nextMap).forEach(function(k) {
+            var ps = k.split('||');
+            var kb = (ps[1] || '').trim().toUpperCase();
+            if ((!kb || kb === bUp) && normPartyKey199(ps[0] || '') === pNorm) {
+              delete nextMap[k];
+            }
+          });
+          if (val !== 'Active') nextMap[sk] = val;
+          rows.forEach(function(rr) { if (normPartyKey199(rr.party) === pNorm) rr.st = val; });
+
+          var msgEl = wrap.querySelector('#kp200Msg');
+          if (msgEl) { msgEl.style.color = '#4338ca'; msgEl.textContent = '\u23F3 Saving ' + pt + ' -> ' + val + ' to Cloud...'; }
+          saveCloudPartyStatuses200(nextMap).then(function() {
+            if (msgEl) { msgEl.style.color = '#059669'; msgEl.textContent = '\u2705 Saved Live: ' + pt + ' -> ' + val + '!'; }
+            renderPendingStoresSwitcherAndList37();
+          }).catch(function(err) {
+            if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = '\u26A0\uFE0F Saved locally (Cloud error: ' + (err.message || err) + ')'; }
+            renderPendingStoresSwitcherAndList37();
+          });
+        };
+      });
+    }
+
+    renderRows('');
+    wrap.querySelector('#kp200Search').addEventListener('input', function(ev) { renderRows(ev.target.value); });
+    wrap.querySelector('#kp200CloseX').onclick = wrap.querySelector('#kp200CloseBtn').onclick = function() { wrap.remove(); };
+    wrap.onclick = function(ev) { if (ev.target === wrap) wrap.remove(); };
+  }
 
   function resolvePendingPeriodObj199(typeKey, brand) {
     var curPk = (typeof ACTIVE_MONTH !== 'undefined' && ACTIVE_MONTH) ? String(ACTIVE_MONTH) : '';
@@ -9224,6 +9604,12 @@ start30SecCountdownLoop();
   }
 
   function renderPendingStoresSwitcherAndList37() {
+    ensurePendV200Css();
+    if (!CLOUD_STATUS_200.loaded && !CLOUD_STATUS_200.loading) {
+      fetchCloudPartyStatuses200(false);
+    }
+    syncMergedStatusesToPayload200();
+
     var found = findPendingCardV1637();
     if (!found || !found.card) return;
 
@@ -9270,7 +9656,9 @@ start30SecCountdownLoop();
     }).join('');
 
     swBar.innerHTML =
-      '<div class="krito-pend-sw-row-v1637">' + typeBtnsHtml + '</div>' +
+      '<div class="krito-pend-sw-row-v1637" style="width:100%;align-items:center;">' + typeBtnsHtml +
+        '<button type="button" id="kritoPendMgrBtn200" class="kpend200-mgr-btn">\uD83C\uDFF7\uFE0F Manage Party Status</button>' +
+      '</div>' +
       '<div class="krito-pend-sw-row-v1637">' + brandBtnsHtml + '</div>';
 
     var resolved = resolvePendingPeriodObj199(PEND_STATE.typeKey, PEND_STATE.brand);
@@ -9278,7 +9666,6 @@ start30SecCountdownLoop();
     var usedPeriod = resolved.period || '';
     var shardsLoading = !!(typeof LIVE_PAYLOAD !== 'undefined' && LIVE_PAYLOAD && LIVE_PAYLOAD._kritoSplitV1686 && !LIVE_PAYLOAD._kritoAllShardsReady108);
 
-    // Build normalized uploaded store set so already-uploaded parties NEVER show as pending!
     var uploadedNorm = {};
     if (pObj && Array.isArray(pObj.stores)) {
       for (var si = 0; si < pObj.stores.length; si++) {
@@ -9287,11 +9674,12 @@ start30SecCountdownLoop();
       }
     }
 
-    var pendingArr = (pObj && Array.isArray(pObj.pending)) ? pObj.pending.filter(function(it) {
+    var allPendingRaw = (pObj && Array.isArray(pObj.pending)) ? pObj.pending.filter(function(it) {
       if (!it || !it.party) return false;
       return !uploadedNorm[normPartyKey199(it.party)];
     }) : [];
 
+    var pendingArr = allPendingRaw.slice();
     if (GF.cluster) {
       var cUp = GF.cluster.trim().toUpperCase();
       pendingArr = pendingArr.filter(function(it) {
@@ -9299,10 +9687,55 @@ start30SecCountdownLoop();
       });
     }
 
+    var statusMap = getMergedStatusMap200();
+    var lastRptMap = getLastReportMap200(PEND_STATE.typeKey, PEND_STATE.brand);
+
+    var mgrBtn = document.getElementById('kritoPendMgrBtn200');
+    if (mgrBtn) {
+      mgrBtn.onclick = function(ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        openPartyStatusModal200(PEND_STATE.brand, PEND_STATE.typeKey, allPendingRaw, lastRptMap);
+      };
+    }
+
+    var truePendingCount = 0;
+    var statusSummaryCounts = {};
+    var visiblePending = [];
+    for (var pi = 0; pi < pendingArr.length; pi++) {
+      var pit = pendingArr[pi];
+      var pst = lookupPartyStatus200(pit.party, PEND_STATE.brand, statusMap);
+      if (isMarkedStatus200(pst)) {
+        statusSummaryCounts[pst] = (statusSummaryCounts[pst] || 0) + 1;
+      }
+      if (isClosedStatus200(pst)) continue;
+      if (!isMarkedStatus200(pst)) truePendingCount++;
+      visiblePending.push({ item: pit, st: pst });
+    }
+
     var typeNice = (PEND_STATE.typeKey === 'STOCK') ? 'STOCK DATA' : 'TERTIARY DATA';
     var periodTag = usedPeriod ? (' \u2022 ' + usedPeriod) : '';
     if (found.headEl) {
-      found.headEl.innerHTML = '\u23F3 PENDING STORES (' + pendingArr.length + ' Stores Not Uploaded Yet) <span style="font-size:11px;font-weight:800;color:#4f46e5;margin-left:6px;">[' + esc37(PEND_STATE.brand) + ' \u2022 ' + typeNice + esc37(periodTag) + ']</span>';
+      found.headEl.innerHTML = '\u23F3 PENDING STORES (' + truePendingCount + ' Stores Not Uploaded Yet) <span style="font-size:11px;font-weight:800;color:#4f46e5;margin-left:6px;">[' + esc37(PEND_STATE.brand) + ' \u2022 ' + typeNice + esc37(periodTag) + ']</span>';
+    }
+
+    // Render Status Summary bar cleanly right after heading
+    var sumBar = found.card.querySelector('#kritoPendStatusSumBarV1670');
+    var sumKeys = Object.keys(statusSummaryCounts).sort();
+    if (sumKeys.length > 0 && found.headEl) {
+      if (!sumBar) {
+        sumBar = document.createElement('div');
+        sumBar.id = 'kritoPendStatusSumBarV1670';
+        sumBar.className = 'kpend70-sumbar';
+        found.headEl.insertAdjacentElement('afterend', sumBar);
+      }
+      sumBar.innerHTML = '<span>\uD83D\uDCCA Status Summary:</span>' + sumKeys.map(function(st) {
+        var u = st.toUpperCase();
+        var cls = 'kpend70-chip' + (isClosedStatus200(st) ? ' is-closed' : (u.indexOf('NO SALE') !== -1 ? ' is-nosale' : (u.indexOf('TEMP') !== -1 ? ' is-temp' : '')));
+        var ico = isClosedStatus200(st) ? '\uD83D\uDEAB ' : (u.indexOf('NO SALE') !== -1 ? '\uD83D\uDFE1 ' : (u.indexOf('TEMP') !== -1 ? '\uD83D\uDD34 ' : '\uD83C\uDFF7\uFE0F '));
+        return '<span class="' + cls + '">' + ico + esc37(st) + ': ' + statusSummaryCounts[st] + '</span>';
+      }).join('');
+    } else if (sumBar) {
+      sumBar.remove();
     }
 
     var oldWrap = found.card.querySelector('.krito-pending-cluster-wrap-v1623') || (found.headEl ? found.headEl.nextElementSibling : null);
@@ -9317,17 +9750,19 @@ start30SecCountdownLoop();
       setTimeout(renderPendingStoresSwitcherAndList37, 800);
     } else if (!pObj) {
       newWrap.innerHTML = '<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:12px;text-align:center;font-size:12px;font-weight:800;">\u2139\uFE0F No ' + typeNice + ' period data available yet for ' + esc37(PEND_STATE.brand) + '.</div>';
-    } else if (pendingArr.length === 0) {
-      newWrap.innerHTML = '<div style="background:#ecfdf5;border:1px solid #86efac;color:#166534;border-radius:8px;padding:12px;text-align:center;font-size:12px;font-weight:800;">\uD83C\uDF89 All Stores Uploaded for ' + esc37(PEND_STATE.brand) + ' (' + typeNice + esc37(periodTag) + ')!</div>';
+    } else if (visiblePending.length === 0) {
+      newWrap.innerHTML = '<div style="background:#ecfdf5;border:1px solid #86efac;color:#166534;border-radius:8px;padding:12px;text-align:center;font-size:12px;font-weight:800;">\uD83C\uDF89 All Active Stores Uploaded for ' + esc37(PEND_STATE.brand) + ' (' + typeNice + esc37(periodTag) + ')!</div>';
     } else {
       var cMap = {};
-      for (var i = 0; i < pendingArr.length; i++) {
-        var item = pendingArr[i];
-        if (!item) continue;
+      for (var i = 0; i < visiblePending.length; i++) {
+        var entry = visiblePending[i];
+        var item = entry.item;
         var cName = String(item.cluster || item.subCluster || item.manager || 'Unassigned').trim() || 'Unassigned';
         var ck = cName.toUpperCase();
-        if (!cMap[ck]) cMap[ck] = { label: ck, stores: [] };
-        cMap[ck].stores.push(String(item.party || '').trim());
+        if (!cMap[ck]) cMap[ck] = { label: ck, stores: [], pendCnt: 0, markCnt: 0 };
+        cMap[ck].stores.push({ party: String(item.party || '').trim(), st: entry.st });
+        if (isMarkedStatus200(entry.st)) cMap[ck].markCnt++;
+        else cMap[ck].pendCnt++;
       }
       Object.keys(cMap).sort(function(a, b) {
         if (a === 'UNASSIGNED') return 1;
@@ -9335,17 +9770,30 @@ start30SecCountdownLoop();
         return a.localeCompare(b);
       }).forEach(function(ck) {
         var grp = cMap[ck];
-        grp.stores.sort(function(a, b) { return a.localeCompare(b); });
+        grp.stores.sort(function(a, b) { return a.party.localeCompare(b.party); });
         var cCard = document.createElement('div');
         cCard.className = 'krito-pending-cluster-card-v1623';
+        var cntLbl = grp.pendCnt + ' Pending' + (grp.markCnt > 0 ? (' \u2022 ' + grp.markCnt + ' Status') : '');
         cCard.innerHTML =
           '<div class="krito-pending-cluster-head-v1623">' +
             '<span class="krito-pending-cluster-title-v1623">\uD83D\uDCCD CLUSTER: ' + esc37(grp.label) + '</span>' +
-            '<span class="krito-pending-cluster-count-v1623">' + grp.stores.length + ' Pending</span>' +
+            '<span class="krito-pending-cluster-count-v1623">' + esc37(cntLbl) + '</span>' +
           '</div>' +
           '<div class="krito-pending-cluster-grid-v1623">' +
-            grp.stores.map(function(s) {
-              return '<div class="krito-pending-store-pill-v1623" title="' + esc37(s + ' (' + grp.label + ')') + '">\u2022 ' + esc37(s) + '</div>';
+            grp.stores.map(function(so) {
+              var s = so.party;
+              var st = so.st;
+              var marked = isMarkedStatus200(st);
+              var isTemp = marked && st.toUpperCase().indexOf('TEMP') !== -1;
+              var stTag = marked ? ('<span class="kpend70-st-tag' + (isTemp ? ' is-temp' : '') + '">' + esc37(st) + '</span>') : '';
+              var lr = lastRptMap[normPartyKey199(s)];
+              var lrHtml = lr
+                ? ('<span class="kpend200-meta is-old">\uD83D\uDCC5 Last Report: ' + esc37(lr.dateLbl) + (lr.dateLbl !== lr.month ? (' (' + esc37(lr.month) + ')') : '') + '</span>')
+                : ('<span class="kpend200-meta is-none">\uD83D\uDCC5 Last Report: ' + (shardsLoading ? 'Checking...' : 'Never Uploaded') + '</span>');
+              return '<div class="krito-pending-store-pill-v1623' + (marked ? ' kpend70-marked-pill' : '') + '" data-orig-party-v1670="' + esc37(s) + '" title="' + esc37(s + ' (' + grp.label + ')') + '">' +
+                '<div>\u2022 ' + esc37(s) + stTag + '</div>' +
+                lrHtml +
+              '</div>';
             }).join('') +
           '</div>';
         newWrap.appendChild(cCard);
@@ -9354,6 +9802,15 @@ start30SecCountdownLoop();
 
     if (oldWrap) oldWrap.replaceWith(newWrap);
     else found.card.appendChild(newWrap);
+
+    if (shardsLoading) {
+      if (!window._kritoPendShardTimer200) {
+        window._kritoPendShardTimer200 = setTimeout(function() {
+          window._kritoPendShardTimer200 = 0;
+          renderPendingStoresSwitcherAndList37();
+        }, 1200);
+      }
+    }
   }
   window.renderPendingStoresSwitcherAndListV1637 = renderPendingStoresSwitcherAndList37;
 

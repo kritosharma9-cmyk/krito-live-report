@@ -210,3 +210,4 @@
   };
 })();
 ;window._kritoUnifiedCalGuardsV1695=true;window._kritoV1671CalendarInstalled=true;window._kritoV1672CalRangeInstalled=true;window._kritoV1673CalLyFixInstalled=true;window._kritoV1674PureCalModeInstalled=true;window._kritoV1675CalMultiTickInstalled=true;
+;window._kritoV1670BPendingStatusInstalled=true;
